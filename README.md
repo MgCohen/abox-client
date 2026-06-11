@@ -10,8 +10,10 @@ component libraries land alongside it as the product grows.
 ## Layout
 
 ```
-src/        shipping libraries — one folder per package
+src/        library code — one folder per package
   Morph/      the transition/animation engine  (see src/Morph/README.md)
+apps/       deployable applications
+  Web/        the product UI client  — PARKED, see below
 samples/    runnable demo / showcase hosts
   Morph.Demo/ the Morph showcase  (dotnet watch → http://localhost:5210)
 tests/      test projects
@@ -21,8 +23,20 @@ docs/       planning + design notes, grouped by package
 artifacts/  ALL build output (bin/obj/publish) — gitignored, single sink
 ```
 
-`src/` = libraries, `samples/` = apps, `spikes/` = experiments, `docs/` =
-thinking. A new UI package is a new `src/<Name>/` folder, not a reshuffle.
+`src/` = library code, `apps/` = deployable applications, `samples/` = demos,
+`spikes/` = experiments, `docs/` = thinking. A new UI library is a new
+`src/<Name>/` folder, not a reshuffle.
+
+### `apps/Web` is parked (does not compile yet)
+
+`apps/Web` is the product Blazor WASM client, moved from the orchestrator repo as
+unfinished scaffolding. It was written against a unified `RemoteAgents.Contracts`
+assembly that was **never authored** — its `using RemoteAgents.Contracts` resolves
+to nothing, and the DTOs it needs (`ProjectInfo`, `FlowInfo`, `StartRunRequest`,
+`StartRunResponse`, `OperationDto`, `FlowSnapshot`) are split across the old
+prototype and the rebuild's `src/`. Making it build means authoring that Contracts
+surface here first. Until then it is **deliberately excluded from `Web.slnx`** so
+the solution stays green.
 
 ## Build & run
 
