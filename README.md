@@ -19,13 +19,14 @@ samples/    runnable demo / showcase hosts
 tests/      test projects
   Morph.Tests/
 spikes/     throwaway experiments + findings
-docs/       planning + design notes, grouped by package
+plans/      active plans for in-flight work
+docs/       reference + design notes, grouped by package
 artifacts/  ALL build output (bin/obj/publish) — gitignored, single sink
 ```
 
 `src/` = library code, `apps/` = deployable applications, `samples/` = demos,
-`spikes/` = experiments, `docs/` = thinking. A new UI library is a new
-`src/<Name>/` folder, not a reshuffle.
+`spikes/` = experiments, `plans/` = active plans, `docs/` = reference notes. A new
+UI library is a new `src/<Name>/` folder, not a reshuffle.
 
 ### `apps/Web` is parked (does not compile yet)
 

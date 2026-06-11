@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FLIP + real Morph orchestrator — one coordinated layout transition</title>
+<!--
+  Clean-room orchestrator, now using the ACTUAL Morph package CSS (not a hand-rolled
+  imitation). The surfaces are real .neu-raised / .neu-inset panels and enter/leave
+  fire Morph's real raise-in/raise-out / inset-in/inset-out @keyframes. FLIP (JS
+  transform) drives the moves; Morph's own CSS drives the appearance. The Stage
+  coordinates: z-order, sequencing, interrupt-safety, Morph-style completion.
+
+  Linked verbatim from the package so what you see IS the demo's motion + look:
+-->
+<link rel="stylesheet" href="../../src/Morph/wwwroot/theme.css" />
+<link rel="stylesheet" href="../../src/Morph/wwwroot/raised.css" />
+<link rel="stylesheet" href="../../src/Morph/wwwroot/inset.css" />
+<style>
+  /* per-style timing the real components would project via TransitionDefinition.Vars */
+  :root {
+    --enter-dur: 520ms; --exit-dur: 440ms;
+    --enter-ease: cubic-bezier(.2, .8, .2, 1); --exit-ease: ease-in;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px; min-height: 100vh;
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  h1 { font-size: 19px; font-weight: 700; margin: 0 0 4px; }
+  .sub { color: var(--text-muted); font-size: 13px; margin: 0 0 24px; max-width: 720px; line-height: 1.5; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 24px; }
+  button {
+    padding: 10px 18px; border: none; border-radius: 12px; font-weight: 600;
+    font-size: 14px; cursor: pointer; background: var(--surface); color: var(--text);
+    box-shadow: 4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+  }
+  button:active { box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light); }
+  button.primary { background: var(--accent); color: #fff; }
+  .tag { font-size: 12px; color: var(--text-muted); }
+
+  .grid {
+    position: relative; display: grid;
+    grid-template-columns: repeat(3, 150px); grid-template-rows: repeat(2, 130px); gap: 22px;
+  }
+  /* .block = shape/size; .neu-raised / .neu-inset (from the package) = the morph surface */
+  .block {
+    position: relative;                 /* so transient z-index applies while moving */
+    border-radius: 22px; padding: 18px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  }
+  .block .dot {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 18px; color: #fff;
+    box-shadow: inset 2px 2px 5px rgba(0,0,0,.22);
+  }
+  .block .label { font-size: 12px; color: var(--text-muted); }
+  .block.neu-inset .label::before { content: "inset · "; }
+  .block.neu-raised .label::before { content: "raised · "; }
+
+  .legend { font-size: 12px; color: var(--text-muted); margin-top: 24px; max-width: 720px; line-height: 1.6; }
+  code { background: rgba(166,143,108,.18); padding: 1px 5px; border-radius: 5px; }
+</style>
+</head>
+<body>
+  <h1>FLIP + <em>real</em> Morph orchestrator</h1>
+  <p class="sub">
+    Surfaces are the package's actual <code>.neu-raised</code> / <code>.neu-inset</code>
+    panels; entering blocks fire Morph's real <code>raise-in</code>/<code>inset-in</code>
+    and leaving blocks fire <code>raise-out</code>/<code>inset-out</code> — the same
+    melt/extrude as the demo. FLIP only moves the survivors. One Stage coordinates it all.
+    Mash <strong>Rapid ×7</strong> to stress interrupts.
+  </p>
+  <div class="controls">
+    <button class="primary" id="mutate">Next layout</button>
+    <button id="rapid">Rapid ×7 (interrupt stress)</button>
+    <span class="tag" id="status">layout 0</span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="legend">
+    Movers ride above (never slide behind); leavers melt in place as pinned overlays so
+    survivors FLIP into the freed cells; a superseding click cancels in-flight animation
+    and re-measures from current visual positions. Completion is gated Morph-style
+    (<code>Promise.all(...finished)</code>) with a generation token. The appearance is
+    100% Morph CSS — the only JS motion is the FLIP transform on moves.
+  </p>
+
+<script type="module">
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const MOVE_MS = 500, MOVE_EASE = "cubic-bezier(.2,.8,.2,1)";
+
+  // ---- Morph appearance: trigger the REAL package keyframes as a CSS animation ----
+  // (raise-in/out for raised surfaces, inset-in/out for inset). Returns a promise that
+  // resolves when that animation finishes — the same .finished the engine awaits.
+  function playMorph(el, name, dir) {
+    el.style.animation = `${name} var(--${dir}-dur) var(--${dir}-ease) both`;
+    return Promise.all(
+      el.getAnimations().filter((a) => a.animationName === name).map((a) => a.finished)
+    );
+  }
+  // enter: after the keyframe finishes, drop the inline `both`-fill animation so the
+  // surface rests at its natural --lift (1) instead of lingering in getAnimations().
+  const morphEnter = (el) =>
+    playMorph(el, el.dataset.style === "inset" ? "inset-in" : "raise-in", "enter")
+      .then(() => { el.style.animation = ""; }, () => {});
+  const morphExit  = (el) => playMorph(el, el.dataset.style === "inset" ? "inset-out" : "raise-out", "exit");
+
+  const TRANSIENT = ["position", "left", "top", "width", "height", "margin", "zIndex", "pointerEvents", "transform", "animation", "opacity"];
+
+  // ---------------------------------------------------------------------------
+  // Stage: one coordinated layout transition over identified children. Owns
+  // classification, z-order, sequencing, interrupt-safety, Morph-style completion.
+  // ---------------------------------------------------------------------------
+  function createStage(container, makeEl) {
+    let gen = 0;
+    const pool = new Map();
+    const overlays = new Set();
+
+    const elFor = (item) => {
+      let el = pool.get(item.id);
+      if (!el) { el = makeEl(item); pool.set(item.id, el); }
+      return el;
+    };
+    const reset = (el) => { for (const p of TRANSIENT) el.style[p] = ""; };
+
+    function dropOverlays() {
+      for (const el of overlays) { el.getAnimations().forEach((a) => a.cancel()); el.remove(); }
+      overlays.clear();
+    }
+
+    function paint(layout) {
+      for (const el of [...container.children]) if (!overlays.has(el)) el.remove();
+      for (const item of layout) {
+        const el = elFor(item);
+        el.getAnimations().forEach((a) => a.cancel());   // kill in-flight move/enter
+        reset(el);
+        container.appendChild(el);
+      }
+    }
+
+    function render(layout) { dropOverlays(); paint(layout); }
+
+    async function go(layout) {
+      const myGen = ++gen;
+      dropOverlays();
+
+      const first = new Map();
+      for (const el of container.children) first.set(el.dataset.id, el.getBoundingClientRect());
+      const wasShowing = new Map([...container.children].map((el) => [el.dataset.id, el]));
+
+      if (reduced) { paint(layout); return; }
+
+      paint(layout);
+      const cr = container.getBoundingClientRect();
+      const nowIds = new Set([...container.children].map((el) => el.dataset.id));
+      const anims = [];
+
+      for (const el of container.children) {
+        const f = first.get(el.dataset.id);
+        const l = el.getBoundingClientRect();
+        if (!f) {                                       // ENTER → real Morph raise-in / inset-in
+          el.style.zIndex = "2";
+          anims.push(morphEnter(el));
+        } else {
+          const dx = f.left - l.left, dy = f.top - l.top;
+          if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {   // MOVE → FLIP translate, above all
+            el.style.zIndex = "3";
+            anims.push(el.animate(
+              [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+              { duration: MOVE_MS, easing: MOVE_EASE }
+            ).finished);
+          }
+        }
+      }
+
+      for (const [id, el] of wasShowing) {              // LEAVE → real Morph raise-out / inset-out
+        if (nowIds.has(id)) continue;
+        const f = first.get(id);
+        Object.assign(el.style, {
+          position: "absolute", margin: "0", zIndex: "1", pointerEvents: "none",
+          left: (f.left - cr.left) + "px", top: (f.top - cr.top) + "px",
+          width: f.width + "px", height: f.height + "px",
+        });
+        container.appendChild(el);
+        overlays.add(el);
+        anims.push(morphExit(el).then(
+          () => { if (overlays.has(el)) { overlays.delete(el); el.remove(); } },
+          () => {}
+        ));
+      }
+
+      await Promise.allSettled(anims);
+      if (myGen !== gen) return;                        // superseded
+      for (const el of container.children) el.style.zIndex = "";
+    }
+
+    return { go, render, pool };
+  }
+
+  // ---- example: a ring of 3x2 layouts; each block is a real raised or inset surface ----
+  const DOT = { A: "accent", B: "green", C: "orange", D: "blue", E: "accent", F: "green", G: "orange", H: "blue" };
+  const STYLE = { A: "raised", B: "inset", C: "raised", D: "inset", E: "raised", F: "inset", G: "raised", H: "inset" };
+  const COLORVAR = { accent: "--accent", green: "--green", orange: "--orange", blue: "--blue" };
+  const makeBlock = (item) => {
+    const el = document.createElement("div");
+    el.className = "block " + (STYLE[item.id] === "inset" ? "neu-inset" : "neu-raised");
+    el.dataset.id = item.id;
+    el.dataset.style = STYLE[item.id];
+    el.innerHTML =
+      `<div class="dot" style="background:var(${COLORVAR[DOT[item.id]]})">${item.id}</div>` +
+      `<div class="label">${item.id}</div>`;
+    return el;
+  };
+  const lay = (...ids) => ids.map((id) => ({ id }));
+  const LAYOUTS = [
+    lay("A", "B", "C", "D", "E", "F"),   // 0
+    lay("A", "C", "B", "G", "E", "H"),   // 1: A,E stay · B,C swap · D,F leave · G,H enter
+    lay("G", "A", "C", "B", "E", "F"),   // 2: lots of moves · H leave · F enter
+    lay("B", "G", "A", "E", "F", "C"),   // 3: all move
+  ];
+
+  const grid = document.getElementById("grid");
+  const status = document.getElementById("status");
+  const stage = createStage(grid, makeBlock);
+  let idx = 0;
+  stage.render(LAYOUTS[0]);
+
+  const step = () => { idx = (idx + 1) % LAYOUTS.length; status.textContent = "layout " + idx; return stage.go(LAYOUTS[idx]); };
+  document.getElementById("mutate").onclick = step;
+  document.getElementById("rapid").onclick = async () => {
+    for (let i = 0; i < 7; i++) { step(); await new Promise((r) => setTimeout(r, 85)); }
+  };
+
+  window.__stage = {
+    goSeq: async (seq, gapMs = 85) => { for (const i of seq) { idx = i; status.textContent = "layout " + i; stage.go(LAYOUTS[i]); await new Promise((r) => setTimeout(r, gapMs)); } },
+    settle: () => new Promise((r) => setTimeout(r, 900)),
+    flowIds: () => [...grid.children].filter((c) => c.style.position !== "absolute").map((c) => c.dataset.id),
+    overlayCount: () => [...grid.children].filter((c) => c.style.position === "absolute").length,
+    expected: (i) => LAYOUTS[i].map((x) => x.id),
+    animCount: () => document.getAnimations().length,
+  };
+</script>
+</body>
+</html>

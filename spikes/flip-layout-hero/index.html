@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FLIP + Hero spike — geometry-continuity motion (the second engine)</title>
+<!--
+  Proves the TWO position-continuity use cases that Morph's phase/swap engine
+  cannot do, because Morph destroys the old DOM and animates appearance state
+  (shadow/lift/opacity), never geometry deltas:
+
+    1. Layout reflow  — add/remove/resize an item; siblings SLIDE to their new
+                        positions instead of jumping. (FLIP, live nodes.)
+    2. Hero / shared  — the same logical element in two views FLIES from its old
+                        box to its new box. (View Transitions, native FLIP.)
+
+  Both reduce to FLIP: First/Last/Invert/Play — measure the box before, measure
+  after, transform it back to where it was, then play that transform to zero.
+  Section 1 does FLIP by hand (Web Animations API) AND via the View Transitions
+  API so we can compare LIVE-node animation vs SNAPSHOT animation directly.
+  Section 2 uses View Transitions for the cross-view hero.
+
+  This file deliberately uses <script> — geometry measurement and
+  startViewTransition are browser primitives CSS/C# cannot express. That JS cost
+  is itself a finding (see FINDINGS.md).
+-->
+<style>
+  @property --lift { syntax: "<number>"; inherits: false; initial-value: 1; }
+
+  :root {
+    --bg: #e7ddcd; --surface: #ece3d5; --text: #4d4434; --muted: #9a8f78;
+    --accent: #b9744f;
+    --shadow-dark: rgba(166, 143, 108, 0.72);
+    --shadow-light: rgba(255, 255, 255, 0.95);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px; min-height: 100vh;
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  h1 { font-size: 19px; font-weight: 700; margin: 0 0 4px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 26px; max-width: 760px; line-height: 1.5; }
+  section { margin-bottom: 54px; max-width: 760px; }
+  .section-head {
+    display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid rgba(166,143,108,.3);
+  }
+  .section-head .note { color: var(--muted); font-size: 12px; }
+
+  /* ---- controls ---- */
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+  button {
+    padding: 9px 16px; border: none; border-radius: 12px; font-weight: 600;
+    font-size: 13px; cursor: pointer; background: var(--surface); color: var(--text);
+    box-shadow: 4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+  }
+  button:active { box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light); }
+  button.primary { background: var(--accent); color: #fff; }
+  .mode { display: inline-flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); margin-left: auto; }
+  .mode label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
+
+  /* ---- neumorphic cards ----
+     box-shadow is driven by --lift (Morph's raised style): lift 1 = raised, lift 0 =
+     flat. Morph's enter (extrude) plays lift 0→1, exit (melt) plays 1→0. */
+  .card {
+    background: var(--surface); border-radius: 18px; padding: 18px 20px;
+    box-shadow:
+      calc(var(--lift, 1) * 10px) calc(var(--lift, 1) * 10px) calc(var(--lift, 1) * 22px) var(--shadow-dark),
+      calc(var(--lift, 1) * -10px) calc(var(--lift, 1) * -10px) calc(var(--lift, 1) * 22px) var(--shadow-light);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .card .dot {
+    width: 38px; height: 38px; border-radius: 50%; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: #fff; background: var(--accent);
+    box-shadow: inset 2px 2px 5px rgba(0,0,0,.25);
+  }
+  .card .body { display: flex; flex-direction: column; gap: 2px; }
+  .card .title { font-weight: 700; font-size: 14px; }
+  .card .meta { font-size: 12px; color: var(--muted); }
+  .card.big { padding: 34px 20px; }
+  .card.big .meta::after { content: " · expanded"; }
+
+  .stack { position: relative; display: flex; flex-direction: column; gap: 14px; }
+
+  /* ---- section 2: two views sharing a hero ----
+     Both states use the SAME internal layout (dot on top, title, sub) and differ
+     only in SIZE — so the morph reads as a clean stretch/enlarge, not a content
+     swap. List = compact + narrow; detail = full-width + large. */
+  .views { position: relative; }
+  .hero {
+    background: var(--surface); border-radius: 18px; display: block; cursor: pointer;
+    box-shadow: 7px 7px 16px var(--shadow-dark), -7px -7px 16px var(--shadow-light);
+  }
+  .hero .dot {
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: #fff; background: var(--accent);
+  }
+  .hero .hero-detail { color: var(--text); line-height: 1.6; }
+
+  /* hero, small (in the list) */
+  .view-list .hero { padding: 16px 18px; max-width: 340px; }
+  .view-list .hero .dot { width: 42px; height: 42px; border-radius: 14px; font-size: 18px; margin-bottom: 10px; }
+  .view-list .hero .hero-title { font-weight: 700; font-size: 15px; }
+  .view-list .hero .hero-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .view-list .hero .hero-detail { display: none; }
+
+  /* hero, large (in the detail) */
+  .view-detail .hero { padding: 30px; }
+  .view-detail .hero .dot { width: 84px; height: 84px; border-radius: 24px; font-size: 30px; margin-bottom: 18px; }
+  .view-detail .hero .hero-title { font-weight: 800; font-size: 26px; }
+  .view-detail .hero .hero-sub { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .view-detail .hero .hero-detail { display: block; margin-top: 20px; font-size: 14px; }
+  .view-detail .back { margin-bottom: 16px; }
+
+  /* ---- section 3: 2x2 shared-layout, move only ---- */
+  .grid2 {
+    position: relative; display: grid;
+    grid-template-columns: repeat(2, 116px); grid-template-rows: repeat(2, 116px); gap: 16px;
+  }
+  .block {
+    border-radius: 18px; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 26px; color: #fff;
+    background: hsl(var(--hue, 210) 52% 58%);
+    box-shadow:
+      calc(var(--lift, 1) * 9px) calc(var(--lift, 1) * 9px) calc(var(--lift, 1) * 20px) var(--shadow-dark),
+      calc(var(--lift, 1) * -9px) calc(var(--lift, 1) * -9px) calc(var(--lift, 1) * 20px) var(--shadow-light);
+  }
+
+  /* ambient (non-hero) content cross-fades by default under a view transition */
+  .ambient { view-transition-name: none; }
+
+  /* tune the hero's flight; ::group is the box morph, the children cross-fade */
+  ::view-transition-group(hero) { animation-duration: 520ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+
+  .hidden { display: none; }
+  .legend { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  code { background: rgba(166,143,108,.18); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <h1>FLIP + Hero spike · geometry-continuity motion</h1>
+  <p class="sub">
+    The position-continuity engine Morph's phase/swap engine can't be: it animates
+    the <em>change in an element's box</em>, not its appearance. Two use cases,
+    one technique (FLIP). Section&nbsp;1 compares hand-rolled FLIP (live nodes) vs
+    the View&nbsp;Transitions API (snapshots). Section&nbsp;2 is a Flutter-style hero.
+  </p>
+
+  <!-- ============================ SECTION 1 ============================ -->
+  <section>
+    <div class="section-head">
+      <h2>1 · Layout reflow</h2>
+      <span class="note">add / remove / resize → siblings slide to fit</span>
+    </div>
+    <div class="controls">
+      <button class="primary" id="add">+ Add card</button>
+      <button id="remove">– Remove card</button>
+      <button id="resize">Toggle size (card 2)</button>
+      <button id="shuffle">Shuffle</button>
+      <span class="mode">
+        engine:
+        <label><input type="radio" name="mode" value="flip" checked /> FLIP (live)</label>
+        <label><input type="radio" name="mode" value="vt" /> View&nbsp;Transition (snapshot)</label>
+      </span>
+    </div>
+    <div class="stack" id="reflow"></div>
+    <p class="legend">
+      <strong>FLIP</strong> slides the real DOM nodes (content stays live, selectable);
+      added/removed cards <strong>extrude / melt</strong> with Morph's in/out.
+      <strong>View&nbsp;Transition</strong> animates a captured image of each card
+      (cheaper to wire — one <code>view-transition-name</code> per card — but the
+      moving content is a static snapshot).
+    </p>
+  </section>
+
+  <!-- ============================ SECTION 2 ============================ -->
+  <section>
+    <div class="section-head">
+      <h2>2 · Hero / shared element</h2>
+      <span class="note">same element, two views → it flies between them</span>
+    </div>
+    <div class="controls">
+      <span class="mode">
+        hero engine:
+        <label><input type="radio" name="hero-mode" value="flip" checked /> FLIP (live element)</label>
+        <label><input type="radio" name="hero-mode" value="vt" /> View&nbsp;Transition (snapshot)</label>
+      </span>
+    </div>
+    <div class="views" id="views"></div>
+    <p class="legend">
+      The accent card carries <code>view-transition-name: hero</code> in <em>both</em>
+      layouts. Clicking it (or Back) wraps the swap in <code>startViewTransition</code>
+      and the browser morphs its box from small-in-the-list to large-in-the-detail —
+      while the surrounding cards cross-fade. This is the Flutter <code>Hero</code> equivalent.
+    </p>
+  </section>
+
+  <!-- ============================ SECTION 3 ============================ -->
+  <section>
+    <div class="section-head">
+      <h2>3 · Shared layout · move only</h2>
+      <span class="note">2×2 → 2×2; a survivor keeps its size and just slides to the new slot</span>
+    </div>
+    <div class="controls">
+      <button class="primary" id="grid-toggle">Swap layout</button>
+      <span class="mode">block 1 stays put · block 2 slides diagonally · 3/4 ↔ 5/6 swap in/out</span>
+    </div>
+    <div class="grid2" id="grid"></div>
+    <p class="legend">
+      Each block is a persistent element keyed by id. On swap, the survivors
+      (<strong>1</strong> stays, <strong>2</strong> moves) FLIP-translate to their new
+      cell — <em>same element, same size, position only</em>. Incoming blocks
+      <strong>extrude</strong> and dropped blocks <strong>melt</strong> — Morph's in/out
+      riding on FLIP's geometry.
+    </p>
+  </section>
+
+<script type="module">
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const supportsVT = typeof document.startViewTransition === "function";
+  const FLIP_MS = 460, FLIP_EASE = "cubic-bezier(.2,.8,.2,1)";
+
+  // ---------------------------------------------------------------------------
+  // Morph's appearance in/out — the melt/extrude we've been building. Drives the
+  // registered --lift property (box-shadow follows it): enter extrudes 0→1, exit
+  // melts 1→0, both with an opacity fade. This is the SAME motion the Blazor
+  // MorphRaised ships; here it rides on FLIP (geometry) instead of a phase swap.
+  // ---------------------------------------------------------------------------
+  // Lift (the neumorphic shadow) is the STAR — opacity is delayed so you SEE the
+  // surface rise out of / sink into the material, not just fade. That shadow
+  // collapse/extrude is Morph's identity.
+  const morphIn = (el) => el.animate([
+    { "--lift": "0", opacity: 0, offset: 0 },
+    { opacity: 1, offset: 0.3 },                 // fade in flat first…
+    { "--lift": "1", opacity: 1, offset: 1 },    // …then extrude out of the surface
+  ], { duration: 560, easing: "cubic-bezier(.2,.8,.2,1)" });
+  const morphOut = (el) => el.animate([
+    { "--lift": "1", opacity: 1, offset: 0 },
+    { opacity: 1, offset: 0.6 },                 // flatten into the surface while solid…
+    { "--lift": "0", opacity: 0, offset: 1 },    // …then it's gone
+  ], { duration: 500, easing: "ease-in" });
+
+  // Melt a node that is LEAVING the flow: pin it as an overlay at its old box so the
+  // surrounding FLIP can reflow into the gap, then play Morph's exit and remove it.
+  function meltOverlay(container, el, rect) {
+    const cr = container.getBoundingClientRect();
+    Object.assign(el.style, {
+      position: "absolute", margin: "0", pointerEvents: "none",
+      left: (rect.left - cr.left) + "px", top: (rect.top - cr.top) + "px",
+      width: rect.width + "px", height: rect.height + "px",
+    });
+    container.appendChild(el);
+    morphOut(el).onfinish = () => el.remove();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Hand-rolled FLIP: snapshot rects, run the mutation, then for each surviving
+  // element invert (transform back to the old box) and play to identity. Survivors
+  // SLIDE (geometry); brand-new nodes get Morph's extrude (appearance). The two
+  // engines split cleanly: FLIP owns position, Morph owns in/out.
+  // ---------------------------------------------------------------------------
+  function flip(container, mutate) {
+    if (reduced) { mutate(); return; }
+    const before = new Map(
+      [...container.children].map((el) => [el.dataset.id, el.getBoundingClientRect()])
+    );
+    mutate();
+    for (const el of container.children) {
+      const prev = before.get(el.dataset.id);
+      const next = el.getBoundingClientRect();
+      if (!prev) { morphIn(el); continue; }   // entering → Morph extrude
+      const dx = prev.left - next.left;
+      const dy = prev.top - next.top;
+      const dh = prev.height / next.height;
+      if (dx || dy || Math.abs(dh - 1) > 0.01) {
+        el.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+          { duration: FLIP_MS, easing: FLIP_EASE }
+        );
+      }
+    }
+  }
+
+  // View-Transition reflow: tag each card with a unique name so the browser FLIPs
+  // it for us, then just do the DOM mutation inside the transition callback.
+  function vtReflow(container, mutate) {
+    if (reduced || !supportsVT) { mutate(); return; }
+    document.startViewTransition(() => mutate()); // each card already carries a stable view-transition-name
+  }
+
+  const reflowMode = () => document.querySelector('input[name="mode"]:checked').value;
+  function withMode(container, mutate) {
+    if (reflowMode() === "vt") { vtReflow(container, mutate); return; }
+    flip(container, mutate);
+  }
+
+  // ---- reflow data + render ----
+  const reflow = document.getElementById("reflow");
+  let seq = 0;
+  const items = [];
+  const mkItem = (label) => ({ id: "c" + ++seq, label: label ?? "Card " + seq, big: false });
+
+  function cardEl(item, n) {
+    const el = document.createElement("div");
+    el.className = "card" + (item.big ? " big" : "");
+    el.dataset.id = item.id;
+    el.style.viewTransitionName = "rf-" + item.id; // stable name present BEFORE and AFTER the rebuild
+    el.innerHTML =
+      `<div class="dot">${n}</div><div class="body">` +
+      `<div class="title">${item.label}</div>` +
+      `<div class="meta">runtime item</div></div>`;
+    return el;
+  }
+  function renderReflow() {
+    reflow.replaceChildren(...items.map((it, i) => cardEl(it, i + 1)));
+  }
+  for (let i = 0; i < 4; i++) items.push(mkItem());
+  renderReflow();
+
+  document.getElementById("add").onclick = () => {
+    const it = mkItem();
+    const at = Math.min(2, items.length); // insert mid-stack so things below it move
+    withMode(reflow, () => { items.splice(at, 0, it); renderReflow(); });
+  };
+  document.getElementById("remove").onclick = () => {
+    if (items.length <= 1) return;
+    const at = Math.min(1, items.length - 1);
+    const removed = items[at];
+    if (reflowMode() === "vt") { withMode(reflow, () => { items.splice(at, 1); renderReflow(); }); return; }
+    // FLIP survivors up into the gap; the dying card melts (Morph exit) as an overlay.
+    const dying = [...reflow.children].find((e) => e.dataset.id === removed.id);
+    const rect = dying?.getBoundingClientRect();
+    flip(reflow, () => { items.splice(at, 1); renderReflow(); });
+    if (dying && rect && !reduced) meltOverlay(reflow, dying, rect);
+  };
+  // Resize is its own case: don't FLIP-translate the resized card, ANIMATE its size
+  // driver (padding). Siblings below then reflow continuously via normal flow — no
+  // transform, no content distortion, no snap.
+  document.getElementById("resize").onclick = () => {
+    if (items.length < 2) return;
+    const it = items[1];
+    const mode = document.querySelector('input[name="mode"]:checked').value;
+    if (mode === "vt") { withMode(reflow, () => { it.big = !it.big; renderReflow(); }); return; }
+    const el = reflow.children[1];
+    const fromPad = it.big ? 34 : 18;        // .big = 34px vertical padding, base = 18px
+    it.big = !it.big;
+    el.classList.toggle("big");
+    if (reduced) return;
+    const toPad = it.big ? 34 : 18;
+    el.animate(
+      [{ paddingTop: fromPad + "px", paddingBottom: fromPad + "px" },
+       { paddingTop: toPad + "px",  paddingBottom: toPad + "px" }],
+      { duration: 440, easing: FLIP_EASE }
+    );
+  };
+  document.getElementById("shuffle").onclick = () => {
+    withMode(reflow, () => {
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = (i * 7 + 3) % (i + 1); // deterministic shuffle (no Math.random needed)
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+      renderReflow();
+    });
+  };
+
+  // ---- section 2: hero across two views ----
+  // The hero is ONE persistent element that we reparent between the list slot and
+  // the detail slot. FLIP mode animates THAT real node's transform from its old box
+  // to its new box (a true stretch/enlarge/translate). VT mode snapshots + morphs.
+  const views = document.getElementById("views");
+  let detail = false;
+  const heroMode = () => document.querySelector('input[name="hero-mode"]:checked').value;
+
+  const heroEl = document.createElement("div");
+  heroEl.className = "hero";
+  heroEl.id = "hero";
+  heroEl.innerHTML =
+    `<div class="dot">★</div>` +
+    `<div class="hero-title">Featured agent run</div>` +
+    `<div class="hero-sub"></div>` +
+    `<div class="hero-detail">The same live element — stretched and translated into ` +
+    `place, not destroyed and rebuilt. That continuity is the whole point.</div>`;
+  heroEl.onclick = () => { if (!detail) swapView(true); };
+
+  function renderViews() {
+    if (heroEl.parentNode) heroEl.remove(); // detach so the innerHTML rebuild can't kill it
+    if (!detail) {
+      views.className = "views view-list";
+      views.innerHTML =
+        `<div class="stack">` +
+        `<div class="card ambient"><div class="dot">A</div><div class="body">` +
+        `<div class="title">Some run</div><div class="meta">queued</div></div></div>` +
+        `<div id="hero-slot"></div>` +
+        `<div class="card ambient"><div class="dot">B</div><div class="body">` +
+        `<div class="title">Another run</div><div class="meta">done</div></div></div>` +
+        `</div>`;
+      heroEl.querySelector(".hero-sub").textContent = "tap to open · this card is the hero";
+    } else {
+      views.className = "views view-detail";
+      views.innerHTML = `<button class="back" id="back">← Back</button><div id="hero-slot"></div>`;
+      heroEl.querySelector(".hero-sub").textContent = "opened — same element, now large and at the top";
+    }
+    views.querySelector("#hero-slot").replaceWith(heroEl);
+    const back = document.getElementById("back");
+    if (back) back.onclick = () => swapView(false);
+  }
+
+  function swapView(toDetail) {
+    if (reduced) { detail = toDetail; renderViews(); return; }
+
+    if (heroMode() === "vt" && supportsVT) {
+      heroEl.style.viewTransitionName = "hero";   // same name in both states = browser FLIPs it
+      document.startViewTransition(() => { detail = toDetail; renderViews(); });
+      return;
+    }
+
+    // FLIP hero: measure the real element, swap layout, then play old-box → new-box.
+    // The hero FLIES (geometry); the surrounding cards do Morph's in/out (appearance).
+    heroEl.style.viewTransitionName = "none";
+    const first = heroEl.getBoundingClientRect();
+    const leaving = [...views.querySelectorAll(".card.ambient")].map((el) => ({ el, r: el.getBoundingClientRect() }));
+    detail = toDetail;
+    renderViews();
+    const last = heroEl.getBoundingClientRect();
+    const dx = first.left - last.left, dy = first.top - last.top;
+    const sx = first.width / last.width, sy = first.height / last.height;
+    heroEl.style.transformOrigin = "top left";
+    heroEl.animate(
+      [{ transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transform: "none" }],
+      { duration: 480, easing: "cubic-bezier(.2,.8,.2,1)" }
+    );
+    views.querySelectorAll(".card.ambient").forEach(morphIn);     // new ambient → Morph extrude
+    leaving.forEach(({ el, r }) => meltOverlay(views, el, r));     // old ambient → Morph melt
+    const back = views.querySelector(".back");
+    if (back) back.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease" });
+  }
+  renderViews();
+
+  // ---- section 3: shared layout, MOVE ONLY (2x2 -> 2x2) ----
+  // Persistent blocks keyed by id. On swap, survivors keep their SIZE and just
+  // FLIP-translate to the new slot — one stays put, one slides diagonally.
+  const grid = document.getElementById("grid");
+  const GRID_A = [
+    { id: "b1", label: "1", hue: 210 }, { id: "b2", label: "2", hue: 150 },
+    { id: "b3", label: "3", hue: 35 },  { id: "b4", label: "4", hue: 350 },
+  ];
+  const GRID_B = [
+    { id: "b1", label: "1", hue: 210 }, { id: "b5", label: "5", hue: 275 },
+    { id: "b2", label: "2", hue: 150 }, { id: "b6", label: "6", hue: 185 },
+  ]; // b1 cell0->cell0 (stays); b2 cell1->cell2 (slides diagonally); 3/4 leave, 5/6 enter
+  const POOL = {};
+  function block(b) {
+    let el = POOL[b.id];
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "block";
+      el.dataset.id = b.id;
+      el.style.setProperty("--hue", b.hue);
+      el.textContent = b.label;
+      POOL[b.id] = el;
+    }
+    return el;
+  }
+  function paintGrid(layout) {
+    [...grid.children].forEach((el) => el.remove());
+    for (const b of layout) {
+      const el = block(b);
+      el.getAnimations().forEach((a) => a.cancel());   // reused node: drop any in-flight exit/move
+      for (const p of ["position", "left", "top", "width", "height", "margin", "pointerEvents", "transform"]) el.style[p] = "";
+      grid.appendChild(el);
+    }
+  }
+  let gridB = false;
+  function swapGrid() {
+    const prev = gridB ? GRID_B : GRID_A, next = gridB ? GRID_A : GRID_B;
+    gridB = !gridB;
+    const surv = next.filter((b) => prev.some((p) => p.id === b.id)).map((b) => b.id);
+    if (reduced) { paintGrid(next); return; }
+    const first = new Map(surv.map((id) => [id, POOL[id].getBoundingClientRect()]));
+    const leaving = prev.filter((p) => !next.some((n) => n.id === p.id))
+      .map((p) => ({ el: POOL[p.id], r: POOL[p.id].getBoundingClientRect() }));
+    paintGrid(next);
+    for (const id of surv) {                            // survivors: translate old slot -> new slot
+      const el = POOL[id], f = first.get(id), l = el.getBoundingClientRect();
+      const dx = f.left - l.left, dy = f.top - l.top;
+      if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+        { duration: 480, easing: FLIP_EASE });
+    }
+    for (const b of next) if (!prev.some((p) => p.id === b.id))   // entering → Morph extrude
+      morphIn(POOL[b.id]);
+    for (const { el, r } of leaving) meltOverlay(grid, el, r);     // leaving → Morph melt
+  }
+  document.getElementById("grid-toggle").onclick = swapGrid;
+  paintGrid(GRID_A);
+
+  // surface capability state for the probe / a human peeking at the console
+  console.log("[spike] startViewTransition supported:", supportsVT, "· reduced-motion:", reduced);
+  document.title = supportsVT ? document.title + " [VT ✓]" : document.title + " [VT ✗ — FLIP only]";
+</script>
+</body>
+</html>
