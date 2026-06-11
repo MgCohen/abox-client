@@ -1,0 +1,19 @@
+<Project>
+
+  <!-- Build conventions for the web UI workspace. Everything generated lands in
+       /artifacts (gitignored) — nothing scatters into src/. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- Single build sink. ArtifactsPath is PINNED to this file's directory: UseArtifactsOutput
+         otherwise anchors to the NEAREST Directory.Build.props, so a future nested one would
+         scatter output. -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+  </PropertyGroup>
+
+</Project>

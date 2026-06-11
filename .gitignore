@@ -1,0 +1,14 @@
+# Single build sink (UseArtifactsOutput in Directory.Build.props)
+artifacts/
+
+# Belt-and-suspenders in case a project opts out of artifacts output
+[Bb]in/
+[Oo]bj/
+
+# IDE / tooling
+.vs/
+.idea/
+*.user
+
+# Node (frontend tooling, if any lands here)
+node_modules/
