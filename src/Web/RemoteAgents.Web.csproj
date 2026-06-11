@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
+  <!-- Keeps the orchestrator's 'RemoteAgents.Web.*' namespace; RootNamespace pins it so it
+       stays independent of the src/Web folder name. Parked — see the repo README. -->
   <PropertyGroup>
-    <RootNamespace>MorphDemo</RootNamespace>
+    <RootNamespace>RemoteAgents.Web</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -10,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Morph\Morph.csproj" />
+    <ProjectReference Include="..\RemoteAgents.Contracts\RemoteAgents.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

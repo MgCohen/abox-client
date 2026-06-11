@@ -10,12 +10,10 @@ component libraries land alongside it as the product grows.
 ## Layout
 
 ```
-src/        library code — one folder per package
+src/        projects — one folder per project (libraries, their demos, the client)
   Morph/      the transition/animation engine  (see src/Morph/README.md)
-apps/       deployable applications
-  Web/        the product UI client  — PARKED, see below
-samples/    runnable demo / showcase hosts
   Morph.Demo/ the Morph showcase  (dotnet watch → http://localhost:5210)
+  Web/        the product UI client  — PARKED, see below
 tests/      test projects
   Morph.Tests/
 spikes/     throwaway experiments + findings
@@ -24,13 +22,14 @@ docs/       reference + design notes, grouped by package
 artifacts/  ALL build output (bin/obj/publish) — gitignored, single sink
 ```
 
-`src/` = library code, `apps/` = deployable applications, `samples/` = demos,
-`spikes/` = experiments, `plans/` = active plans, `docs/` = reference notes. A new
-UI library is a new `src/<Name>/` folder, not a reshuffle.
+`src/` = project code (libraries, their demos, the client), `spikes/` =
+experiments, `plans/` = active plans, `docs/` = reference notes. A demo lives beside
+the library it showcases (`src/Morph.Demo` next to `src/Morph`); a new UI library or
+app is a new `src/<Name>/` folder, not a reshuffle.
 
-### `apps/Web` is parked (does not compile yet)
+### `src/Web` is parked (does not compile yet)
 
-`apps/Web` is the product Blazor WASM client, moved from the orchestrator repo as
+`src/Web` is the product Blazor WASM client, moved from the orchestrator repo as
 unfinished scaffolding. It was written against a unified `RemoteAgents.Contracts`
 assembly that was **never authored** — its `using RemoteAgents.Contracts` resolves
 to nothing, and the DTOs it needs (`ProjectInfo`, `FlowInfo`, `StartRunRequest`,
@@ -44,7 +43,7 @@ the solution stays green.
 ```
 dotnet build Web.slnx
 dotnet test  Web.slnx
-dotnet watch --project samples/Morph.Demo    # showcase on :5210, hot reload
+dotnet watch --project src/Morph.Demo    # showcase on :5210, hot reload
 ```
 
 All build conventions (net10.0, nullable, warnings-as-errors) and the single

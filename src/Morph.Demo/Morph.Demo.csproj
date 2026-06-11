@@ -1,9 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
-  <!-- Leaving the repo (namespace 'RemoteAgents.Web.*'): opt out of the root src/ namespace law,
-       which would otherwise derive RemoteAgents.RemoteAgents.Web from the folder path. -->
   <PropertyGroup>
-    <RootNamespace>RemoteAgents.Web</RootNamespace>
+    <RootNamespace>MorphDemo</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\RemoteAgents.Contracts\RemoteAgents.Contracts.csproj" />
+    <ProjectReference Include="..\Morph\Morph.csproj" />
   </ItemGroup>
 
 </Project>

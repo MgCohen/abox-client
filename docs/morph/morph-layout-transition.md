@@ -2,7 +2,7 @@
 
 **Status:** 📋 planned (spike validated the model; this plans the package port) ·
 **Scope:** `src/Morph` (new `Layout/` component + 2 JS primitives + per-item CSS +
-2 interop methods) · `samples/Morph.Demo` (demo page) · `tools/frontend-verify`
+2 interop methods) · `src/Morph.Demo` (demo page) · `tools/frontend-verify`
 (probe) · **Owner:** —
 
 This document is standalone. Read it cold and you should understand what the new
@@ -238,7 +238,7 @@ melting, enterers extruding — coordinated, no node leaks.
 
 ### Phase 4 — re-prove the 8 checks against the real component
 
-Add a `MorphLayout` demo page to `samples/Morph.Demo` (a ring of layouts like the
+Add a `MorphLayout` demo page to `src/Morph.Demo` (a ring of layouts like the
 spike's A–H grid, a "Next layout" + "Rapid ×7" control). Add
 `tools/frontend-verify/probe-morph-layout.mjs` mirroring the spike's
 `probe-orchestrator.mjs` but driving the Blazor component over the dev server:
