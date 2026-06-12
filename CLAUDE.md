@@ -7,12 +7,12 @@ single `/artifacts` output sink).
 ## Build & test
 
 ```
-dotnet build Web.slnx
-dotnet test  Web.slnx                     # ArchTests + Morph.Tests (xUnit)
-dotnet watch --project src/Morph.Demo     # showcase on http://localhost:5210, hot reload
+dotnet build ABox.Client.slnx
+dotnet test  ABox.Client.slnx                     # ArchTests + ABox.Morph.Tests (xUnit)
+dotnet watch --project src/ABox.Morph.Demo     # showcase on http://localhost:5210, hot reload
 ```
 
-`src/Web` is parked and excluded from `Web.slnx` (see README) — don't try to build it.
+`src/Web` is parked and excluded from `ABox.Client.slnx` (see README) — don't try to build it.
 
 ## Verifying behavior in a real browser (Playwright)
 
@@ -20,10 +20,10 @@ Morph is an animation/FLIP engine, so the things that matter most — concurrent
 transitions, FLIP scale, no stuck leavers/transforms — can only be checked by
 running the demo and inspecting the live DOM. We use **Playwright (Node)** for this.
 
-- The tests live at `tests/Morph.Browser/` on the **`@playwright/test`** runner
+- The tests live at `tests/ABox.Morph.Browser/` on the **`@playwright/test`** runner
   (`^1.60.0`, **Chromium only** — Firefox/WebKit are not installed). `node_modules`
   is gitignored; `npm install` per checkout.
-- The probe is `tests/Morph.Browser/specs/morph-layout.spec.mjs` — it drives the
+- The probe is `tests/ABox.Morph.Browser/specs/morph-layout.spec.mjs` — it drives the
   `/layout` page, samples `document.getAnimations()` + computed transforms across
   each transition, and asserts the engine settles cleanly (no orphan leavers, stuck
   FLIP transforms, dupes, or console errors). A final `visual:` test holds a
@@ -32,12 +32,12 @@ running the demo and inspecting the live DOM. We use **Playwright (Node)** for t
 To run it:
 
 ```
-cd tests/Morph.Browser
+cd tests/ABox.Morph.Browser
 npm install && npx playwright install chromium     # once per checkout
 npm test                                           # auto-boots the demo on :5210 if it's down
 ```
 
-The runner's `webServer` starts `dotnet run --project src/Morph.Demo` itself when
+The runner's `webServer` starts `dotnet run --project src/ABox.Morph.Demo` itself when
 nothing serves `:5210`, and reuses a `dotnet watch` you already have running. Other
 scripts: `npm run test:ui` (UI mode), `npm run test:update` (accept intended visual
 changes), `npm run report` (HTML report — traces/video captured on failure).

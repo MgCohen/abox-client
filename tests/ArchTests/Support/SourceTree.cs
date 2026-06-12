@@ -8,7 +8,7 @@ namespace ArchTests;
 // The locator throws on a missing root or src so a broken scan can't go vacuously green.
 internal static class SourceTree
 {
-    private const string Marker = "Web.slnx";
+    private const string Marker = "ABox.Client.slnx";
     private static readonly string[] Ignored = { "bin", "obj", "artifacts" };
     private static readonly char[] Separators = { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
 

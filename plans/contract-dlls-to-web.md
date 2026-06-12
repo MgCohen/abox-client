@@ -132,7 +132,7 @@ contract per slice.
 - **Phase 3 — un-park `apps/Web` (this repo).** Build `Flows.Contracts` → refresh
   DLL into `contracts/` → reference from `apps/Web` → fix its `using` (today's
   `using RemoteAgents.Contracts` becomes `RemoteAgents.Features.Flows.Contracts`)
-  → add `apps/Web` back into `Web.slnx` → build green.
+  → add `src/Web` back into `ABox.Client.slnx` → build green.
 
 ## Open decisions
 

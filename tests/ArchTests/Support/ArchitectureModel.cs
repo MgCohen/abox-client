@@ -17,12 +17,12 @@ internal static class ArchitectureModel
         new ArchLoader().LoadAssemblies(ProductionAssemblies()).Build();
 
     // The csproj references the production projects, so their dlls sit beside this one. Load them all and
-    // drop test/demo assemblies — the production graph, self-assembling. The prefix is the brand-free
-    // 'Morph' today; it widens as more libraries land, or flips wholesale at the eventual rebrand.
+    // drop test/demo assemblies — the production graph, self-assembling. The brand prefix is 'ABox.' —
+    // every production library shares it, so the glob widens automatically as more land.
     private static Assembly[] ProductionAssemblies()
     {
         var assemblies = Directory
-            .GetFiles(AppContext.BaseDirectory, "Morph*.dll")
+            .GetFiles(AppContext.BaseDirectory, "ABox.*.dll")
             .Where(path => !Path.GetFileName(path).Contains(".Tests", StringComparison.Ordinal)
                         && !Path.GetFileName(path).Contains(".Demo", StringComparison.Ordinal))
             .Select(Assembly.LoadFrom)

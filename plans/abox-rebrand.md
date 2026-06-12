@@ -4,6 +4,27 @@ Brand: **A.Box** (display) / `ABox` (identifier — no literal dot in repos, sol
 namespaces). This repo is the **client tier**; the sibling backend repo becomes
 `ABox.Server`. `RemoteAgents` → `ABox` everywhere.
 
+## Status (2026-06-12)
+
+- ✅ **Section A (brand identity) — done.** `Web.slnx` → `ABox.Client.slnx`; README,
+  `Directory.Build.props`, and the ArchTests harness (`SourceTree` marker, `ABox.*`
+  production glob) all rebranded. Solution builds green, 14 tests pass.
+- ✅ **Section C (Morph) — done, as `ABox.Morph`** (not `ABox.Client.Morph`). Morph is a
+  standalone, theme-agnostic library, so it stays a top-level `ABox.` sibling rather than
+  nesting under the client tier — and won't need re-namespacing if it graduates to its own
+  repo. Folders/projects renamed `src/ABox.Morph`, `src/ABox.Morph.Demo`,
+  `tests/ABox.Morph.Tests`, `tests/ABox.Morph.Browser`; namespaces `Morph`/`MorphDemo` →
+  `ABox.Morph`/`ABox.Morph.Demo`; `_content/Morph/*` → `_content/ABox.Morph/*`.
+- ⛔ **Section B (the SPA `RemoteAgents.Web` → `ABox.Client`) — deferred.** Blocked on the
+  cross-repo `RemoteAgents.Contracts` → `ABox.Contracts` rename (the orchestrator repo must
+  drive it first). `src/Web` stays parked and excluded; revisit when the first contract
+  assembly / endpoint arrives (see `contract-dlls-to-web.md`).
+
+> **Note on scope reality below:** §"two separate code bodies" was written when the SPA was
+> the gitignored `apps/Web` staging copy. The repo was since flattened — it is now the
+> **tracked** `src/Web`. The cross-repo Contracts coupling (and thus the B deferral) is
+> unchanged; only the path/tracked-state framing is updated.
+
 ## Scope reality — two separate code bodies
 
 - **Tracked**: Morph library + `Morph.Demo` + `Morph.Tests` (namespace `Morph` /
@@ -41,12 +62,21 @@ the Web SPA), and the SPA project takes the `ABox.Client` name/namespace.
     Contracts lives in the main repo and becomes `ABox.Contracts` *there*. Renaming
     here before that breaks the build.
 
-## C. Morph — recommend NO change
+## C. Morph → `ABox.Morph` ✅ DONE
 
-Morph is a library inside the client, not the brand. Leave namespace `Morph` and the
-`_content/Morph/*` CSS asset paths. Renaming to `ABox.Morph` touches all 18
-`.cs`/`.razor` files + 6 CSS `_content/Morph/...` paths (index.html + both READMEs) —
-high churn, low value. Separable; do later if desired.
+Originally deferred as "high churn, low value," but pulled in: Morph joins the brand as a
+top-level `ABox.Morph` (kept a sibling of `ABox.Client`/`ABox.Server`, **not** nested under
+the client — it's standalone and theme-agnostic). The rename was purely mechanical (Morph has
+zero `RemoteAgents` coupling): namespace/assembly `Morph`→`ABox.Morph`, `MorphDemo`→
+`ABox.Morph.Demo`, `Morph.Tests`→`ABox.Morph.Tests`, the browser suite →`ABox.Morph.Browser`,
+and the `_content/Morph/*` static-asset paths →`_content/ABox.Morph/*`. Type names
+(`MorphStage`, `MorphLayout`, …), the `.morph-*` CSS classes, `morph.js`, and the
+`morph.bundle.css` filename are unchanged — only namespaces/assemblies/asset-roots moved.
+
+**ArchTests coupling that had to move with it:** `ArchitectureModel`'s production-assembly
+glob `Morph*.dll` → `ABox.*.dll`, and `SourceTree`'s repo marker `Web.slnx` →
+`ABox.Client.slnx`. The `ArchTests` harness assembly deliberately stays brand-free (an
+`ABox.ArchTests` name would match the `ABox.*` production glob).
 
 ## Gotchas
 
