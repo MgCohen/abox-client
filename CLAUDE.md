@@ -20,9 +20,9 @@ Morph is an animation/FLIP engine, so the things that matter most — concurrent
 transitions, FLIP scale, no stuck leavers/transforms — can only be checked by
 running the demo and inspecting the live DOM. We use **Playwright (Node)** for this.
 
-- Install lives at `artifacts/verify/` (Playwright `^1.60.0`, **Chromium only** —
-  Firefox/WebKit are not installed). Chromium is launch-verified.
-- The probe is `artifacts/verify/probe-morph-layout.mjs` — it drives the `/layout`
+- The tests live at `tests/Morph.Browser/` (Playwright `^1.60.0`, **Chromium only** —
+  Firefox/WebKit are not installed). `node_modules` is gitignored; `npm install` per checkout.
+- The probe is `tests/Morph.Browser/probe-morph-layout.mjs` — it drives the `/layout`
   page, samples `document.getAnimations()` + computed transforms across each
   transition, and asserts the engine settles cleanly (no orphan leavers, stuck
   FLIP transforms, dupes, or console errors).
@@ -30,8 +30,9 @@ running the demo and inspecting the live DOM. We use **Playwright (Node)** for t
 To run it:
 
 ```
-dotnet watch --project src/Morph.Demo            # terminal 1 — serve demo on :5210
-node artifacts/verify/probe-morph-layout.mjs     # terminal 2 — exits 0 if all checks pass
+dotnet watch --project src/Morph.Demo                  # terminal 1 — serve demo on :5210
+cd tests/Morph.Browser && npm install                  # once
+node tests/Morph.Browser/probe-morph-layout.mjs        # terminal 2 — exits 0 if all checks pass
 ```
 
 The probe assertions mirror `Layout.razor`'s `Layouts[]` / `Next()` — keep them in

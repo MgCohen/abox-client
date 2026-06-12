@@ -1,0 +1,12 @@
+{
+  "name": "morph-browser-tests",
+  "private": true,
+  "type": "module",
+  "description": "Browser end-to-end tests for Morph — runtime animation behavior that can only be asserted live (getAnimations, computed transforms, settle/leak checks).",
+  "scripts": {
+    "test": "node probe-morph-layout.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.60.0"
+  }
+}
