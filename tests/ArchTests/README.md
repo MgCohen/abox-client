@@ -37,12 +37,13 @@ Files are grouped by role, not by C# kind:
 | Add a reference-graph rule | define the band(s) + `Layer` entries in `ArchitectureModel.cs`, append a `### ` block to `rules.md`, add a `[Rule]` test in `RuleTests.cs` |
 | Add a production library | **nothing** — the csproj globs `src\**\*.csproj` (Demo + parked Web excluded), so a new project is discovered and its dll loaded automatically |
 
-## Renamed from the source repo
+## Brand / rename mapping
 
-- Repo-root marker `RemoteAgents.slnx` → **`Web.slnx`** (`SourceTree`).
-- Namespace / assembly `RemoteAgents.Tests.ArchTests` → **`ArchTests`** (brand-free; flips at the rebrand).
-- Production-assembly prefix `RemoteAgents.*` → **`Morph*`** (`ArchitectureModel`); the project glob drops
-  the `RemoteAgents.*` filter since this repo has no brand prefix yet.
+- Repo-root marker `RemoteAgents.slnx` → **`ABox.Client.slnx`** (`SourceTree`).
+- Production-assembly prefix `RemoteAgents.*` → **`ABox.*`** (`ArchitectureModel`); every production
+  library shares the `ABox.` prefix, so the glob widens to new libraries automatically.
+- The harness assembly stays **`ArchTests`** (brand-free on purpose): naming it `ABox.ArchTests` would
+  match the `ABox.*` production glob and load the test harness into its own production graph.
 
 ## Companion (not a test here)
 

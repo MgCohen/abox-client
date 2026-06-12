@@ -1,0 +1,17 @@
+{
+  "name": "abox-morph-browser-tests",
+  "private": true,
+  "type": "module",
+  "description": "Browser end-to-end tests for ABox.Morph — runtime animation behavior that can only be asserted live (getAnimations, computed transforms, settle/leak checks). Runs on the @playwright/test runner (Chromium only).",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed",
+    "test:update": "playwright test --update-snapshots",
+    "report": "playwright show-report",
+    "codegen": "playwright codegen http://localhost:5210/layout"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0"
+  }
+}

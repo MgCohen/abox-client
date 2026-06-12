@@ -1,16 +1,16 @@
 # Morph layout-transition capability (`MorphLayout`)
 
-**Status:** ✅ built (2026-06-12) — phases 1–4 **and** the buildable half of phase 5 landed
+**Status:** ✅ built (2026-06-12) — phases 1–5 landed
 in `src/Morph` (`Layout/MorphLayout` + `measureRects`/`playFlip` in `morph.js` + `Rect` +
 per-item CSS in raised/inset/cutout) and `src/Morph.Demo` (`Pages/Layout.razor`, with a
 dedicated shared-element **hero** section). Verified **12/12** by a throwaway headless
 Playwright probe: concurrent move/enter/leave, FLIP scale path, pure reorder, exact settle,
 7-interrupt stress, a hero element that moves 548px + scales 0.46 in one transition, no
 leaks/console errors. The repo has no `tools/frontend-verify`, so the probe lived in
-gitignored `artifacts/` rather than as a committed tool. **Only remainder:** retiring the
-`flip-morph-orchestrator` + `flip-layout-hero` spikes (and their probes) — these live in the
-`remote-unity-agents` repo, which is out of scope for this workspace, so that cleanup is
-left to that repo's owner. ·
+gitignored `artifacts/` rather than as a committed tool. Phase 5's spike retirement is
+**done**: the `flip-morph-orchestrator` + `flip-layout-hero` spikes — present in this repo
+under `spikes/`, their findings now absorbed into `MorphLayout` and this doc — have been
+deleted. ·
 **Scope:** `src/Morph` (new `Layout/` component + 2 JS primitives + per-item CSS +
 2 interop methods) · `src/Morph.Demo` (demo page) · **Owner:** —
 
@@ -266,7 +266,7 @@ the exact final layout, no stuck animations, no console errors.
 **Done when:** probe is **8/8** against the Blazor component (parity with the
 spike), screenshots show real `.neu-raised`/`.neu-inset` surfaces.
 
-### Phase 5 — shared-element move (hero within a screen) + retire the spike
+### Phase 5 — shared-element move (hero within a screen) + retire the spike ✅
 
 Exercise the resize/scale path: a surface that both moves and changes size between
 two `Items` states (the §"boundary that won't hold" case from the review — make

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ABox.Morph/ABox.Morph.csproj" />
+    <Project Path="src/ABox.Morph.Demo/ABox.Morph.Demo.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ArchTests/ArchTests.csproj" />
+    <Project Path="tests/ABox.Morph.Tests/ABox.Morph.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- Build conventions for the web UI workspace. Everything generated lands in
+  <!-- Build conventions for the A.Box client workspace (ABox.Client). Everything generated lands in
        /artifacts (gitignored) — nothing scatters into src/. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
