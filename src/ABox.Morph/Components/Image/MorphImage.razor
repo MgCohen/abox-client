@@ -1,0 +1,18 @@
+@namespace ABox.Morph
+
+@* An image framed in a Morph surface — inset (pressed under the glass) by default, or raised.
+   The image is object-fit: cover, so it fills the frame at any aspect; size the frame via Class.
+   Project-neutral, no logic. *@
+<MorphSurface Style="Style" Class="@($"morph-image {Class}")">
+    <img class="morph-image-img" src="@Src" alt="@Alt" />
+</MorphSurface>
+
+@code {
+    [Parameter, EditorRequired] public string Src { get; set; } = default!;
+
+    [Parameter] public string? Alt { get; set; }
+
+    [Parameter] public MorphStyle Style { get; set; } = MorphStyle.Inset;
+
+    [Parameter] public string? Class { get; set; }
+}

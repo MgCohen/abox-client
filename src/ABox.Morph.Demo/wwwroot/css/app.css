@@ -110,6 +110,11 @@ body {
     align-items: center;
 }
 
+.row.dial-row {
+    flex-wrap: wrap;
+    row-gap: 18px;
+}
+
 .col {
     display: flex;
     flex-direction: column;

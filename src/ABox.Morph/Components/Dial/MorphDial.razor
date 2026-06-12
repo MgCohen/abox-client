@@ -1,0 +1,40 @@
+@namespace ABox.Morph
+@using System.Globalization
+
+@* A read-only dial / gauge: an accent arc sweeps Value/Max around a raised circle, with the
+   number in an inset well at the centre. Non-interactive by design — pure presentation (CSS
+   conic-gradient, no JS, no input). The eventual *interactive* dial is a separate control.
+   The arc lives on a child element so its --morph-dial-v percentage can be set inline without
+   reaching into the surface's own style. *@
+<MorphRaised Class="@($"morph-dial {Class}")">
+    <div class="morph-dial-arc" style="@($"--morph-dial-v:{Percent}")"></div>
+    <div class="morph-dial-well">
+        <span class="morph-dial-value">@(Display ?? DefaultDisplay)</span>
+        @if (!string.IsNullOrEmpty(Label))
+        {
+            <span class="morph-dial-label">@Label</span>
+        }
+    </div>
+</MorphRaised>
+
+@code {
+    /// <summary>Current value. Clamped to [0, Max] for the arc.</summary>
+    [Parameter] public double Value { get; set; }
+
+    /// <summary>Value that fills the full sweep. Default 100.</summary>
+    [Parameter] public double Max { get; set; } = 100;
+
+    /// <summary>Caption under the number.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Centre text override. Defaults to the rounded value.</summary>
+    [Parameter] public string? Display { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    private string Percent =>
+        Math.Clamp(Max <= 0 ? 0 : Value / Max * 100, 0, 100)
+            .ToString("0.#", CultureInfo.InvariantCulture);
+
+    private string DefaultDisplay => Math.Round(Value).ToString(CultureInfo.InvariantCulture);
+}

@@ -1,0 +1,6 @@
+/* MorphGrid — N equal columns; minmax(0,1fr) so wide children can't blow the tracks out. */
+.morph-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--morph-grid-cols, 2), minmax(0, 1fr));
+    gap: var(--morph-grid-gap, 18px);
+}
