@@ -29,10 +29,7 @@ public partial class MorphLayout<TItem, TKey>
     private Dictionary<string, Rect>? _first;
     private bool _initialized;
 
-    // Move = a survivor relocating via FLIP (no appearance change, rides on top); Enter/Leave
-    // carry the per-item appearance class; Idle is the settled rest state.
-    private enum ItemPhase { Idle, Move, Enter, Leave }
-
+    // ItemPhase lives in LayoutPlan.cs (shared with the pure planner + its tests).
     private sealed record Entry(string Key, TItem Item, ItemPhase Phase, string? Pin);
 
     private string KeyOf(TItem item) =>
@@ -64,22 +61,17 @@ public partial class MorphLayout<TItem, TKey>
         // things visually are, so a redirected transition glides instead of jumping.
         _first = await Interop.MeasureRectsAsync(_stage);
 
-        var liveSet = new HashSet<string>(live);
-        var desiredSet = new HashSet<string>(desiredKeys);
+        // Decide phases purely (LayoutPlan), then realize each step into an Entry: newcomers/movers
+        // get their TItem; leavers reuse the live entry but stay mounted, pinned out of flow at their
+        // FIRST box, so survivors can FLIP into the freed cell while the leaver melts in place.
+        var byKey = desired.ToDictionary(KeyOf);
+        var liveByKey = _rendered.Where(e => e.Phase != ItemPhase.Leave).ToDictionary(e => e.Key);
 
-        var next = new List<Entry>(desired.Count + 4);
-        foreach (var item in desired)
+        var next = LayoutPlan.Compute(live, desiredKeys).Select(step => step.Phase switch
         {
-            var key = KeyOf(item);
-            next.Add(new Entry(key, item, liveSet.Contains(key) ? ItemPhase.Move : ItemPhase.Enter, null));
-        }
-        // Leavers stay mounted, pinned out of flow at their FIRST box, so survivors can FLIP
-        // into the freed cell while the leaver melts in place.
-        foreach (var e in _rendered.Where(e => e.Phase != ItemPhase.Leave))
-        {
-            if (!desiredSet.Contains(e.Key))
-                next.Add(e with { Phase = ItemPhase.Leave, Pin = PinStyle(e.Key) });
-        }
+            ItemPhase.Leave => liveByKey[step.Key] with { Phase = ItemPhase.Leave, Pin = PinStyle(step.Key) },
+            _ => new Entry(step.Key, byKey[step.Key], step.Phase, null),
+        }).ToList();
 
         _rendered.Clear();
         _rendered.AddRange(next);
