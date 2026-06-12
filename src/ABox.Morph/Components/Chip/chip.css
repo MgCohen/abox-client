@@ -1,0 +1,12 @@
+/* MorphChip — a raised pill. A flat span with the neumorphic shadow applied directly (the
+   bevel surfaces are too heavy at this size). */
+.morph-chip {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light);
+}

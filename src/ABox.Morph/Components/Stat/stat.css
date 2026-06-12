@@ -1,0 +1,22 @@
+/* MorphStat — a value/label pair on an inset tile. The surface gives only the shadow, so the
+   tile box (padding/radius/layout) lives here. */
+.morph-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--morph-stat-pad, 20px);
+    border-radius: var(--morph-stat-radius, 18px);
+}
+
+.morph-stat-value {
+    font-size: var(--morph-stat-size, 32px);
+    font-weight: 800;
+    color: var(--accent);
+}
+
+.morph-stat-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}

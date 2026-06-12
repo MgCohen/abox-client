@@ -1,0 +1,11 @@
+@namespace ABox.Morph
+
+@* A small pill label. Static and lightweight — a styled span, not a full Morph surface
+   (chips are too small for the bevel to read). Project-neutral, no logic. *@
+<span class="morph-chip @Class">@ChildContent</span>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+}

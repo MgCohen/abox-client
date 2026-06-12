@@ -66,5 +66,38 @@
     </MorphCard>
 </div>
 
+<MorphHeader Title="MorphHeader" Subtitle="text block + optional trailing actions — page or section band">
+    <Actions>
+        <button class="btn">Secondary</button>
+        <button class="btn primary">Primary</button>
+    </Actions>
+</MorphHeader>
+
+<MorphRaised Class="section-head">
+    <h2 class="section">MorphChip · MorphAvatar · MorphStat</h2>
+</MorphRaised>
+<div class="grid">
+    <MorphCard Title="Chips" Subtitle="small raised pills">
+        <div class="row">
+            <MorphChip>tag</MorphChip>
+            <MorphChip>pill chip</MorphChip>
+            <MorphChip>status</MorphChip>
+        </div>
+    </MorphCard>
+
+    <MorphCard Title="Avatars" Subtitle="round inset — initials or image">
+        <div class="row">
+            <MorphAvatar>MC</MorphAvatar>
+            <MorphAvatar Class="big">JD</MorphAvatar>
+        </div>
+    </MorphCard>
+</div>
+
+<div class="grid grid-3">
+    <MorphStat Value="42" Label="open" />
+    <MorphStat Value="7" Label="failing" />
+    <MorphStat Value="86%" Label="success" />
+</div>
+
 @code {
 }
