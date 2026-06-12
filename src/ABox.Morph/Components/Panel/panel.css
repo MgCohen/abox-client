@@ -1,0 +1,9 @@
+/* MorphPanel — the generic surface container. The neumorphic shadow comes from the surface
+   (.neu-raised / .neu-inset / cut-out); this adds only the box: radius, padding, column layout. */
+.morph-panel {
+    border-radius: 24px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}

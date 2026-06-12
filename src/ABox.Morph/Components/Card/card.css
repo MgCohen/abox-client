@@ -1,0 +1,30 @@
+/* MorphCard — structure on top of .morph-panel: head / body / foot are the panel's flex
+   children (inheriting its 16px column gap). Pure layout + type scale; colours come from the
+   theme tokens and the surface. */
+.morph-card-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.morph-card-title {
+    margin: 0;
+    font-size: 20px;
+}
+
+.morph-card-sub {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.morph-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.morph-card-foot {
+    display: flex;
+    gap: 10px;
+}

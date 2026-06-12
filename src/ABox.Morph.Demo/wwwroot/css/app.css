@@ -99,6 +99,10 @@ body {
     gap: 18px;
 }
 
+.grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+}
+
 .row {
     display: flex;
     gap: 14px;

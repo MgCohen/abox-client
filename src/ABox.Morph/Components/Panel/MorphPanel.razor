@@ -1,0 +1,14 @@
+@namespace ABox.Morph
+
+@* The generic surface container: any Morph style (raised / inset / cut-out) with standard
+   padding, radius, and column layout. The base for Card and friends; project-neutral, no logic.
+   `Class` is a passthrough for size/role modifiers the caller owns. *@
+<MorphSurface Style="Style" Class="@($"morph-panel {Class}")">@ChildContent</MorphSurface>
+
+@code {
+    [Parameter] public MorphStyle Style { get; set; } = MorphStyle.Raised;
+
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

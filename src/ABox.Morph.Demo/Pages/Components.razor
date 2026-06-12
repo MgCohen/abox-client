@@ -1,0 +1,70 @@
+@page "/components"
+@namespace ABox.Morph.Demo.Pages
+
+<MorphRaised Class="page-head">
+    <h1 class="page-title">Base components</h1>
+    <p class="page-sub">Project-neutral building blocks on top of Morph surfaces — no business logic.
+        This catalog grows as the set fills in.</p>
+</MorphRaised>
+
+<MorphRaised Class="section-head">
+    <h2 class="section">MorphPanel · the generic surface container</h2>
+</MorphRaised>
+<div class="grid grid-3">
+    <MorphPanel Style="MorphStyle.Raised">
+        <strong>Raised</strong>
+        <span class="muted">Default. A box that rises off the surface.</span>
+    </MorphPanel>
+    <MorphPanel Style="MorphStyle.Inset">
+        <strong>Inset</strong>
+        <span class="muted">Pressed into the surface.</span>
+    </MorphPanel>
+    <MorphPanel Style="MorphStyle.Cutout">
+        <strong>Cut-out</strong>
+        <span>Opens from a point; content reads light on the floor.</span>
+    </MorphPanel>
+</div>
+
+<MorphRaised Class="section-head">
+    <h2 class="section">MorphCard · structured (title · subtitle · body · footer)</h2>
+</MorphRaised>
+<div class="grid">
+    <MorphCard Title="Raised card" Subtitle="title + subtitle + body + footer">
+        <ChildContent>
+            <p class="muted">The body slot. Everything is a Morph surface underneath, so the card
+                animates like any other.</p>
+        </ChildContent>
+        <Footer>
+            <button class="btn">Secondary</button>
+            <button class="btn primary">Primary</button>
+        </Footer>
+    </MorphCard>
+
+    <MorphCard Style="MorphStyle.Inset" Title="Inset card" Subtitle="same structure, pressed in">
+        <p class="muted">Switch the surface with one parameter — the structure is identical.</p>
+    </MorphCard>
+
+    <MorphCard>
+        <Header>
+            <div class="row">
+                <MorphInset Class="circle">MC</MorphInset>
+                <div class="col">
+                    <strong>Custom header</strong>
+                    <span class="muted">Header fragment replaces Title/Subtitle</span>
+                </div>
+            </div>
+        </Header>
+        <ChildContent>
+            <p class="muted">When you need more than a title, supply a Header fragment.</p>
+        </ChildContent>
+    </MorphCard>
+
+    <MorphCard Title="Body-less" Subtitle="header + footer only">
+        <Footer>
+            <button class="btn primary">Action</button>
+        </Footer>
+    </MorphCard>
+</div>
+
+@code {
+}
