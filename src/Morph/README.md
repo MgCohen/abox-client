@@ -9,9 +9,10 @@ Layout mirrors that split:
 
 ```
 Engine/   the phase machine (MorphStageBase + the two triggers), MorphShape,
-          interop, options, the TransitionDefinition record
+          interop, options, the TransitionDefinition + Rect records
 Surface/  MorphStyle (the closed enum) + MorphSurface (type-safe dispatch)
 Styles/   one folder per style: <X>/Morph<X>.razor + <X>Style.cs (values + AddX)
+Layout/   MorphLayout — the rearrange engine (FLIP + per-item appearance), beside the phase one
 wwwroot/  theme.css + morph.css (engine) + one stylesheet per style
 ```
 
@@ -153,3 +154,46 @@ shown when a load times out):
 For a genuinely new trigger (neither param-watch nor router), subclass
 `MorphStageBase` and drive `RunPhaseAsync` / `TransitionAsync` yourself — the same
 engine the two built-in triggers use.
+
+## Rearranging content — `MorphLayout`
+
+`MorphStage` *replaces* content (one screen out, hold, the next in). `MorphLayout`
+*rearranges* it — a collection whose membership and order change, animated as one
+coordinated transition: **survivors move** (FLIP geometry — translate, and scale when
+they resize), **leavers melt out** and **enterers extrude in** (the same
+`raise/inset/cutout-in/out` appearance, per item). This is the Framer-Motion split:
+`MorphStage` ≈ `AnimatePresence`, `MorphLayout` ≈ `layout`. Both speak the same
+appearance vocabulary and the same completion seam.
+
+```razor
+<MorphLayout Items="VisibleCards" ItemKey="@(c => c.Id)" Class="grid" Context="card">
+    <MorphSurface Style="card.Style" Class="card">@card.Title</MorphSurface>
+</MorphLayout>
+```
+
+You mutate `Items`; the component animates the delta. `Class` goes on the container so
+**you own the track** (grid/flex) — `MorphLayout` wraps each item in a host that carries
+its identity (`@key` + `data-morph-key`) and phase. The surface inside is an ordinary
+`MorphSurface` / `.neu-*`; `MorphLayout` coordinates, it doesn't dictate appearance.
+
+How it splits work: **C# orchestrates, JS only measures + plays geometry, appearance is
+100% CSS.** On an `Items` change it measures FIRST (transform-inclusive, so an interrupt
+redirects smoothly), renders the new layout with leavers pinned out of flow, then in
+`OnAfterRender` plays the FLIP and awaits the *existing* `WaitForAnimationsAsync` seam —
+which catches both the FLIP transforms and the CSS enter/exit keyframes in one await.
+Generation supersession (the shared `PhaseCompletion` kernel) makes rapid changes
+interrupt-safe. It **composes** that kernel rather than inheriting `MorphStageBase`
+(whose depth/load/error semantics don't apply).
+
+Tuning lives on `MorphOptions`: `LayoutMs` / `LayoutEase` set the survivor glide;
+enter/leave appearance keeps each style's own `--enter-dur` / `--exit-dur`. There is no
+depth stagger (a reflow is per-element, not a screen cascade). Reduced motion skips the
+measure/play and just renders the new set.
+
+> **Implementation note (vs. the design doc).** Two intentional refinements over
+> `docs/morph/morph-layout-transition.md`: the per-item CSS is a *descendant* selector
+> (`.morph-item-enter .neu-raised`) because the phase class sits on the host while the
+> surface is its child; and z-index is owned entirely in C# (survivors are over-tiered as
+> movers for the transition, cleared at settle) rather than stamped by JS — so Blazor owns
+> z-index end to end and nothing leaks. Verified 10/10 by a headless probe (concurrent
+> move/enter/leave, scale path, exact settle, 7-interrupt stress, no leaks/console errors).

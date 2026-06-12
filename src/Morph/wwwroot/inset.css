@@ -65,9 +65,34 @@
     animation-delay: calc(var(--morph-delay) + var(--enter-dur) * (1 - var(--content-trail)));
 }
 
+/* Layout transition — see raised.css for the rationale (per-item trigger, reused keyframes). */
+.morph-item-enter .neu-inset {
+    animation: inset-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+.morph-item-exit .neu-inset {
+    animation: inset-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+.morph-item-enter .neu-inset > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-in calc(var(--enter-dur) * var(--content-trail)) var(--enter-ease) both;
+    animation-delay: calc(var(--morph-delay, 0ms) + var(--enter-dur) * (1 - var(--content-trail)));
+}
+
+.morph-item-exit .neu-inset > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-out calc(var(--exit-dur) * var(--content-lead)) var(--exit-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
     .morph-stage .neu-inset,
-    .morph-stage .neu-inset > *:not(.morph-item) {
+    .morph-stage .neu-inset > *:not(.morph-item),
+    .morph-item-enter .neu-inset,
+    .morph-item-exit .neu-inset,
+    .morph-item-enter .neu-inset > *:not(.morph-item),
+    .morph-item-exit .neu-inset > *:not(.morph-item) {
         animation: none !important;
     }
 }

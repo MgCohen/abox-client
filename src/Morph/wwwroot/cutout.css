@@ -117,9 +117,39 @@
     animation: cutout-content calc(var(--exit-dur) * 0.5) ease-in calc(var(--exit-dur) * 0.21) reverse both;
 }
 
+/* Layout transition — per-item trigger (see raised.css). The cut-out's motion lives on its
+   inner floor/ring layers, so the per-item selectors target those, mirroring the stage rules. */
+.morph-item-enter .neu-cutout .cutout-floor {
+    animation: cutout-open-floor var(--enter-dur) linear both;
+}
+
+.morph-item-enter .neu-cutout .cutout-ring {
+    animation: cutout-open-ring var(--enter-dur) linear both;
+}
+
+.morph-item-exit .neu-cutout .cutout-floor {
+    animation: cutout-close-floor var(--exit-dur) linear both;
+}
+
+.morph-item-exit .neu-cutout .cutout-ring {
+    animation: cutout-close-ring var(--exit-dur) linear both;
+}
+
+.morph-item-enter .neu-cutout .cutout-floor > *:not(.morph-custom) {
+    animation: cutout-content calc(var(--enter-dur) * 0.41) ease-out calc(var(--enter-dur) * 0.55) both;
+}
+
+.morph-item-exit .neu-cutout .cutout-floor > *:not(.morph-custom) {
+    animation: cutout-content calc(var(--exit-dur) * 0.5) ease-in calc(var(--exit-dur) * 0.21) reverse both;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .morph-stage .neu-cutout,
-    .morph-stage .neu-cutout * {
+    .morph-stage .neu-cutout *,
+    .morph-item-enter .neu-cutout,
+    .morph-item-exit .neu-cutout,
+    .morph-item-enter .neu-cutout *,
+    .morph-item-exit .neu-cutout * {
         animation: none !important;
     }
 }

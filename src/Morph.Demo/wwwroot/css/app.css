@@ -122,6 +122,43 @@ body {
     grid-column: 1 / -1;
 }
 
+/* MorphLayout demo — the caller owns the track; MorphLayout wraps each item in a host. */
+.layout-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.layout-grid .card {
+    margin: 0;
+}
+
+/* A starred card grows — a genuine size change so, when a survivor gains/loses the star
+   across a reflow, it MOVES + RESIZES at once (the FLIP scale path) and neighbours reflow. */
+.layout-grid .card.big {
+    min-height: 160px;
+    justify-content: center;
+}
+
+/* Shared-element hero — the promoted tile sorts to the front and grows; one element makes a
+   large move + resize while the others slide one slot over. */
+.hero-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.hero-grid .card {
+    margin: 0;
+}
+
+.hero-grid .card.hero {
+    min-height: 180px;
+    justify-content: center;
+}
+
 /* shape variants — size + silhouette */
 .card {
     border-radius: 24px;

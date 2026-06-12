@@ -6,6 +6,17 @@
     display: block;
 }
 
+/* MorphLayout: the rearrange engine's container. position:relative anchors a leaver's
+   absolute pin to this box (the same origin measureRects reports from). The caller styles
+   the actual track (grid/flex) via the layout's Class; each item is wrapped in a host. */
+.morph-layout {
+    position: relative;
+}
+
+.morph-item-host {
+    box-sizing: border-box;
+}
+
 .morph-stage[data-phase="exit"] .morph-item,
 .morph-stage[data-phase="flatten"] .morph-item {
     --morph-delay: calc((var(--max-depth, 0) - var(--depth, 0)) * var(--depth-step, 0ms) + var(--rand, 0) * var(--scatter, 0ms));

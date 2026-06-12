@@ -1,9 +1,27 @@
 # Morph layout-transition capability (`MorphLayout`)
 
-**Status:** 📋 planned (spike validated the model; this plans the package port) ·
+**Status:** ✅ built (2026-06-12) — phases 1–4 **and** the buildable half of phase 5 landed
+in `src/Morph` (`Layout/MorphLayout` + `measureRects`/`playFlip` in `morph.js` + `Rect` +
+per-item CSS in raised/inset/cutout) and `src/Morph.Demo` (`Pages/Layout.razor`, with a
+dedicated shared-element **hero** section). Verified **12/12** by a throwaway headless
+Playwright probe: concurrent move/enter/leave, FLIP scale path, pure reorder, exact settle,
+7-interrupt stress, a hero element that moves 548px + scales 0.46 in one transition, no
+leaks/console errors. The repo has no `tools/frontend-verify`, so the probe lived in
+gitignored `artifacts/` rather than as a committed tool. **Only remainder:** retiring the
+`flip-morph-orchestrator` + `flip-layout-hero` spikes (and their probes) — these live in the
+`remote-unity-agents` repo, which is out of scope for this workspace, so that cleanup is
+left to that repo's owner. ·
 **Scope:** `src/Morph` (new `Layout/` component + 2 JS primitives + per-item CSS +
-2 interop methods) · `src/Morph.Demo` (demo page) · `tools/frontend-verify`
-(probe) · **Owner:** —
+2 interop methods) · `src/Morph.Demo` (demo page) · **Owner:** —
+
+> **Two refinements made during the port** (the doc's shape held; these are corrections):
+> (1) the per-item CSS is a **descendant** selector (`.morph-item-enter .neu-raised`), not
+> the same-element form sketched below — the phase class lives on the MorphLayout host and
+> the surface is its child. (2) **z-index is owned entirely in C#** (survivors over-tiered
+> as movers for the transition, cleared at settle), not stamped by JS in `playFlip` — so
+> Blazor owns z-index end to end and a settled host can't keep a stale JS-set value. The
+> FLIP transform is also caught by the existing `waitForAnimations` via a one-clause filter
+> widening (`.morph-item, [data-morph-key]`).
 
 This document is standalone. Read it cold and you should understand what the new
 capability does, why it sits *beside* the phase engine rather than inside it, the
