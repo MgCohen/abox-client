@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>ArchTests</RootNamespace>
+    <AssemblyName>ArchTests</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="TngTech.ArchUnitNET" Version="0.13.1" />
+    <PackageReference Include="TngTech.ArchUnitNET.xUnit" Version="0.13.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- The rule book is the source of truth; the parity test reads it at runtime. Glob the .md so a
+       rename of the fixture file needs no edit here (and never collides with the Compile glob). -->
+  <ItemGroup>
+    <None Include="Fixtures\*.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Every production project under inspection, by glob: a new library is governed the moment its csproj
+       exists — no edit here. The Morph.Demo app (Blazor WASM) and the parked Web are excluded, the way the
+       orchestrator repo excludes its Web. The reference-graph base loads these dlls from the output dir. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\**\*.csproj"
+                      Exclude="..\..\src\Morph.Demo\Morph.Demo.csproj;..\..\src\Web\RemoteAgents.Web.csproj" />
+  </ItemGroup>
+
+</Project>

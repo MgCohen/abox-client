@@ -15,6 +15,7 @@ src/        projects — one folder per project (libraries, their demos, the cli
   Morph.Demo/ the Morph showcase  (dotnet watch → http://localhost:5210)
   Web/        the product UI client  — PARKED, see below
 tests/      test projects
+  ArchTests/  structure guards — flat layout + artifacts sink, enforced as tests  (see tests/ArchTests/README.md)
   Morph.Tests/
 spikes/     throwaway experiments + findings
 plans/      active plans for in-flight work
