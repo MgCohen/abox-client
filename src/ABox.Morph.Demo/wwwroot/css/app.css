@@ -20,6 +20,22 @@ body {
     padding: 24px;
 }
 
+/* Page vertical rhythm lives HERE, at the layout level — the stage owns the spacing between
+   top-level blocks, so no base component or grid carries an external margin (those leak and
+   fight composition). Three flow rules express the whole page: a baseline gap between blocks,
+   extra lead before a section-head (it starts a new group), and the block it labels hugs it. */
+.morph-stage > * + * {
+    margin-top: 18px;
+}
+
+.morph-stage > .section-head {
+    margin-top: 36px;
+}
+
+.morph-stage > .section-head + * {
+    margin-top: 12px;
+}
+
 .topbar {
     display: flex;
     align-items: center;
@@ -50,7 +66,6 @@ body {
 .page-head {
     border-radius: 20px;
     padding: 18px 24px;
-    margin-bottom: 22px;
 }
 
 .page-title {
@@ -66,14 +81,13 @@ body {
 
 .section {
     font-size: 16px;
-    margin: 30px 0 14px;
+    margin: 0;
     color: var(--text-muted);
 }
 
 .section-head {
     border-radius: 16px;
     padding: 12px 18px;
-    margin: 30px 0 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -97,7 +111,6 @@ body {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 18px;
-    margin-bottom: 18px;
 }
 
 .grid-3 {
