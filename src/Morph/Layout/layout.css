@@ -1,0 +1,10 @@
+/* MorphLayout: the rearrange engine's container. position:relative anchors a leaver's
+   absolute pin to this box (the same origin measureRects reports from). The caller styles
+   the actual track (grid/flex) via the layout's Class; each item is wrapped in a host. */
+.morph-layout {
+    position: relative;
+}
+
+.morph-item-host {
+    box-sizing: border-box;
+}
