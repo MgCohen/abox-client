@@ -28,6 +28,24 @@ internal static class SourceTree
     public static bool HasTopSegment(string segment) =>
         Projects().Any(p => string.Equals(TopSegment(p), segment, StringComparison.Ordinal));
 
+    // Projects whose csproj is not exactly one folder deep under src/ (src/<Name>/<Name>.csproj). The
+    // workspace is flat — one folder per project, no apps/ or samples/ buckets — so a deeper (or
+    // shallower) path means a project slipped out of that shape. Returns the offending paths relative to
+    // src/. Throws if no project is found at all, so the guard can't pass vacuously.
+    public static IReadOnlyList<string> NonFlatProjects()
+    {
+        var projects = Projects().Select(p => Path.GetRelativePath(SrcRoot, p)).ToList();
+        if (projects.Count == 0)
+            throw new InvalidOperationException(
+                $"No *.csproj found under '{SrcRoot}'. The flat-layout guard would be vacuously green — " +
+                "the locator or layout is broken.");
+
+        return projects
+            .Where(rel => rel.Split(Separators).Length != 2)
+            .OrderBy(p => p, StringComparer.Ordinal)
+            .ToList();
+    }
+
     // The top-most bin/obj/artifacts folders found under src/ or tests/. The only legal artifacts home is
     // the repo-root /artifacts; any here means a project escaped the root props.
     public static IReadOnlyList<string> StrayBuildOutput() =>
