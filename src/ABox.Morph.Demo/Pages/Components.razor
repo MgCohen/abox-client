@@ -35,8 +35,8 @@
                 animates like any other.</p>
         </ChildContent>
         <Footer>
-            <button class="btn">Secondary</button>
-            <button class="btn primary">Primary</button>
+            <MorphButton>Secondary</MorphButton>
+            <MorphButton Variant="MorphButtonVariant.Primary">Primary</MorphButton>
         </Footer>
     </MorphCard>
 
@@ -47,7 +47,7 @@
     <MorphCard>
         <Header>
             <div class="row">
-                <MorphInset Class="circle">MC</MorphInset>
+                <MorphAvatar>MC</MorphAvatar>
                 <div class="col">
                     <strong>Custom header</strong>
                     <span class="muted">Header fragment replaces Title/Subtitle</span>
@@ -61,17 +61,32 @@
 
     <MorphCard Title="Body-less" Subtitle="header + footer only">
         <Footer>
-            <button class="btn primary">Action</button>
+            <MorphButton Variant="MorphButtonVariant.Primary">Action</MorphButton>
         </Footer>
     </MorphCard>
 </div>
 
 <MorphHeader Title="MorphHeader" Subtitle="text block + optional trailing actions — page or section band">
     <Actions>
-        <button class="btn">Secondary</button>
-        <button class="btn primary">Primary</button>
+        <MorphButton>Secondary</MorphButton>
+        <MorphButton Variant="MorphButtonVariant.Primary">Primary</MorphButton>
     </Actions>
 </MorphHeader>
+
+<MorphRaised Class="section-head">
+    <h2 class="section">MorphButton · raised → inset on press</h2>
+</MorphRaised>
+<MorphPanel>
+    <div class="row">
+        <MorphButton>Secondary</MorphButton>
+        <MorphButton Variant="MorphButtonVariant.Primary">Primary</MorphButton>
+        <MorphButton disabled>Disabled</MorphButton>
+        <MorphButton Variant="MorphButtonVariant.Primary" @onclick="() => _clicks++">
+            Clicked @_clicks ×
+        </MorphButton>
+    </div>
+    <span class="muted">A native &lt;button&gt; — @@onclick, disabled, type, aria-* splat straight through.</span>
+</MorphPanel>
 
 <MorphRaised Class="section-head">
     <h2 class="section">MorphChip · MorphAvatar · MorphStat</h2>
@@ -100,4 +115,5 @@
 </div>
 
 @code {
+    private int _clicks;
 }

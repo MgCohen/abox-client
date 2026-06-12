@@ -1,0 +1,21 @@
+@namespace ABox.Morph
+
+@* A native <button> styled as a Morph surface: raised at rest, pressed into an inset on :active
+   (pure CSS, no JS). A real button element, so semantics/focus/keyboard are free, and unmatched
+   attributes — @onclick, type, disabled, aria-* — splat straight onto it. Project-neutral, no logic. *@
+<button class="@($"morph-button {VariantClass} {Class}")" @attributes="Attributes">@ChildContent</button>
+
+@code {
+    [Parameter] public MorphButtonVariant Variant { get; set; } = MorphButtonVariant.Secondary;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Everything else — <c>@onclick</c>, <c>type</c>, <c>disabled</c>, <c>aria-*</c>,
+    /// <c>data-*</c> — passes through to the underlying button element.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IDictionary<string, object>? Attributes { get; set; }
+
+    private string VariantClass => Variant == MorphButtonVariant.Primary ? "morph-button-primary" : "";
+}
