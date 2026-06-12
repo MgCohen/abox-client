@@ -1,5 +1,5 @@
-/* MorphDial — read-only gauge. Raised circle (the surface) carries the shadow; .morph-dial-arc is
-   a conic ring masked to its outer band; .morph-dial-well is the inset centre holding the number. */
+/* MorphDial — read-only gauge. Raised circle (the surface) carries the shadow; an SVG ring sits
+   in the band; .morph-dial-well is the inset centre holding the number. */
 .morph-dial {
     position: relative;
     width: var(--morph-dial-size, 128px);
@@ -10,24 +10,38 @@
     place-items: center;
 }
 
-/* The accent sweep. Starts at 12 o'clock; --morph-dial-v is a 0–100 percentage. The radial mask
-   keeps only the outer band, turning the filled disc into a ring. */
+/* SVG ring, rotated so the fill starts at 12 o'clock. Stroke caps are round, so the arc ends
+   are rounded; a full ring (fraction = 1) closes seamlessly. */
 .morph-dial-arc {
     position: absolute;
-    inset: 9px;
-    border-radius: 50%;
-    background: conic-gradient(from -90deg,
-        var(--accent) calc(var(--morph-dial-v, 0) * 1%),
-        var(--shadow-dark) 0);
-    -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 9px), #000 calc(100% - 8px));
-            mask: radial-gradient(farthest-side, #0000 calc(100% - 9px), #000 calc(100% - 8px));
+    inset: 8px;
+    width: calc(100% - 16px);
+    height: calc(100% - 16px);
+    transform: rotate(-90deg);
 }
 
-/* Inset well at the centre — sits above the arc and reads pressed-in. */
+.morph-dial-track,
+.morph-dial-fill {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+}
+
+.morph-dial-track {
+    stroke: var(--shadow-dark);
+    opacity: 0.35;
+}
+
+.morph-dial-fill {
+    stroke: var(--accent);
+    transition: stroke-dasharray 0.4s ease;
+}
+
+/* Inset well at the centre — sits above the ring and reads pressed-in. */
 .morph-dial-well {
     position: relative;
-    width: calc(var(--morph-dial-size, 128px) - 46px);
-    height: calc(var(--morph-dial-size, 128px) - 46px);
+    width: calc(var(--morph-dial-size, 128px) - 48px);
+    height: calc(var(--morph-dial-size, 128px) - 48px);
     border-radius: 50%;
     background: var(--surface);
     box-shadow:

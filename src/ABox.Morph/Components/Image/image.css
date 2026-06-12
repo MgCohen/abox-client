@@ -1,7 +1,10 @@
-/* MorphImage — a picture in a Morph frame. The surface supplies the neumorphic shadow; the inner
-   <img> is clipped to a slightly tighter radius so the frame reads as a mat around it. */
+/* MorphImage — a picture in a Morph frame. The frame is a real surface, so it must round like
+   one (the .morph-item carries no default radius); the inner <img> is clipped one pad tighter so
+   the frame reads as an even mat around it. */
 .morph-image {
-    padding: var(--morph-image-pad, 6px);
+    --morph-image-pad: 6px;
+    padding: var(--morph-image-pad);
+    border-radius: var(--morph-image-radius, 20px);
     overflow: hidden;
 }
 
@@ -10,5 +13,5 @@
     width: 100%;
     height: var(--morph-image-height, 140px);
     object-fit: cover;
-    border-radius: var(--morph-image-radius, 12px);
+    border-radius: calc(var(--morph-image-radius, 20px) - var(--morph-image-pad, 6px));
 }

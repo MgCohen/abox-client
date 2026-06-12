@@ -2,12 +2,15 @@
 @using System.Globalization
 
 @* A read-only dial / gauge: an accent arc sweeps Value/Max around a raised circle, with the
-   number in an inset well at the centre. Non-interactive by design — pure presentation (CSS
-   conic-gradient, no JS, no input). The eventual *interactive* dial is a separate control.
-   The arc lives on a child element so its --morph-dial-v percentage can be set inline without
-   reaching into the surface's own style. *@
+   number in an inset well at the centre. Non-interactive by design — pure presentation (an SVG
+   ring, no JS, no input); the eventual *interactive* dial is a separate control. The arc is an
+   SVG stroke (not a conic-gradient) so its ends get rounded caps, and the fill length rides on
+   stroke-dasharray set inline. *@
 <MorphRaised Class="@($"morph-dial {Class}")">
-    <div class="morph-dial-arc" style="@($"--morph-dial-v:{Percent}")"></div>
+    <svg class="morph-dial-arc" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="morph-dial-track" cx="50" cy="50" r="42" />
+        <circle class="morph-dial-fill" cx="50" cy="50" r="42" style="@FillStyle" />
+    </svg>
     <div class="morph-dial-well">
         <span class="morph-dial-value">@(Display ?? DefaultDisplay)</span>
         @if (!string.IsNullOrEmpty(Label))
@@ -32,9 +35,14 @@
 
     [Parameter] public string? Class { get; set; }
 
-    private string Percent =>
-        Math.Clamp(Max <= 0 ? 0 : Value / Max * 100, 0, 100)
-            .ToString("0.#", CultureInfo.InvariantCulture);
+    // r=42 in the 100×100 viewBox; dasharray is "<filled> <rest-of-circumference>".
+    private const double Circumference = 2 * Math.PI * 42;
+
+    private double Fraction => Math.Clamp(Max <= 0 ? 0 : Value / Max, 0, 1);
+
+    private string FillStyle => string.Create(
+        CultureInfo.InvariantCulture,
+        $"stroke-dasharray:{Fraction * Circumference:0.##} {Circumference:0.##}");
 
     private string DefaultDisplay => Math.Round(Value).ToString(CultureInfo.InvariantCulture);
 }
