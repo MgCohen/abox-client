@@ -1,0 +1,69 @@
+/* MorphDial — read-only gauge. Raised circle (the surface) carries the shadow; an SVG ring sits
+   in the band; .morph-dial-well is the inset centre holding the number. */
+.morph-dial {
+    position: relative;
+    width: var(--morph-dial-size, 128px);
+    height: var(--morph-dial-size, 128px);
+    border-radius: 50%;
+    padding: 0;
+    display: grid;
+    place-items: center;
+}
+
+/* SVG ring, rotated so the fill starts at 12 o'clock. Stroke caps are round, so the arc ends
+   are rounded; a full ring (fraction = 1) closes seamlessly. */
+.morph-dial-arc {
+    position: absolute;
+    inset: 8px;
+    width: calc(100% - 16px);
+    height: calc(100% - 16px);
+    transform: rotate(-90deg);
+}
+
+.morph-dial-track,
+.morph-dial-fill {
+    fill: none;
+    stroke-width: 8;
+    stroke-linecap: round;
+}
+
+.morph-dial-track {
+    stroke: var(--shadow-dark);
+    opacity: 0.35;
+}
+
+.morph-dial-fill {
+    stroke: var(--accent);
+    transition: stroke-dasharray 0.4s ease;
+}
+
+/* Inset well at the centre — sits above the ring and reads pressed-in. */
+.morph-dial-well {
+    position: relative;
+    width: calc(var(--morph-dial-size, 128px) - 48px);
+    height: calc(var(--morph-dial-size, 128px) - 48px);
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow:
+        inset 3px 3px 6px var(--shadow-dark),
+        inset -3px -3px 6px var(--shadow-light);
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 1px;
+}
+
+.morph-dial-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+}
+
+.morph-dial-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}

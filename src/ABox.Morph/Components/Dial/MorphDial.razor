@@ -1,0 +1,48 @@
+@namespace ABox.Morph
+@using System.Globalization
+
+@* A read-only dial / gauge: an accent arc sweeps Value/Max around a raised circle, with the
+   number in an inset well at the centre. Non-interactive by design — pure presentation (an SVG
+   ring, no JS, no input); the eventual *interactive* dial is a separate control. The arc is an
+   SVG stroke (not a conic-gradient) so its ends get rounded caps, and the fill length rides on
+   stroke-dasharray set inline. *@
+<MorphRaised Class="@($"morph-dial {Class}")">
+    <svg class="morph-dial-arc" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="morph-dial-track" cx="50" cy="50" r="42" />
+        <circle class="morph-dial-fill" cx="50" cy="50" r="42" style="@FillStyle" />
+    </svg>
+    <div class="morph-dial-well">
+        <span class="morph-dial-value">@(Display ?? DefaultDisplay)</span>
+        @if (!string.IsNullOrEmpty(Label))
+        {
+            <span class="morph-dial-label">@Label</span>
+        }
+    </div>
+</MorphRaised>
+
+@code {
+    /// <summary>Current value. Clamped to [0, Max] for the arc.</summary>
+    [Parameter] public double Value { get; set; }
+
+    /// <summary>Value that fills the full sweep. Default 100.</summary>
+    [Parameter] public double Max { get; set; } = 100;
+
+    /// <summary>Caption under the number.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Centre text override. Defaults to the rounded value.</summary>
+    [Parameter] public string? Display { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    // r=42 in the 100×100 viewBox; dasharray is "<filled> <rest-of-circumference>".
+    private const double Circumference = 2 * Math.PI * 42;
+
+    private double Fraction => Math.Clamp(Max <= 0 ? 0 : Value / Max, 0, 1);
+
+    private string FillStyle => string.Create(
+        CultureInfo.InvariantCulture,
+        $"stroke-dasharray:{Fraction * Circumference:0.##} {Circumference:0.##}");
+
+    private string DefaultDisplay => Math.Round(Value).ToString(CultureInfo.InvariantCulture);
+}

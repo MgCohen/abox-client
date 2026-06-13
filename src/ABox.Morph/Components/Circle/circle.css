@@ -1,0 +1,19 @@
+/* MorphCircle — a round surface. Square box forced circular, content centered. Default raised;
+   the Style parameter swaps the surface (inset/cut-out) without touching this geometry. */
+.morph-circle {
+    width: var(--morph-circle-size, 72px);
+    height: var(--morph-circle-size, 72px);
+    border-radius: 50%;
+    flex: 0 0 auto;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    font-weight: 700;
+    overflow: hidden;
+}
+
+.morph-circle.big {
+    --morph-circle-size: 104px;
+    font-size: 20px;
+}

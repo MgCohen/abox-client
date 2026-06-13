@@ -1,0 +1,14 @@
+@namespace ABox.Morph
+
+@* Layout primitive: an N-column responsive grid. Promotes the demo's hand-rolled .grid/.grid-3
+   into the component set — the most-duplicated layout in the app. Project-neutral, no surface. *@
+<div class="morph-grid @Class" style="@($"--morph-grid-cols:{Columns}")">@ChildContent</div>
+
+@code {
+    /// <summary>Number of equal columns. Default 2.</summary>
+    [Parameter] public int Columns { get; set; } = 2;
+
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

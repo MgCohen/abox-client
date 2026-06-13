@@ -1,0 +1,14 @@
+@namespace ABox.Morph
+
+@* A round Morph surface — raised by default (a bump off the floor), or inset / cut-out. The round
+   counterpart to MorphPanel; MorphAvatar is the inset, initials-bearing specialization of this.
+   Size via the --morph-circle-size token (add the "big" class for the larger preset). *@
+<MorphSurface Style="Style" Class="@($"morph-circle {Class}")">@ChildContent</MorphSurface>
+
+@code {
+    [Parameter] public MorphStyle Style { get; set; } = MorphStyle.Raised;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+}

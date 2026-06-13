@@ -1,0 +1,34 @@
+/* MorphHeader — a band with a text block on the lead edge and optional actions on the trailing
+   edge. Sits on a raised surface; geometry tokenized for reshaping. */
+.morph-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-radius: var(--morph-header-radius, 18px);
+    padding: var(--morph-header-pad, 16px 22px);
+}
+
+.morph-header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.morph-header-title {
+    margin: 0;
+    font-size: var(--morph-header-size, 22px);
+}
+
+.morph-header-sub {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.morph-header-actions {
+    display: flex;
+    gap: 10px;
+    flex: 0 0 auto;
+}

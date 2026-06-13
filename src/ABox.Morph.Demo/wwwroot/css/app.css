@@ -20,6 +20,25 @@ body {
     padding: 24px;
 }
 
+/* Page vertical rhythm lives HERE, at the layout level — the stage owns the spacing between
+   top-level blocks, so no base component or grid carries an external margin (those leak and
+   fight composition). Just two gaps, so the rhythm stays regular everywhere: one between
+   blocks, a tighter one when a section-head's content hugs it. Both are tokens, so a page
+   (or a single block) can override the rhythm by resetting a variable rather than fighting a
+   hard-coded margin — e.g. `style="--flow-gap: 8px"` on the stage, or margin-top on one block. */
+.morph-stage {
+    --flow-gap: 28px;        /* between sibling blocks / groups */
+    --flow-label-gap: 14px;  /* a section-head's own content hugs it */
+}
+
+.morph-stage > * + * {
+    margin-top: var(--flow-gap);
+}
+
+.morph-stage > .section-head + * {
+    margin-top: var(--flow-label-gap);
+}
+
 .topbar {
     display: flex;
     align-items: center;
@@ -50,7 +69,6 @@ body {
 .page-head {
     border-radius: 20px;
     padding: 18px 24px;
-    margin-bottom: 22px;
 }
 
 .page-title {
@@ -66,14 +84,13 @@ body {
 
 .section {
     font-size: 16px;
-    margin: 30px 0 14px;
+    margin: 0;
     color: var(--text-muted);
 }
 
 .section-head {
     border-radius: 16px;
     padding: 12px 18px;
-    margin: 30px 0 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -99,10 +116,19 @@ body {
     gap: 18px;
 }
 
+.grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+}
+
 .row {
     display: flex;
     gap: 14px;
     align-items: center;
+}
+
+.row.dial-row {
+    flex-wrap: wrap;
+    row-gap: 18px;
 }
 
 .col {

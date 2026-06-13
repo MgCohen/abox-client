@@ -1,0 +1,50 @@
+@namespace ABox.Morph
+
+@* A structured Panel preset: an optional header (Title + Subtitle, or a custom Header fragment),
+   a body (ChildContent), and an optional Footer for actions. Composes MorphPanel, so it inherits
+   the surface-style choice and the standard box. Project-neutral; carries no business logic. *@
+<MorphPanel Style="Style" Class="@($"morph-card {Class}")">
+    @if (Header is not null || Title is not null)
+    {
+        <header class="morph-card-head">
+            @if (Header is not null)
+            {
+                @Header
+            }
+            else
+            {
+                <h3 class="morph-card-title">@Title</h3>
+                @if (Subtitle is not null)
+                {
+                    <p class="morph-card-sub">@Subtitle</p>
+                }
+            }
+        </header>
+    }
+    @if (ChildContent is not null)
+    {
+        <div class="morph-card-body">@ChildContent</div>
+    }
+    @if (Footer is not null)
+    {
+        <footer class="morph-card-foot">@Footer</footer>
+    }
+</MorphPanel>
+
+@code {
+    [Parameter] public MorphStyle Style { get; set; } = MorphStyle.Raised;
+
+    [Parameter] public string? Title { get; set; }
+
+    [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>Replaces the default Title/Subtitle header with custom content.</summary>
+    [Parameter] public RenderFragment? Header { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Optional footer row — typically actions/buttons.</summary>
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+}

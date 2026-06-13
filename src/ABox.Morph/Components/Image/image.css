@@ -1,0 +1,17 @@
+/* MorphImage — a picture in a Morph frame. The frame is a real surface, so it must round like
+   one (the .morph-item carries no default radius); the inner <img> is clipped one pad tighter so
+   the frame reads as an even mat around it. */
+.morph-image {
+    --morph-image-pad: 6px;
+    padding: var(--morph-image-pad);
+    border-radius: var(--morph-image-radius, 20px);
+    overflow: hidden;
+}
+
+.morph-image-img {
+    display: block;
+    width: 100%;
+    height: var(--morph-image-height, 140px);
+    object-fit: cover;
+    border-radius: calc(var(--morph-image-radius, 20px) - var(--morph-image-pad, 6px));
+}
