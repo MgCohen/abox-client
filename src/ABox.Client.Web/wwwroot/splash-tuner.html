@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A.Box splash tuner</title>
+    <style>
+        :root {
+            --bg: #e7ddcd; --surface: #ece3d5; --text: #4d4434; --text-muted: #9a8f78;
+            --accent: #6d5efc;
+            --shadow-dark: rgba(166, 143, 108, 0.72); --shadow-light: rgba(255, 255, 255, 0.95);
+        }
+        html, body { margin: 0; height: 100%; background: var(--bg); }
+
+        #panel {
+            position: fixed; top: 14px; left: 14px; z-index: 10001;
+            width: 282px; max-height: calc(100vh - 28px); overflow-y: auto;
+            background: rgba(28, 24, 18, 0.88); color: #f3ece0;
+            border-radius: 12px; padding: 12px 14px;
+            font: 13px/1.4 'Segoe UI', system-ui, sans-serif;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4); backdrop-filter: blur(6px);
+        }
+        #panel h1 { font-size: 14px; margin: 0 0 4px; font-weight: 600; }
+        #panel .sub { color: #b8ad9b; font-size: 11px; margin: 0 0 10px; }
+        .row { margin: 9px 0; }
+        .row label { display: flex; justify-content: space-between; margin-bottom: 3px; cursor: help; }
+        .row label .name { border-bottom: 1px dotted #6c6353; }
+        .row label .val { color: #c9b8ff; font-variant-numeric: tabular-nums; }
+        .row input[type=range] { width: 100%; accent-color: #8b7bff; }
+        .row select { width: 100%; background: #2c271e; color: #f3ece0; border: 1px solid #4a4230; border-radius: 6px; padding: 4px; }
+        .btns { display: flex; gap: 8px; margin-top: 12px; }
+        .btns button { flex: 1; background: #5b4fd6; color: #fff; border: none; border-radius: 7px; padding: 9px; font-weight: 600; cursor: pointer; }
+        .btns button.sec { background: #3a3327; }
+        .loop { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: #d9cfbe; cursor: pointer; }
+        #out { width: 100%; box-sizing: border-box; margin-top: 8px; height: 150px; background: #15120c; color: #d8ccff; border: 1px solid #3a3327; border-radius: 6px; font: 11px/1.45 ui-monospace, monospace; padding: 7px; display: none; }
+    </style>
+    <link rel="stylesheet" href="_content/ABox.Client.Ui/css/splash.css" />
+</head>
+<body>
+    <div id="panel">
+        <h1>splash tuner</h1>
+        <p class="sub">hover a label for what it does · changes don’t replay — press ▷ replay to watch.</p>
+        <div id="knobs"></div>
+        <label class="loop"><input type="checkbox" id="loop" /> auto-loop</label>
+        <div class="btns">
+            <button id="replay">▷ replay</button>
+            <button id="copy" class="sec">copy css</button>
+        </div>
+        <textarea id="out" readonly></textarea>
+    </div>
+
+    <div id="splash" aria-hidden="true">
+        <svg class="splash__defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <filter id="splash-engrave" x="-25%" y="-50%" width="150%" height="200%">
+                <feOffset in="SourceAlpha" dx="0" dy="5" result="do" />
+                <feGaussianBlur in="do" stdDeviation="4" result="db" />
+                <feComposite in="SourceAlpha" in2="db" operator="out" result="drim" />
+                <feFlood flood-color="#3a2c18" flood-opacity="0.8" result="dc" />
+                <feComposite in="dc" in2="drim" operator="in" result="dshadow" />
+                <feOffset in="SourceAlpha" dx="0" dy="-3.5" result="lo" />
+                <feGaussianBlur in="lo" stdDeviation="3" result="lb" />
+                <feComposite in="SourceAlpha" in2="lb" operator="out" result="lrim" />
+                <feFlood flood-color="#fffaf0" flood-opacity="0.85" result="lc" />
+                <feComposite in="lc" in2="lrim" operator="in" result="lshadow" />
+                <feFlood flood-color="#e2d7c3" result="bc" />
+                <feComposite in="bc" in2="SourceAlpha" operator="in" result="base" />
+                <feMerge>
+                    <feMergeNode in="base" />
+                    <feMergeNode in="dshadow" />
+                    <feMergeNode in="lshadow" />
+                </feMerge>
+            </filter>
+        </svg>
+        <div class="splash__board">
+            <span class="splash__word">
+                <span class="splash__text">A</span>
+                <span class="splash__dot"><span class="splash__dot-floor"></span><span class="splash__dot-ring"></span></span>
+                <span class="splash__text">Box</span>
+            </span>
+        </div>
+    </div>
+
+    <script>
+        var splash = document.getElementById('splash');
+        var state = {};
+        function setVar(name, value) { splash.style.setProperty(name, value); state[name] = value; }
+
+        function replay() {
+            ['.splash__board', '.splash__text', '.splash__dot', '.splash__dot-floor'].forEach(function (sel) {
+                splash.querySelectorAll(sel).forEach(function (n) {
+                    n.style.animation = 'none';
+                    void n.offsetWidth;
+                    n.style.animation = '';
+                });
+            });
+            arm();
+        }
+
+        // [cssVar, label, min, max, step, default, unit, tooltip]
+        var KNOBS = [
+            ['--spawn-y', 'spawn height', -45, -2, 1, -22, 'vh', 'How high above centre the speck first appears.'],
+            ['--speck', 'speck size', 8, 44, 1, 20, 'px', 'Diameter of the starting speck.'],
+            ['--pop', 'spawn punch', 150, 1400, 10, 450, 'ms', 'Duration of the spawn punch (scale up, overshoot, settle).'],
+            ['--pop-overshoot', 'punch amount', 1, 1.5, 0.01, 1.18, '', 'How far past full size the speck punches before settling back (1.0 = no punch).'],
+            ['--hold', 'hold at spawn', 0, 1600, 20, 500, 'ms', 'Pause at the top after the punch, before it starts gliding down.'],
+            ['--travel', 'travel (glide+grow)', 500, 3500, 20, 1700, 'ms', 'Total descent time. The glide runs this whole window; the growth fits inside it.'],
+            ['--grow-delay', 'grow delay', 0, 2000, 20, 500, 'ms', 'Stay a dot this long into the glide before the size starts growing — bigger = holds longer, then snaps open harder.'],
+            ['--word-size', 'wordmark size', 48, 170, 1, 112, 'px', 'Font size of the A.Box wordmark.'],
+            ['--word-delay', 'word start', 400, 4500, 20, 2600, 'ms', 'When A.Box begins to inset/fade in.'],
+            ['--word-dur', 'word inset', 200, 2000, 20, 700, 'ms', 'How long the carved wordmark fades in.'],
+            ['--dot-delay', 'dot opens', 400, 5500, 20, 3300, 'ms', 'When the purple cutout dot starts to open.'],
+            ['--dot-dur', 'dot open', 200, 1200, 10, 600, 'ms', 'How long the cutout aperture takes to open.']
+        ];
+        var EASES = [
+            ['slow start', 'cubic-bezier(0.7, 0, 0.6, 1)'],
+            ['slow start+end', 'cubic-bezier(0.65, 0, 0.35, 1)'],
+            ['smooth', 'cubic-bezier(0.4, 0, 0.2, 1)'],
+            ['ease-out', 'cubic-bezier(0.16, 1, 0.3, 1)'],
+            ['ease-in (small→balloon)', 'cubic-bezier(0.55, 0, 0.85, 0.2)'],
+            ['ease-in strong', 'cubic-bezier(0.75, 0, 0.95, 0.12)'],
+            ['gentle', 'cubic-bezier(0.25, 0.1, 0.25, 1)'],
+            ['overshoot', 'cubic-bezier(0.34, 1.4, 0.5, 1)'],
+            ['anticipate', 'cubic-bezier(0.7, -0.3, 0.3, 1)'],
+            ['linear', 'linear']
+        ];
+
+        var knobsEl = document.getElementById('knobs');
+
+        KNOBS.forEach(function (k) {
+            var name = k[0], label = k[1], min = k[2], max = k[3], step = k[4], def = k[5], unit = k[6], tip = k[7];
+            var row = document.createElement('div');
+            row.className = 'row';
+            row.title = tip;
+            row.innerHTML = '<label><span class="name">' + label + '</span><span class="val"></span></label>';
+            var input = document.createElement('input');
+            input.type = 'range'; input.min = min; input.max = max; input.step = step; input.value = def;
+            var val = row.querySelector('.val');
+            function apply() { var v = input.value + unit; setVar(name, v); val.textContent = v; }
+            input.addEventListener('input', apply);   // updates the value live; does NOT replay
+            row.appendChild(input);
+            knobsEl.appendChild(row);
+            apply();
+        });
+
+        function addSelect(name, label, tip, defIndex) {
+            var row = document.createElement('div');
+            row.className = 'row'; row.title = tip;
+            row.innerHTML = '<label><span class="name">' + label + '</span></label>';
+            var sel = document.createElement('select');
+            EASES.forEach(function (e) { var o = document.createElement('option'); o.value = e[1]; o.textContent = e[0]; sel.appendChild(o); });
+            sel.selectedIndex = defIndex;
+            sel.addEventListener('change', function () { setVar(name, sel.value); });
+            row.appendChild(sel);
+            knobsEl.appendChild(row);
+            setVar(name, EASES[defIndex][1]);
+        }
+        addSelect('--pop-ease', 'punch easing', 'Easing of the punch-in (how it shoots up to the overshoot). “ease-out” snaps; the settle-back is fixed.', 3);
+        addSelect('--travel-ease', 'glide easing', 'Easing of the downward glide to centre (position only).', 2);
+        addSelect('--grow-ease', 'growth easing', 'Easing of the size growth. “ease-in” keeps it a small speck most of the way down, then balloons it into the board near the end.', 5);
+        addSelect('--word-ease', 'word easing', 'Easing curve for the wordmark fading in.', 2);
+
+        document.getElementById('replay').addEventListener('click', replay);
+
+        document.getElementById('copy').addEventListener('click', function () {
+            var order = ['--spawn-y', '--speck', '--pop', '--pop-ease', '--pop-overshoot', '--hold', '--travel', '--travel-ease', '--grow-ease', '--grow-delay',
+                '--word-size', '--word-delay', '--word-dur', '--word-ease', '--dot-delay', '--dot-dur'];
+            var css = order.map(function (n) { return '    ' + n + ': ' + state[n] + ';'; }).join('\n');
+            var out = document.getElementById('out');
+            out.style.display = 'block'; out.value = css; out.select();
+            if (navigator.clipboard) navigator.clipboard.writeText(css).catch(function () {});
+        });
+
+        // auto-loop (opt-in, off by default)
+        var loopTimer = null;
+        function total() {
+            var n = function (k) { return parseFloat(state[k]) || 0; };
+            return Math.max(n('--pop') + n('--hold') + n('--travel'),
+                n('--word-delay') + n('--word-dur'),
+                n('--dot-delay') + n('--dot-dur')) + 1200;
+        }
+        function arm() {
+            if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
+            if (!document.getElementById('loop').checked) return;
+            loopTimer = setTimeout(replay, total());
+        }
+        document.getElementById('loop').addEventListener('change', function () {
+            if (this.checked) replay(); else arm();
+        });
+
+        replay();
+    </script>
+</body>
+</html>

@@ -1,63 +1,53 @@
-// Dismisses the startup intro screen (#splash) once Blazor has mounted real content
-// into #app. Framework-agnostic: it just watches the #app subtree, so it works the
-// same for the WASM (web) and BlazorWebView (MAUI) heads with no interop or wiring
-// into the render pipeline. Keeps the splash up for a short minimum so a warm/cached
-// boot doesn't flash it for a single frame.
+// Startup intro screen (#splash) controller.
+//
+// Behaviour: the splash is a "tap to enter" gate. It plays its intro (splash.css) and then
+// STAYS up — it does NOT auto-hand-off when Blazor mounts. The app boots behind it; the
+// splash only dismisses when the user clicks/taps it. The node is kept in the DOM (just
+// hidden) so the debug button can replay it.
+//
+// Framework-agnostic: no interop, works the same for the WASM (web) and BlazorWebView
+// (MAUI) heads.
 (function () {
     var splash = document.getElementById('splash');
-    var app = document.getElementById('app');
-    if (!splash || !app) {
+    if (!splash) {
         return;
     }
 
-    var MIN_VISIBLE_MS = 650;
-    var shownAt = (window.performance && performance.now) ? performance.now() : Date.now();
-    var dismissed = false;
-
-    function now() {
-        return (window.performance && performance.now) ? performance.now() : Date.now();
-    }
-
-    // Ready === the static ".boot" placeholder has been replaced by app content.
-    function appReady() {
-        if (app.querySelector('.boot')) {
-            return app.children.length > 1;
-        }
-        return app.children.length > 0;
-    }
-
-    function remove() {
-        if (splash && splash.parentNode) {
-            splash.parentNode.removeChild(splash);
-        }
-    }
-
     function dismiss() {
-        if (dismissed) {
-            return;
-        }
-        dismissed = true;
-
-        var wait = Math.max(0, MIN_VISIBLE_MS - (now() - shownAt));
-        setTimeout(function () {
-            splash.classList.add('splash--done');
-            splash.addEventListener('transitionend', remove, { once: true });
-            // Fallback in case the transition never fires (e.g. reduced motion).
-            setTimeout(remove, 800);
-        }, wait);
+        splash.classList.add('splash--done');
     }
 
-    var observer = new MutationObserver(function () {
-        if (appReady()) {
-            observer.disconnect();
-            dismiss();
-        }
-    });
-    observer.observe(app, { childList: true, subtree: true });
+    // Click-to-dismiss is TEMPORARILY DISABLED while we tune the intro — accidental clicks
+    // were dropping into the app and forcing a reload. Re-enable by uncommenting:
+    // splash.addEventListener('click', dismiss);
+    void dismiss;
 
-    // Guard against the app having already rendered before this script ran.
-    if (appReady()) {
-        observer.disconnect();
-        dismiss();
+    // Replay: clear the dismissed state and restart the CSS animations by reflowing each
+    // animated node (animation: none -> force reflow -> animation: '').
+    function replay() {
+        splash.classList.remove('splash--done');
+        var nodes = splash.querySelectorAll('.splash__board, .splash__text, .splash__dot');
+        for (var i = 0; i < nodes.length; i++) {
+            var n = nodes[i];
+            n.style.animation = 'none';
+            void n.offsetWidth;
+            n.style.animation = '';
+        }
+    }
+
+    // Debug restart button — only wired up / shown on local dev hosts so it never ships on a
+    // production web deploy. (On MAUI the WebView host is 0.0.0.0, so it currently shows there
+    // too; gate it behind a Development build flag before releasing the app.)
+    var restart = document.getElementById('splash-restart');
+    if (restart) {
+        var h = location.hostname;
+        var isDev = h === '' || h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === '[::1]';
+        if (isDev) {
+            restart.hidden = false;
+            restart.addEventListener('click', function (e) {
+                e.stopPropagation();
+                replay();
+            });
+        }
     }
 })();

@@ -16,17 +16,45 @@
 
     <div class="status-bar-safe-area"></div>
 
-    <!-- Startup intro screen (Morph extrude-in); styled/dismissed by splash.css + splash.js.
+    <!-- Startup intro screen (Morph aperture); styled/dismissed by splash.css + splash.js.
          It covers the WebView boot window only: splash.js removes it the moment Blazor mounts
          the shell, NOT when /projects data finishes loading — the app shows its own loading
          state after the handoff. Note: on MAUI this plays AFTER the OS-level native splash
-         (Resources/Splash/splash.svg), so two splashes run in sequence. -->
+         (Resources/Splash/splash.svg), so two splashes run in sequence. The inline <filter>
+         carves the wordmark; the dot is Morph's purple cutout as a circle. -->
     <div id="splash" aria-hidden="true">
-        <div class="splash__plate">
-            <span class="splash__logo"></span>
-            <span class="splash__word"><span>A</span><span>.</span><span>B</span><span>o</span><span>x</span></span>
+        <svg class="splash__defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <filter id="splash-engrave" x="-25%" y="-50%" width="150%" height="200%">
+                <feOffset in="SourceAlpha" dx="0" dy="5" result="do" />
+                <feGaussianBlur in="do" stdDeviation="4" result="db" />
+                <feComposite in="SourceAlpha" in2="db" operator="out" result="drim" />
+                <feFlood flood-color="#3a2c18" flood-opacity="0.78" result="dc" />
+                <feComposite in="dc" in2="drim" operator="in" result="dshadow" />
+                <feOffset in="SourceAlpha" dx="0" dy="-3.5" result="lo" />
+                <feGaussianBlur in="lo" stdDeviation="3" result="lb" />
+                <feComposite in="SourceAlpha" in2="lb" operator="out" result="lrim" />
+                <feFlood flood-color="#fffaf0" flood-opacity="0.85" result="lc" />
+                <feComposite in="lc" in2="lrim" operator="in" result="lshadow" />
+                <feFlood flood-color="#e2d7c3" result="bc" />
+                <feComposite in="bc" in2="SourceAlpha" operator="in" result="base" />
+                <feMerge>
+                    <feMergeNode in="base" />
+                    <feMergeNode in="dshadow" />
+                    <feMergeNode in="lshadow" />
+                </feMerge>
+            </filter>
+        </svg>
+        <div class="splash__board">
+            <span class="splash__word">
+                <span class="splash__text">A</span>
+                <span class="splash__dot"><span class="splash__dot-floor"></span><span class="splash__dot-ring"></span></span>
+                <span class="splash__text">Box</span>
+            </span>
         </div>
     </div>
+
+    <!-- Debug-only: replay the splash intro. Hidden until splash.js un-hides it on dev hosts. -->
+    <button id="splash-restart" type="button" hidden title="Replay splash" aria-label="Replay splash">↻</button>
 
     <div id="app"><div class="boot">Loading…</div></div>
 
