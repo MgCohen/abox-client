@@ -1,0 +1,15 @@
+<Project>
+
+  <!-- Insulates the MAUI head from the repo-root Directory.Build.props. The root pins a singular
+       <TargetFramework>net10.0</TargetFramework> (plus TreatWarningsAsErrors), which breaks MAUI
+       multi-targeting (NETSDK1047: "no target for net10.0-windows…"). MSBuild uses only the
+       NEAREST Directory.Build.props and stops searching upward, so this file shadows the root for
+       this project only — the RCL and web head are in sibling dirs and still inherit the root.
+       We re-enable just the shared /artifacts sink so MAUI output doesn't scatter into src/.
+       See remote-unity-agents spikes/maui-shell/FINDINGS.md for the original diagnosis. -->
+  <PropertyGroup>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)..\..\artifacts</ArtifactsPath>
+  </PropertyGroup>
+
+</Project>

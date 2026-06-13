@@ -14,7 +14,10 @@ component libraries land alongside it as the product grows.
 src/        projects — one folder per project (libraries, their demos, the client)
   ABox.Morph/        the transition/animation engine  (see src/ABox.Morph/README.md)
   ABox.Morph.Demo/   the ABox.Morph showcase  (dotnet watch → http://localhost:5210)
-  Web/               the product UI client  — PARKED, see below
+  ABox.Client.Ui/    the product UI — ONE shared Razor Class Library (pages, layout, API client)
+  ABox.Client.Web/   web head: Blazor WASM host for ABox.Client.Ui  (→ http://localhost:5210)
+  ABox.Client.Maui/  mobile + PC head: MAUI Blazor Hybrid host (android/ios/maccatalyst/windows)
+  Web/               an earlier product UI client  — PARKED, kept as reference, see below
 tests/      test projects
   ArchTests/         structure guards — flat layout + artifacts sink, enforced as tests  (see tests/ArchTests/README.md)
   ABox.Morph.Tests/
@@ -29,6 +32,27 @@ artifacts/  ALL build output (bin/obj/publish) — gitignored, single sink
 experiments, `plans/` = active plans, `docs/` = reference notes. A demo lives beside
 the library it showcases (`src/ABox.Morph.Demo` next to `src/ABox.Morph`); a new UI
 library or app is a new `src/<Name>/` folder, not a reshuffle.
+
+### The client app: one UI, three heads
+
+`ABox.Client.*` is the real client, built on the cross-platform base tech proven in
+the orchestrator repo's `spikes/maui-shell` (the same Morph Razor + CSS renders and
+animates unchanged in web/WASM, Windows-native/WebView2, and Android-native). All UI
+lives once in **`src/ABox.Client.Ui`** (a Razor Class Library: pages, layout, the
+`AboxApiClient`, and a local `ProjectDto`); the thin per-platform heads —
+**`ABox.Client.Web`** (Blazor WASM) and **`ABox.Client.Maui`** (MAUI Blazor Hybrid) —
+only own the host bootstrap (HTTP base address, Morph services, HTML shell). Adding a
+head is a new project that references the RCL — never a UI rewrite.
+
+The first feature is the project list, consumed live from `ABox.Server`'s
+`GET /projects` (`http://localhost:5179`). The `ProjectDto` is local for now but
+isolated in `ABox.Client.Ui/Contracts/` so a published `ABox.Projects.Contracts`
+package/DLL can replace it with a single reference swap.
+
+> `ABox.Client.Maui` carries a local `Directory.Build.props` on purpose: the root
+> props pins a singular `net10.0` TFM that breaks MAUI multi-targeting, so the MAUI
+> head shadows it (and re-points output at `/artifacts`). The RCL and web head inherit
+> the root props normally.
 
 ### `src/Web` is parked (does not compile yet)
 
@@ -50,8 +74,19 @@ is **deliberately excluded from `ABox.Client.slnx`** so the solution stays green
 ```
 dotnet build ABox.Client.slnx
 dotnet test  ABox.Client.slnx
-dotnet watch --project src/ABox.Morph.Demo    # showcase on :5210, hot reload
+dotnet watch --project src/ABox.Morph.Demo    # Morph showcase on :5210, hot reload
+
+# The client app (needs ABox.Server's /projects on :5179 for live data):
+dotnet run   --project src/ABox.Client.Web                              # web head → :5210
+dotnet build src/ABox.Client.Maui -f net10.0-windows10.0.19041.0 -t:Run # PC head (native window)
+dotnet build src/ABox.Client.Maui -f net10.0-android -t:Run            # mobile head (emulator)
 ```
+
+> The solution includes `ABox.Client.Maui`, so a bare `dotnet build`/`dotnet test`
+> also builds its native targets (android always; windows on Windows). For a tight
+> Morph-only loop, build the specific project instead. For an Android emulator run,
+> point `MauiProgram.DefaultHostBaseAddress` at `http://10.0.2.2:5179/` (the emulator's
+> alias for the host's `localhost`).
 
 All build conventions (net10.0, nullable, warnings-as-errors) and the single
 `/artifacts` output sink live in `Directory.Build.props`.

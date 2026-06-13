@@ -9,10 +9,34 @@ single `/artifacts` output sink).
 ```
 dotnet build ABox.Client.slnx
 dotnet test  ABox.Client.slnx                     # ArchTests + ABox.Morph.Tests (xUnit)
-dotnet watch --project src/ABox.Morph.Demo     # showcase on http://localhost:5210, hot reload
+dotnet watch --project src/ABox.Morph.Demo     # Morph showcase on http://localhost:5210, hot reload
 ```
 
 `src/Web` is parked and excluded from `ABox.Client.slnx` (see README) — don't try to build it.
+It's kept only as reference; the real client is `ABox.Client.*`.
+
+## The client app (`ABox.Client.*`)
+
+One shared UI, three heads — see README "one UI, three heads". UI lives in
+`src/ABox.Client.Ui` (RCL); the heads are thin hosts:
+
+```
+dotnet run   --project src/ABox.Client.Web                              # web head → :5210
+dotnet build src/ABox.Client.Maui -f net10.0-windows10.0.19041.0 -t:Run # PC head (native window)
+dotnet build src/ABox.Client.Maui -f net10.0-android -t:Run            # mobile head (emulator)
+```
+
+Live data comes from the sibling **ABox.Server** (`C:\Unity\remote-unity-agents`):
+`dotnet run --project src/Host` serves `GET /projects` on `http://localhost:5179`
+(CORS-open, stub-backed — no `projects.json` needed). The web head reads the base
+URL from `wwwroot/appsettings.json` (`HostBaseAddress`); the MAUI head compiles it
+into `MauiProgram.DefaultHostBaseAddress` (use `10.0.2.2` for the Android emulator).
+
+Notes: `ABox.Client.Maui` is in the solution, so a bare `dotnet build`/`dotnet test`
+also builds its native targets — build the specific project for a fast Morph loop. The
+MAUI head's local `Directory.Build.props` is required (the root props' singular TFM
+breaks MAUI multi-targeting). A throwaway browser probe for the web head lives at
+`tests/ABox.Morph.Browser/verify-client.mjs` (manual, not in the suite).
 
 ## Verifying behavior in a real browser (Playwright)
 

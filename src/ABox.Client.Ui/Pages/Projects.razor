@@ -1,0 +1,83 @@
+@page "/"
+@namespace ABox.Client.Ui.Pages
+@inject AboxApiClient Api
+
+@* The first real feature: the project list, live from the ABox server's GET /projects.
+   Proves the client <-> server seam — including the failure path (server down -> error panel). *@
+
+<MorphHeader Title="Projects"
+             Subtitle="Projects the orchestrator can work on — live from the ABox server.">
+    <Actions>
+        <MorphButton Variant="MorphButtonVariant.Primary" @onclick="Load" disabled="@_loading">
+            @(_loading ? "Loading…" : "Refresh")
+        </MorphButton>
+    </Actions>
+</MorphHeader>
+
+@if (_loading)
+{
+    <MorphGrid Columns="3">
+        @for (var i = 0; i < 3; i++)
+        {
+            <MorphPanel Style="MorphStyle.Inset">
+                <span class="muted">Loading…</span>
+            </MorphPanel>
+        }
+    </MorphGrid>
+}
+else if (_error is not null)
+{
+    <MorphPanel Style="MorphStyle.Inset">
+        <strong>Couldn't reach the server</strong>
+        <span class="muted">@_error</span>
+        <div class="btn-row">
+            <MorphButton Variant="MorphButtonVariant.Primary" @onclick="Load">Retry</MorphButton>
+        </div>
+    </MorphPanel>
+}
+else if (_projects is null || _projects.Length == 0)
+{
+    <MorphPanel Style="MorphStyle.Inset">
+        <strong>No projects</strong>
+        <span class="muted">The server returned an empty list.</span>
+    </MorphPanel>
+}
+else
+{
+    <MorphGrid Columns="3">
+        @foreach (var p in _projects)
+        {
+            <MorphCard Title="@p.Name" Subtitle="@p.Id.ToString()">
+                <span class="muted">Project</span>
+            </MorphCard>
+        }
+    </MorphGrid>
+}
+
+@code {
+    private ProjectDto[]? _projects;
+    private bool _loading = true;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        _loading = true;
+        _error = null;
+        StateHasChanged();
+        try
+        {
+            _projects = await Api.GetProjectsAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+            _projects = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

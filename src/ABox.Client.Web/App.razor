@@ -1,0 +1,15 @@
+@* Router lives in the head, but pages + layout come from the shared RCL — AdditionalAssemblies
+   pulls in ABox.Client.Ui's routable components (Projects, NotFound). Same pattern the MAUI head
+   uses, so one page set renders from both hosts. *@
+<Router AppAssembly="@typeof(App).Assembly"
+        AdditionalAssemblies="new[] { typeof(Projects).Assembly }">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <ABox.Client.Ui.Pages.NotFound />
+        </LayoutView>
+    </NotFound>
+</Router>

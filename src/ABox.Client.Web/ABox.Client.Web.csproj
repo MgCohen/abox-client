@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!-- Web head: the Blazor WASM host for the shared ABox.Client.Ui. Thin — it owns only the
+       bootstrap (HTTP base address, Morph services) and the HTML shell; all UI lives in the RCL.
+       Inherits net10.0 / nullable / warnings-as-errors / artifacts from the root props. -->
+  <PropertyGroup>
+    <RootNamespace>ABox.Client.Web</RootNamespace>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.7" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.7" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ABox.Client.Ui\ABox.Client.Ui.csproj" />
+  </ItemGroup>
+
+</Project>

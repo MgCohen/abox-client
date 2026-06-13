@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The single shared UI for ABox.Client. Platform-agnostic Razor + CSS: every page,
+       layout, the API client, and the local DTO live here. The per-platform heads
+       (ABox.Client.Web = Blazor WASM, ABox.Client.Maui = MAUI Blazor Hybrid) are thin
+       hosts that reference this one assembly — so one UI exports to web, mobile, and PC.
+       Inherits net10.0 / nullable / warnings-as-errors / artifacts from the root props. -->
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.7" />
+    <ProjectReference Include="..\ABox.Morph\ABox.Morph.csproj" />
+  </ItemGroup>
+
+</Project>

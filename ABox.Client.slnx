@@ -2,6 +2,9 @@
   <Folder Name="/src/">
     <Project Path="src/ABox.Morph/ABox.Morph.csproj" />
     <Project Path="src/ABox.Morph.Demo/ABox.Morph.Demo.csproj" />
+    <Project Path="src/ABox.Client.Ui/ABox.Client.Ui.csproj" />
+    <Project Path="src/ABox.Client.Web/ABox.Client.Web.csproj" />
+    <Project Path="src/ABox.Client.Maui/ABox.Client.Maui.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ArchTests/ArchTests.csproj" />

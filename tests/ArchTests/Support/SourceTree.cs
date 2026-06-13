@@ -10,6 +10,10 @@ internal static class SourceTree
 {
     private const string Marker = "ABox.Client.slnx";
     private static readonly string[] Ignored = { "bin", "obj", "artifacts" };
+    // Gitignored third-party tree (e.g. the Playwright browser harness installs it under tests/). Skipped
+    // wholesale by every scan: it is NOT escaped .NET output, so its internal `bin/` folders must not trip
+    // the stray-output guard, and it holds no first-class csproj.
+    private const string Vendored = "node_modules";
     private static readonly char[] Separators = { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
 
     public static readonly string Root = LocateRoot();
@@ -52,6 +56,7 @@ internal static class SourceTree
         SourceRoots()
             .SelectMany(root => Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories))
             .Select(d => Path.GetRelativePath(Root, d))
+            .Where(rel => !HasSegment(rel, Vendored))
             .Where(IsOutputRoot)
             .OrderBy(d => d, StringComparer.Ordinal)
             .ToList();
@@ -78,7 +83,11 @@ internal static class SourceTree
 
     private static bool NotIgnored(string path) =>
         !Path.GetRelativePath(SrcRoot, path).Split(Separators)
-            .Any(seg => Ignored.Contains(seg, StringComparer.OrdinalIgnoreCase));
+            .Any(seg => Ignored.Contains(seg, StringComparer.OrdinalIgnoreCase)
+                        || string.Equals(seg, Vendored, StringComparison.OrdinalIgnoreCase));
+
+    private static bool HasSegment(string relativePath, string segment) =>
+        relativePath.Split(Separators).Any(s => string.Equals(s, segment, StringComparison.OrdinalIgnoreCase));
 
     private static string TopSegment(string path) =>
         Path.GetRelativePath(SrcRoot, path).Split(Separators)[0];
