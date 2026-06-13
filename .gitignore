@@ -10,6 +10,11 @@ artifacts/
 .idea/
 *.user
 
+# Claude Code: track shared skills, ignore local worktrees/runtime
+.claude/*
+!.claude/skills/
+!.claude/skills/**
+
 # Node (frontend tooling, if any lands here)
 node_modules/
 

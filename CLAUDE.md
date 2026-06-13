@@ -4,6 +4,10 @@ Guidance for working in this repo. See `README.md` for the project overview and
 `Directory.Build.props` for build conventions (net10.0, nullable, warnings-as-errors,
 single `/artifacts` output sink).
 
+Sibling repo: the backend lives at `C:\Unity\A.Box-server` (the **ABox.Server**) —
+the source of live data and the origin of some shared tooling (e.g. the
+`thermo-nuclear-code-quality-review` skill).
+
 ## Build & test
 
 ```
@@ -26,7 +30,7 @@ dotnet build src/ABox.Client.Maui -f net10.0-windows10.0.19041.0 -t:Run # PC hea
 dotnet build src/ABox.Client.Maui -f net10.0-android -t:Run            # mobile head (emulator)
 ```
 
-Live data comes from the sibling **ABox.Server** (`C:\Unity\remote-unity-agents`):
+Live data comes from the sibling **ABox.Server** (`C:\Unity\A.Box-server`):
 `dotnet run --project src/Host` serves `GET /projects` on `http://localhost:5179`
 (CORS-open, stub-backed — no `projects.json` needed). The web head reads the base
 URL from `wwwroot/appsettings.json` (`HostBaseAddress`); the MAUI head compiles it
