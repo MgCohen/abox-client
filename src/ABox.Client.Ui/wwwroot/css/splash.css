@@ -1,0 +1,133 @@
+/* Startup intro / load screen — "Morph extrude-in".
+   Pure HTML + CSS so it paints during the WASM boot window, BEFORE Blazor (and the
+   Morph engine) is alive. Self-removed by splash.js the moment the app mounts.
+   Reuses the Morph theme tokens from morph.bundle.css (--bg, --surface, --accent,
+   the neumorphic --shadow-dark / --shadow-light) so it reads as part of A.Box, and
+   mirrors the engine's enter phase: surfaces rise and extrude up out of the page. */
+
+#splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg, #e7ddcd);
+    /* Fade/scale-out handoff to the real app once Blazor renders. */
+    opacity: 1;
+    transition: opacity 520ms ease, visibility 520ms ease;
+}
+
+#splash.splash--done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.splash__plate {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 22px 30px;
+    border-radius: 22px;
+    background: var(--surface, #ece3d5);
+    /* Animated: plays the extrude-in once, then breathes while we wait on boot. */
+    animation:
+        splash-extrude 760ms cubic-bezier(0.2, 0.7, 0.2, 1) both,
+        splash-breathe 2600ms ease-in-out 900ms infinite;
+}
+
+/* The A.Box mark: a raised accent tile that extrudes a beat after the plate. */
+.splash__logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--accent, #6d5efc);
+    box-shadow:
+        inset 2px 2px 5px rgba(255, 255, 255, 0.35),
+        inset -2px -2px 6px rgba(0, 0, 0, 0.22);
+    animation: splash-tile 820ms cubic-bezier(0.2, 0.7, 0.2, 1) 140ms both;
+}
+
+.splash__word {
+    display: inline-flex;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    color: var(--text, #4d4434);
+}
+
+/* Depth-staggered: each glyph rises and sharpens in turn, like Morph's enter stagger. */
+.splash__word span {
+    display: inline-block;
+    opacity: 0;
+    animation: splash-letter 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.splash__word span:nth-child(1) { animation-delay: 240ms; }
+.splash__word span:nth-child(2) { animation-delay: 300ms; color: var(--accent, #6d5efc); }
+.splash__word span:nth-child(3) { animation-delay: 360ms; }
+.splash__word span:nth-child(4) { animation-delay: 420ms; }
+.splash__word span:nth-child(5) { animation-delay: 480ms; }
+
+@keyframes splash-extrude {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.94);
+        box-shadow:
+            0 0 0 var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+            0 0 0 var(--shadow-light, rgba(255, 255, 255, 0.95));
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        box-shadow:
+            14px 14px 30px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+            -14px -14px 30px var(--shadow-light, rgba(255, 255, 255, 0.95));
+    }
+}
+
+@keyframes splash-breathe {
+    0%, 100% {
+        transform: translateY(0) scale(1);
+        box-shadow:
+            14px 14px 30px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+            -14px -14px 30px var(--shadow-light, rgba(255, 255, 255, 0.95));
+    }
+    50% {
+        transform: translateY(-3px) scale(1.012);
+        box-shadow:
+            18px 18px 36px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+            -18px -18px 36px var(--shadow-light, rgba(255, 255, 255, 0.95));
+    }
+}
+
+@keyframes splash-tile {
+    from { opacity: 0; transform: translateY(12px) scale(0.8) rotate(-6deg); }
+    to   { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+@keyframes splash-letter {
+    from { opacity: 0; transform: translateY(12px); filter: blur(3px); }
+    to   { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+/* Respect the same accessibility contract the Morph engine honors: no motion, just
+   a static settled plate that fades out on handoff. */
+@media (prefers-reduced-motion: reduce) {
+    .splash__plate,
+    .splash__logo,
+    .splash__word span {
+        animation: none;
+        opacity: 1;
+        transform: none;
+        filter: none;
+    }
+
+    .splash__plate {
+        box-shadow:
+            14px 14px 30px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+            -14px -14px 30px var(--shadow-light, rgba(255, 255, 255, 0.95));
+    }
+}
