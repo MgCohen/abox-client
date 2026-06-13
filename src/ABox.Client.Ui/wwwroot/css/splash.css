@@ -17,7 +17,7 @@
     --speck: 20px;             /* speck diameter                               */
     --pop: 0.45s;              /* speck scale-PUNCH duration                   */
     --pop-ease: cubic-bezier(0.16, 1, 0.3, 1);  /* how it punches in to the overshoot */
-    --pop-overshoot: 1.18;     /* how far past full size the punch overshoots  */
+    --pop-overshoot: 1.4;      /* how far past full size the punch overshoots  */
     --hold: 0.5s;              /* beat it holds at spawn before travelling     */
     --travel: 1.7s;            /* glide-down + scale-up duration               */
     --travel-ease: cubic-bezier(0.4, 0, 0.2, 1);   /* easing of the DOWNWARD GLIDE */
