@@ -35,8 +35,26 @@ into `MauiProgram.DefaultHostBaseAddress` (use `10.0.2.2` for the Android emulat
 Notes: `ABox.Client.Maui` is in the solution, so a bare `dotnet build`/`dotnet test`
 also builds its native targets — build the specific project for a fast Morph loop. The
 MAUI head's local `Directory.Build.props` is required (the root props' singular TFM
-breaks MAUI multi-targeting). A throwaway browser probe for the web head lives at
-`tests/ABox.Morph.Browser/verify-client.mjs` (manual, not in the suite).
+breaks MAUI multi-targeting).
+
+### Verifying the heads with Playwright (manual probes, not in the suite)
+
+Two throwaway probes live under `tests/ABox.Morph.Browser/` (need `npm install` there
+first; both expect the server on :5179):
+
+- **Web head** — `node verify-client.mjs` loads `http://localhost:5210` and asserts the
+  project cards render with no console errors.
+- **PC/MAUI head** — Playwright can't screenshot a native window, but the MAUI window
+  *is* a WebView2 (Chromium). Launch the app with its remote-debugging port, then attach
+  over CDP — `verify-maui.mjs` reads the real Blazor DOM inside the native window:
+
+  ```
+  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222" \
+    dotnet build src/ABox.Client.Maui -f net10.0-windows10.0.19041.0 -t:Run   # then, once the window is up:
+  node verify-maui.mjs   # chromium.connectOverCDP(:9222) → asserts cards + console
+  ```
+
+  `browser.close()` in the probe only detaches CDP; it does not close the app window.
 
 ## Verifying behavior in a real browser (Playwright)
 
