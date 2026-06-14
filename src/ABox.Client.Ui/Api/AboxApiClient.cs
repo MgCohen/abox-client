@@ -1,5 +1,5 @@
 using System.Net.Http.Json;
-using ABox.Client.Ui.Contracts;
+using ABox.Features.Projects.Contracts;
 
 namespace ABox.Client.Ui.Api;
 

@@ -15,4 +15,13 @@
     <ProjectReference Include="..\ABox.Morph\ABox.Morph.csproj" />
   </ItemGroup>
 
+  <!-- Vendored server contracts (../../lib/contracts), synced by tools/sync-contracts.ps1.
+       Globbed and batched per-DLL so a newly-synced contract assembly is referenced with
+       no edit here — drop the DLL in the folder and it flows into this and every head. -->
+  <ItemGroup>
+    <Reference Include="$(MSBuildThisFileDirectory)..\..\lib\contracts\*.dll">
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
 </Project>

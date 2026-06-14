@@ -1,6 +1,10 @@
 # Single build sink (UseArtifactsOutput in Directory.Build.props)
 artifacts/
 
+# Vendored server contract DLLs are committed (see lib/contracts/README.md), but their
+# debug symbols are regenerable noise — keep the .pdb out of git.
+lib/contracts/*.pdb
+
 # Belt-and-suspenders in case a project opts out of artifacts output
 [Bb]in/
 [Oo]bj/
