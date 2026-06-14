@@ -66,8 +66,8 @@ breaks MAUI multi-targeting).
 
 ### Verifying the heads with Playwright (manual probes, not in the suite)
 
-Two throwaway probes live under `tests/ABox.Morph.Browser/` (need `npm install` there
-first; both expect the server on :5179):
+Two throwaway probes live under `tests/ABox.Morph.Browser/` (need the one-time
+`pwsh tools/setup-worktree.ps1` first; both expect the server on :5179):
 
 - **Web head** — `node verify-client.mjs` loads `http://localhost:5210` and asserts the
   project cards render with no console errors.
@@ -91,7 +91,8 @@ running the demo and inspecting the live DOM. We use **Playwright (Node)** for t
 
 - The tests live at `tests/ABox.Morph.Browser/` on the **`@playwright/test`** runner
   (`^1.60.0`, **Chromium only** — Firefox/WebKit are not installed). `node_modules`
-  is gitignored; `npm install` per checkout.
+  is gitignored, so each fresh checkout/worktree needs a one-time setup —
+  `pwsh tools/setup-worktree.ps1` (runs `npm ci` + `playwright install chromium`).
 - The probe is `tests/ABox.Morph.Browser/specs/morph-layout.spec.mjs` — it drives the
   `/layout` page, samples `document.getAnimations()` + computed transforms across
   each transition, and asserts the engine settles cleanly (no orphan leavers, stuck
@@ -101,8 +102,8 @@ running the demo and inspecting the live DOM. We use **Playwright (Node)** for t
 To run it:
 
 ```
+pwsh tools/setup-worktree.ps1                      # once per checkout (npm ci + chromium)
 cd tests/ABox.Morph.Browser
-npm install && npx playwright install chromium     # once per checkout
 npm test                                           # auto-boots the demo on :5210 if it's down
 ```
 
