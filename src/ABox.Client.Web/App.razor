@@ -2,14 +2,14 @@
    pulls in ABox.Client.Ui's routable components (Projects, NotFound). Same pattern the MAUI head
    uses, so one page set renders from both hosts. *@
 <Router AppAssembly="@typeof(App).Assembly"
-        AdditionalAssemblies="new[] { typeof(Projects).Assembly }">
+        AdditionalAssemblies="new[] { typeof(ProjectsListPage).Assembly }">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
     <NotFound>
         <LayoutView Layout="@typeof(MainLayout)">
-            <ABox.Client.Ui.Pages.NotFound />
+            <ABox.Client.Ui.NotFound />
         </LayoutView>
     </NotFound>
 </Router>

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using ABox.Morph;
-using ABox.Client.Ui.Api;
+using ABox.Client.Ui;
 using ABox.Client.Web;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
@@ -15,7 +15,7 @@ var hostBase = builder.Configuration["HostBaseAddress"]
                ?? builder.HostEnvironment.BaseAddress;
 
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(hostBase) });
-builder.Services.AddScoped<AboxApiClient>();
+builder.Services.AddScoped<ProjectsApiClient>();
 
 builder.Services.AddMorph(o => { o.LoadTimeout = 1500; o.SwapDelay = 0; });
 

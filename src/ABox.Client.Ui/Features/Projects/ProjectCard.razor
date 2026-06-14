@@ -1,0 +1,11 @@
+@namespace ABox.Client.Ui
+
+@* Dumb, feature-bound: renders one ProjectDto as a card. No data access, no state —
+   the smart ProjectsListPage feeds it. Built out of the Morph library's MorphCard. *@
+<MorphCard Title="@Project.Name" Subtitle="@Project.Id.ToString()">
+    <span class="muted">Project</span>
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public ProjectDto Project { get; set; } = default!;
+}

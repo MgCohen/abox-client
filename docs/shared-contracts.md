@@ -70,8 +70,10 @@ No csproj or wiring changes — ever — for a shape change.
    `ABox.Widgets.Contracts.dll` into `lib/contracts/`. The glob reference picks it up — **no
    csproj edit.** The DLL is now referenced and present, but nothing uses it yet.
 2. **Write the client code that consumes it** (the only manual part — ordinary coding):
-   - Add a call in [`src/ABox.Client.Ui/Api/AboxApiClient.cs`](../src/ABox.Client.Ui/Api/AboxApiClient.cs),
-     e.g. `GetWidgetsAsync()`.
+   - Add a typed client in the feature's slice, e.g.
+     [`src/ABox.Client.Ui/Features/Widgets/WidgetsApiClient.cs`](../src/ABox.Client.Ui/Features/Widgets/WidgetsApiClient.cs)
+     with a `GetWidgetsAsync()` (see [`docs/client-architecture.md`](client-architecture.md)
+     for the feature-slice layout).
    - Add `using ABox.Features.Widgets.Contracts;` in any C# file that names `WidgetDto`
      (or `@using ABox.Features.Widgets.Contracts` in
      [`src/ABox.Client.Ui/_Imports.razor`](../src/ABox.Client.Ui/_Imports.razor) if a
