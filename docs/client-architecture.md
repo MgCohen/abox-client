@@ -281,6 +281,14 @@ What this gives you, for free:
 
 Mirrors the repo's "one commit per step, verify by running" convention.
 
+> **Status (2026-06-14): steps 1–4 shipped and verified** (both heads build clean;
+> ArchTests 5/5; ApiQuery tests 4/4). As-built refinements to the plan below:
+> namespaces match folders (so the slice rule is machine-enforced — see §5/§9);
+> the composition root is `ABox.Client.Ui.AboxClientUi` (also the Router assembly
+> marker) and each feature self-registers (`AddProjects`), rather than one flat
+> registration; `ApiQuery` ships with full stale-while-revalidate now. Step 5 (the
+> command center) remains gated on the server endpoints/DTOs (§9).
+
 1. **Reorg, no behavior change.** Create `Core/`, `Features/Projects/`, `Screens/`.
    Move `MainLayout`/`NotFound` → `Core`; `Projects.razor` → `Features/Projects/`
    (split into smart `ProjectsListPage` + dumb `ProjectCard`); rename `AboxApiClient`

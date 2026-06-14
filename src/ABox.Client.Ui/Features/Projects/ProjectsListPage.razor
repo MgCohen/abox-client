@@ -9,7 +9,7 @@
 <MorphHeader Title="Projects"
              Subtitle="Projects the orchestrator can work on — live from the ABox server.">
     <Actions>
-        <MorphButton Variant="MorphButtonVariant.Primary" @onclick="Load" disabled="@_loading">
+        <MorphButton Variant="MorphButtonVariant.Primary" @onclick="Refresh" disabled="@_loading">
             @(_loading ? "Loading…" : "Refresh")
         </MorphButton>
     </Actions>
@@ -32,7 +32,7 @@ else if (_error is not null)
         <strong>Couldn't reach the server</strong>
         <span class="muted">@_error</span>
         <div class="btn-row">
-            <MorphButton Variant="MorphButtonVariant.Primary" @onclick="Load">Retry</MorphButton>
+            <MorphButton Variant="MorphButtonVariant.Primary" @onclick="Refresh">Retry</MorphButton>
         </div>
     </MorphPanel>
 }
@@ -59,6 +59,14 @@ else
     private string? _error;
 
     protected override Task OnInitializedAsync() => Load();
+
+    // The list is cached (ApiQuery), so OnInitialized is instant on return visits within staleTime.
+    // Refresh/Retry force a fresh read by dropping the cache entry first.
+    private async Task Refresh()
+    {
+        Api.Invalidate();
+        await Load();
+    }
 
     private async Task Load()
     {

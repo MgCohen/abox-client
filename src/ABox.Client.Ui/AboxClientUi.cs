@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using ABox.Morph;
+using ABox.Client.Ui.Core.Data;
 using ABox.Client.Ui.Features.Projects;
 
 namespace ABox.Client.Ui;
@@ -17,6 +18,10 @@ public static class AboxClientUi
     public static IServiceCollection AddAboxClientUi(this IServiceCollection services, Uri hostBaseAddress)
     {
         services.AddScoped(_ => new HttpClient { BaseAddress = hostBaseAddress });
+
+        // The shared server-read cache (keyed, deduped, stale-while-revalidate). Singleton so
+        // every feature/widget shares one cache + one in-flight request per key.
+        services.AddSingleton<ApiQuery>();
 
         // Each feature registers its own services (Morph's AddRaised/AddInset pattern).
         services.AddProjects();

@@ -9,5 +9,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/ArchTests/ArchTests.csproj" />
     <Project Path="tests/ABox.Morph.Tests/ABox.Morph.Tests.csproj" />
+    <Project Path="tests/ABox.Client.Ui.Tests/ABox.Client.Ui.Tests.csproj" />
   </Folder>
 </Solution>

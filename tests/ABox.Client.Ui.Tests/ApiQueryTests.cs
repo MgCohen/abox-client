@@ -1,0 +1,89 @@
+using ABox.Client.Ui.Core.Data;
+
+namespace ABox.Client.Ui.Tests;
+
+public class ApiQueryTests
+{
+    private static readonly TimeSpan Stale = TimeSpan.FromSeconds(30);
+
+    [Fact]
+    public async Task Fresh_cache_hit_does_not_refetch()
+    {
+        var clock = new[] { DateTimeOffset.UnixEpoch };
+        var calls = 0;
+        var query = new ApiQuery(() => clock[0]);
+        Task<int> Fetch(CancellationToken _) { calls++; return Task.FromResult(42); }
+
+        var first = await query.GetAsync("k", Fetch, Stale);
+        var second = await query.GetAsync("k", Fetch, Stale);
+
+        Assert.Equal(42, first);
+        Assert.Equal(42, second);
+        Assert.Equal(1, calls); // second read served from cache
+    }
+
+    [Fact]
+    public async Task Concurrent_first_loads_share_one_request()
+    {
+        var clock = new[] { DateTimeOffset.UnixEpoch };
+        var calls = 0;
+        var gate = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var query = new ApiQuery(() => clock[0]);
+        Task<int> Fetch(CancellationToken _) { calls++; return gate.Task; }
+
+        var a = query.GetAsync("k", Fetch, Stale);
+        var b = query.GetAsync("k", Fetch, Stale);
+        gate.SetResult(7);
+
+        Assert.Equal(7, await a);
+        Assert.Equal(7, await b);
+        Assert.Equal(1, calls); // deduped to a single in-flight request
+    }
+
+    [Fact]
+    public async Task Stale_entry_returns_cached_value_then_revalidates_in_background()
+    {
+        var clock = new[] { DateTimeOffset.UnixEpoch };
+        var calls = 0;
+        var query = new ApiQuery(() => clock[0]);
+
+        var first = await query.GetAsync("k", _ => { calls++; return Task.FromResult(1); }, Stale);
+        Assert.Equal(1, first);
+
+        clock[0] = clock[0].AddSeconds(31); // now stale
+
+        var revalidated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        query.OnChange += () => revalidated.TrySetResult();
+        var gate = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // Stale-while-revalidate: returns the old value immediately, kicks off a background refetch.
+        var stale = await query.GetAsync("k", _ => { calls++; return gate.Task; }, Stale);
+        Assert.Equal(1, stale);
+        Assert.Equal(2, calls); // revalidation request started
+
+        gate.SetResult(2);
+        await revalidated.Task; // background revalidation landed + notified
+
+        var fresh = await query.GetAsync("k", _ => { calls++; return Task.FromResult(99); }, Stale);
+        Assert.Equal(2, fresh); // serves the revalidated value, no new request
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task Invalidate_forces_the_next_read_to_refetch()
+    {
+        var clock = new[] { DateTimeOffset.UnixEpoch };
+        var calls = 0;
+        var value = 1;
+        var query = new ApiQuery(() => clock[0]);
+        Task<int> Fetch(CancellationToken _) { calls++; return Task.FromResult(value); }
+
+        await query.GetAsync("k", Fetch, Stale);
+        value = 9;
+        query.Invalidate("k");
+        var after = await query.GetAsync("k", Fetch, Stale);
+
+        Assert.Equal(9, after);
+        Assert.Equal(2, calls);
+    }
+}
