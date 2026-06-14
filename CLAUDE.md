@@ -40,6 +40,8 @@ imports them. Note: a vendored binary has no version negotiation — if the serv
 shape changes, re-run the sync (and commit `lib/contracts/`) or you'll get runtime JSON
 mismatches rather than compile errors.
 
+Step-by-step how-to (refresh a contract, add a new feature): `docs/shared-contracts.md`.
+
 ## The client app (`ABox.Client.*`)
 
 One shared UI, three heads — see README "one UI, three heads". UI lives in
