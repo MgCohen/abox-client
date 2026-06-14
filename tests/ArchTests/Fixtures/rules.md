@@ -6,10 +6,10 @@ fails the build if a header has no test or a test cites no header. The bullets u
 rationale. To add a rule: append a `### ` block here and its tagged test in `RuleTests.cs` or
 `StructureTests.cs`. Categories are resolved to types by namespace convention in `ArchitectureModel`.
 
-The live rules today are the filesystem structure guards below. The reference-graph (layer-dependency)
-rules from the orchestrator repo are deliberately omitted: this workspace has no layered architecture yet.
-They return as the code they govern lands (contracts pulled in, a shell + component libraries, real
-layers); `RuleTests` + `ArchitectureModel`'s bands are the empty scaffold waiting for them.
+The filesystem structure guards are below. The first reference-graph (layer-dependency) rules have
+landed too — the client UI's slice-isolation rules in `RuleTests`, governing `ABox.Client.Ui`'s
+`Core` / `Features` / `Screens` layering (see `docs/client-architecture.md`). Further layer rules
+return as more layered code lands; `ArchitectureModel`'s band/layer scaffold stays ready for them.
 
 ---
 
@@ -28,3 +28,19 @@ layers); `RuleTests` + `ArchitectureModel`'s bands are the empty scaffold waitin
 - **How:** A filesystem scan (`SourceTree.StrayBuildOutput`) over `src/` and `tests/`, reporting the
   top-most offending folder. The output is gitignored and so invisible to any reference graph — only a
   disk scan can catch it.
+
+### Feature slices do not depend on each other
+- **Why:** Each `Features/<X>` slice is self-contained — its UI, its dumb components, and its typed
+  API client. A slice reaching into another slice's internals is the vertical-slice anti-pattern: it
+  recreates the cross-feature tangle the structure exists to prevent. Shared needs move down into
+  `Core`; cross-feature *composition* happens up in `Screens`.
+- **How:** An ArchUnitNET slice rule (`RuleTests`) over `ABox.Client.Ui.Features.(*)` — no slice may
+  depend on any other. Namespaces match folders, so each feature folder is exactly one slice.
+
+### Core depends on neither features nor screens
+- **Why:** `Core` is the shared kernel every feature builds on (the `ApiQuery` cache, shared layout /
+  components). If it depended on a feature or a screen the graph would cycle and the kernel would stop
+  being reusable. Dependencies flow one way: `Screens → Features → Core`.
+- **How:** An ArchUnitNET rule (`RuleTests`): types in `ABox.Client.Ui.Core` must not depend on
+  `ABox.Client.Ui.Features.*` or `ABox.Client.Ui.Screens.*`. The composition root
+  (`ABox.Client.Ui.AboxClientUi`) sits outside `Core` by design, so wiring every feature there is allowed.
