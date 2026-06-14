@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using ABox.Morph;
 using ABox.Client.Ui;
 
 namespace ABox.Client.Maui;
@@ -25,13 +24,10 @@ public static class MauiProgram
 
 		builder.Services.AddMauiBlazorWebView();
 
-		// Same HTTP + typed-client shape the web head uses — only the base address differs per head.
-		builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(DefaultHostBaseAddress) });
-		builder.Services.AddScoped<ProjectsApiClient>();
-
-		// Morph surfaces/transitions. (Reduced-motion detection is a WASM-host startup step;
+		// One registration for the whole shared UI (HTTP + feature clients + Morph); only the
+		// base address differs per head. (Reduced-motion detection is a WASM-host startup step;
 		// the engine defaults to motion-on inside the BlazorWebView, which is fine.)
-		builder.Services.AddMorph(o => { o.LoadTimeout = 1500; o.SwapDelay = 0; });
+		builder.Services.AddAboxClientUi(new Uri(DefaultHostBaseAddress));
 
 #if DEBUG
 		builder.Services.AddBlazorWebViewDeveloperTools();

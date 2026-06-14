@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 using ABox.Features.Projects.Contracts;
 
-namespace ABox.Client.Ui;
+namespace ABox.Client.Ui.Features.Projects;
 
 /// <summary>
 /// Typed client over the ABox server's project endpoints. The <see cref="HttpClient"/>
