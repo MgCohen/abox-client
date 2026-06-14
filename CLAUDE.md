@@ -19,6 +19,29 @@ dotnet watch --project src/ABox.Morph.Demo     # Morph showcase on http://localh
 `src/Web` is parked and excluded from `ABox.Client.slnx` (see README) — don't try to build it.
 It's kept only as reference; the real client is `ABox.Client.*`.
 
+## Shared contracts (server → client)
+
+The server's wire DTOs (`ProjectDto`, etc.) are **vendored** into `lib/contracts/` as
+committed DLLs — the client builds without an ABox.Server checkout. To refresh after the
+server's contracts change:
+
+```
+pwsh tools/sync-contracts.ps1            # -ServerPath / -SkipBuild / -NoVerify available
+```
+
+It discovers every `*.Contracts.csproj` on the server (by convention — no hardcoded list),
+builds them in Release, syncs the DLLs into `lib/contracts/`, stamps `manifest.json` (with
+the server commit), and runs a client build to prove they compile. `ABox.Client.Ui.csproj`
+references `lib/contracts/*.dll` via a **glob**, so a new contract assembly needs no csproj
+edit — it's picked up automatically and flows into every head's output at runtime. Client
+code binds to the server namespaces directly (e.g. `ABox.Features.Projects.Contracts`); the
+heads are thin hosts and author no contract-typed components, so only the shared UI (RCL)
+imports them. Note: a vendored binary has no version negotiation — if the server's DTO
+shape changes, re-run the sync (and commit `lib/contracts/`) or you'll get runtime JSON
+mismatches rather than compile errors.
+
+Step-by-step how-to (refresh a contract, add a new feature): `docs/shared-contracts.md`.
+
 ## The client app (`ABox.Client.*`)
 
 One shared UI, three heads — see README "one UI, three heads". UI lives in
