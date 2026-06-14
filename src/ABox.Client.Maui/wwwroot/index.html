@@ -7,26 +7,12 @@
     <base href="/" />
     <link rel="stylesheet" href="_content/ABox.Morph/morph.bundle.css" />
     <link rel="stylesheet" href="_content/ABox.Client.Ui/css/app.css" />
-    <link rel="stylesheet" href="_content/ABox.Client.Ui/css/splash.css" />
-    <script defer src="_content/ABox.Client.Ui/js/splash.js"></script>
     <link rel="icon" href="data:,">
 </head>
 
 <body>
 
     <div class="status-bar-safe-area"></div>
-
-    <!-- Startup intro screen (Morph extrude-in); styled/dismissed by splash.css + splash.js.
-         It covers the WebView boot window only: splash.js removes it the moment Blazor mounts
-         the shell, NOT when /projects data finishes loading — the app shows its own loading
-         state after the handoff. Note: on MAUI this plays AFTER the OS-level native splash
-         (Resources/Splash/splash.svg), so two splashes run in sequence. -->
-    <div id="splash" aria-hidden="true">
-        <div class="splash__plate">
-            <span class="splash__logo"></span>
-            <span class="splash__word"><span>A</span><span>.</span><span>B</span><span>o</span><span>x</span></span>
-        </div>
-    </div>
 
     <div id="app"><div class="boot">Loading…</div></div>
 

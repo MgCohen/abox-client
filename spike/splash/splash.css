@@ -1,0 +1,289 @@
+/* Startup intro / load screen — "Morph aperture".
+   Pure HTML + CSS (+ an inline SVG filter) so it paints during the WASM / WebView boot
+   window, BEFORE Blazor and the Morph engine are alive. splash.js fades + removes it the
+   moment the app mounts. Reuses the Morph theme tokens from morph.bundle.css.
+
+   Sequence (see artifacts/splash-storyboard): a tiny speck scales in (centre, high), holds a
+   beat, then glides down to centre WHILE scaling up into the board; the A.Box wordmark insets
+   in (fades/deepens, like Morph Inset — no slide); a purple Morph-cutout dot opens as the
+   punctuation (floor + bevel ring, aperture-opens like Morph Cutout).
+
+   Every timing/size is a CSS variable (the "knobs") so it can be tuned live by
+   splash-tuner.html without touching keyframes. The values here are the baked defaults. */
+
+#splash {
+    /* ---- knobs ------------------------------------------------------------ */
+    --spawn-y: -22vh;          /* how high above centre the speck appears      */
+    --speck: 20px;             /* speck diameter                               */
+    --pop: 0.45s;              /* speck scale-PUNCH duration                   */
+    --pop-ease: cubic-bezier(0.16, 1, 0.3, 1);  /* how it punches in to the overshoot */
+    --pop-overshoot: 1.4;      /* how far past full size the punch overshoots  */
+    --hold: 0.5s;              /* beat it holds at spawn before travelling     */
+    --travel: 1.7s;            /* glide-down + scale-up duration               */
+    --travel-ease: cubic-bezier(0.4, 0, 0.2, 1);   /* easing of the DOWNWARD GLIDE */
+    --grow-ease: cubic-bezier(0.75, 0, 0.95, 0.12); /* easing of the SIZE GROWTH —
+                                  ease-in keeps it a small speck most of the way down,
+                                  then it balloons into the board near the end */
+    --grow-delay: 0.5s;        /* hold as a dot this long INTO the glide before growing —
+                                  the size growth is compressed into the remaining travel */
+    --word-size: clamp(80px, 18vmin, 120px);
+    --word-delay: 2.6s;        /* when the wordmark starts to inset in         */
+    --word-dur: 0.7s;          /* how long the inset fade takes                */
+    --word-ease: cubic-bezier(0.33, 0, 0.3, 1);
+    --dot-delay: 3.3s;         /* when the cutout dot opens                    */
+    --dot-dur: 0.6s;           /* how long the aperture takes to open          */
+
+    /* the settled board (the speck grows INTO these) */
+    --board-w: min(88vw, 760px);
+    --board-h: min(84vh, 600px);
+    --board-r: clamp(26px, 5vmin, 44px);
+    --speck-shadow:
+        3px 3px 7px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+        -3px -3px 7px var(--shadow-light, rgba(255, 255, 255, 0.95)),
+        inset 1px 1px 1px rgba(255, 255, 255, 0.5),
+        inset -1.5px -1.5px 2px rgba(166, 143, 108, 0.25);
+    --board-shadow:
+        18px 18px 42px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+        -16px -16px 38px var(--shadow-light, rgba(255, 255, 255, 0.95)),
+        inset 2px 2px 4px rgba(255, 255, 255, 0.5),
+        inset -3px -3px 7px rgba(166, 143, 108, 0.18);
+    /* ----------------------------------------------------------------------- */
+
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg, #e7ddcd);
+    /* Fade-out handoff to the real app once dismissed. */
+    opacity: 1;
+    transition: opacity 520ms ease, visibility 520ms ease;
+}
+
+#splash.splash--done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Off-DOM host for the engrave <filter>; never painted itself. */
+.splash__defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+/* The board. BASE (un-animated) state is the final, settled board — also what
+   prefers-reduced-motion shows. Two intro animations run back-to-back: a scale-in at spawn,
+   then a travel that glides to centre while growing into this base size. */
+.splash__board {
+    width: var(--board-w);
+    height: var(--board-h);
+    border-radius: var(--board-r);
+    background: var(--surface, #ece3d5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: var(--board-shadow);
+    animation:
+        splash-pop var(--pop) linear both,
+        splash-glide var(--travel) var(--travel-ease) calc(var(--pop) + var(--hold)) forwards,
+        splash-grow max(0ms, var(--travel) - var(--grow-delay)) var(--grow-ease) calc(var(--pop) + var(--hold) + var(--grow-delay)) forwards,
+        splash-breathe 3.6s ease-in-out calc(var(--pop) + var(--hold) + var(--travel) + 1.4s) infinite;
+}
+
+/* Scale PUNCH in at spawn (centre, high): grow from nothing, overshoot a bit past full
+   (--pop-overshoot), then settle back to 1. Stays a tiny speck; the gap before travel starts
+   is the --hold beat. --pop-ease shapes the punch-in; the settle-back is a fixed soft curve. */
+@keyframes splash-pop {
+    0% {
+        width: var(--speck); height: var(--speck); border-radius: 50%;
+        transform: translate(0, var(--spawn-y)) scale(0);
+        opacity: 0;
+        box-shadow: var(--speck-shadow);
+        animation-timing-function: var(--pop-ease);
+    }
+    60% {
+        width: var(--speck); height: var(--speck); border-radius: 50%;
+        transform: translate(0, var(--spawn-y)) scale(var(--pop-overshoot));
+        opacity: 1;
+        box-shadow: var(--speck-shadow);
+        animation-timing-function: cubic-bezier(0.34, 0, 0.4, 1);
+    }
+    100% {
+        width: var(--speck); height: var(--speck); border-radius: 50%;
+        transform: translate(0, var(--spawn-y)) scale(1);
+        opacity: 1;
+        box-shadow: var(--speck-shadow);
+    }
+}
+
+/* Position glide and size growth are SEPARATE animations so each carries its own easing: the
+   glide (--travel-ease) shapes the descent, the growth (--grow-ease) shapes the scaling. A
+   back-loaded --grow-ease keeps it a small speck most of the way down, then balloons it into
+   the board right at the end. splash-grow pins the board size/shadow EXPLICITLY at 100% so it
+   doesn't inherit the speck size held by splash-pop's forwards-fill. */
+@keyframes splash-glide {
+    0%   { transform: translate(0, var(--spawn-y)); }
+    100% { transform: translate(0, 0); }
+}
+
+@keyframes splash-grow {
+    0% {
+        width: var(--speck); height: var(--speck); border-radius: 50%;
+        box-shadow: var(--speck-shadow);
+    }
+    100% {
+        width: var(--board-w); height: var(--board-h); border-radius: var(--board-r);
+        box-shadow: var(--board-shadow);
+    }
+}
+
+/* Subtle idle breath while we wait on the tap (mirrors the engine's resting surface). */
+@keyframes splash-breathe {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(0, -0.7%); }
+}
+
+/* Wordmark — "A" + cutout dot + "Box", baseline-aligned, scales with font-size. */
+.splash__word {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.06em;
+    font: 800 var(--word-size)/1 'Segoe UI', system-ui, sans-serif;
+    letter-spacing: 0.01em;
+}
+
+/* The carved letters — a real inset (dark top rim, light bottom rim, recessed floor) via the
+   inline SVG <filter>. Like Morph Inset, they INSET in: a plain opacity fade with no slide,
+   scale, or blur (the engrave is static, so the filter is computed once — no per-frame jank).
+   Against the flat board, fading the carve in reads as the recess deepening into place. */
+.splash__text {
+    color: var(--surface, #ece3d5);
+    filter: url(#splash-engrave);
+    animation: splash-word var(--word-dur) var(--word-ease) var(--word-delay) both;
+}
+
+@keyframes splash-word {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* The dot: Morph's purple cutout, as a circle. Two layers, ported from
+   src/ABox.Morph/Styles/Cutout/cutout.css — a purple gradient FLOOR and a beveled RING —
+   sized in em so they track the wordmark, on the baseline so the dot reads as a period. */
+.splash__dot {
+    width: 0.5em;
+    height: 0.5em;
+    position: relative;
+    border-radius: 50%;
+    margin-bottom: 0.02em;
+    /* Cutout "aperture opens": the ring pops as a seed point, holds, then scales open. */
+    animation: splash-dot-open var(--dot-dur) linear var(--dot-delay) both;
+}
+
+.splash__dot-floor,
+.splash__dot-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+}
+
+/* The recessed brand surface seen through the aperture. */
+.splash__dot-floor {
+    background:
+        radial-gradient(120% 120% at 18% 12%, rgba(20, 10, 45, 0.32) 0%, rgba(20, 10, 45, 0) 45%),
+        linear-gradient(150deg, rgb(102, 102, 225) 0%, rgb(166, 121, 251) 100%);
+    /* The aperture opens from the centre outward. */
+    animation: splash-dot-floor var(--dot-dur) linear var(--dot-delay) both;
+}
+
+/* The bevel — deep dark inner shadow top-left, faint light bottom-right (a real cut edge). */
+.splash__dot-ring {
+    box-shadow:
+        inset 0.11em 0.15em 0.20em rgba(18, 8, 38, 0.9),
+        inset 0.05em 0.07em 0.09em rgba(18, 8, 38, 0.7),
+        inset -0.11em -0.11em 0.18em rgba(18, 8, 38, 0.06),
+        inset -0.03em -0.03em 0.03em rgba(255, 255, 255, 0.4);
+}
+
+/* The raised outer lip around the aperture (cutout-ring::before). */
+.splash__dot-ring::before {
+    content: "";
+    position: absolute;
+    inset: -0.04em;
+    border-radius: 50%;
+    pointer-events: none;
+    box-shadow:
+        inset 0.05em 0.05em 0 0 rgba(255, 255, 255, 0.5),
+        inset -0.05em -0.05em 0 0 rgba(70, 60, 110, 0.3),
+        0 0.04em 0.03em rgba(255, 255, 255, 0.4);
+}
+
+@keyframes splash-dot-open {
+    0%   { transform: scale(0); animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1.25); }
+    14%  { transform: scale(0.22); animation-timing-function: linear; }
+    30%  { transform: scale(0.22); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
+    100% { transform: scale(1); }
+}
+
+@keyframes splash-dot-floor {
+    0%   { clip-path: circle(0% at 50% 50%); }
+    30%  { clip-path: circle(0% at 50% 50%); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
+    100% { clip-path: circle(75% at 50% 50%); }
+}
+
+/* Accessibility: honour the same no-motion contract the Morph engine does — skip the
+   intro entirely and show the settled board (its base state) which fades out on handoff. */
+@media (prefers-reduced-motion: reduce) {
+    .splash__board,
+    .splash__text,
+    .splash__dot,
+    .splash__dot-floor {
+        animation: none;
+    }
+}
+
+/* Debug-only: replay the intro. Hidden by default; splash.js un-hides it on dev hosts.
+   Sits above the splash so it's clickable whether the splash is up or already dismissed. */
+#splash-restart {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 10000;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 50%;
+    background: var(--surface, #ece3d5);
+    color: var(--text-muted, #9a8f78);
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.7;
+    box-shadow:
+        4px 4px 10px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+        -4px -4px 10px var(--shadow-light, rgba(255, 255, 255, 0.95));
+    transition: opacity 160ms ease, transform 120ms ease, box-shadow 120ms ease;
+}
+
+#splash-restart[hidden] {
+    display: none;
+}
+
+#splash-restart:hover {
+    opacity: 1;
+}
+
+#splash-restart:active {
+    transform: scale(0.94);
+    box-shadow:
+        inset 3px 3px 7px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+        inset -3px -3px 7px var(--shadow-light, rgba(255, 255, 255, 0.95));
+}
