@@ -1,0 +1,81 @@
+@page "/spikes/run/a"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Run console — Variant A: timeline-centric. Operations as a vertical timeline on the
+   left; run meta, decisions and agents stacked on the right. *@
+<SpikeStyles />
+
+<MorphHeader Title="@SpikeData.RunTitle"
+             Subtitle="@($"{SpikeData.RunProject} · {SpikeData.RunFlow}")">
+    <Actions>
+        <div class="sp-row">
+            <SpikeStatus State="RunState.Running" Text="Building" />
+            <MorphChip>v@(SpikeData.RunVersion)</MorphChip>
+            <a class="back-link" href="">← Runs</a>
+        </div>
+    </Actions>
+</MorphHeader>
+
+<MorphGrid Columns="2" Class="sp-run-grid">
+    <MorphCard Title="Operations" Class="sp-ops">
+        <div class="sp-tl">
+            @foreach (var op in SpikeData.Operations)
+            {
+                <div class="sp-tl-item">
+                    <div class="sp-tl-rail"><div class="sp-tl-node @op.State.Cls()"></div></div>
+                    <div class="sp-tl-body">
+                        <div class="sp-spread">
+                            <span class="sp-title">@op.Name</span>
+                            <SpikeStatus State="op.State" />
+                        </div>
+                        <p class="sp-muted">@op.Summary · @op.Duration</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </MorphCard>
+
+    <div class="sp-col">
+        <MorphCard Title="Run">
+            <MorphGrid Columns="3">
+                <MorphStat Value="3 / 5" Label="Step" />
+                <MorphStat Value="5:05" Label="Elapsed" />
+                <MorphStat Value="@($"v{SpikeData.RunVersion}")" Label="Version" />
+            </MorphGrid>
+            <div class="sp-spread" style="margin-top:14px">
+                <span class="sp-muted">Push branch on success</span>
+                <span class="sp-toggle on"><span class="sp-knob"></span></span>
+            </div>
+        </MorphCard>
+
+        <MorphCard Title="Decisions">
+            <div class="sp-dec">
+                @foreach (var d in SpikeData.Decisions)
+                {
+                    <div class="sp-dec-row">
+                        <span class="sp-dec-badge">@d.Kind</span>
+                        <div class="sp-grow">
+                            <div class="sp-spread">
+                                <span class="sp-title">@d.Prompt</span>
+                                <span class="sp-muted">@d.At</span>
+                            </div>
+                            <p class="sp-muted">@d.Answer · @(d.Human ? "you" : d.Source)</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        </MorphCard>
+
+        <MorphCard Title="Agents">
+            <div class="sp-col-sm">
+                @foreach (var a in SpikeData.Agents)
+                {
+                    <div class="sp-spread">
+                        <span class="sp-row"><MorphChip>@a.Name</MorphChip></span>
+                        <SpikeStatus State="a.State" Text="@a.Doing" />
+                    </div>
+                }
+            </div>
+        </MorphCard>
+    </div>
+</MorphGrid>

@@ -1,0 +1,55 @@
+@page "/spikes/start/c"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Start a run — Variant C: two-pane pick + preview. Left: choose project & flow (cards
+   carry their blurb). Right: write the goal and see exactly what will run before launching. *@
+<SpikeStyles />
+
+<MorphHeader Title="Start a run" Subtitle="Point a flow at a project and give it a goal." />
+
+<MorphGrid Columns="2">
+    <div class="sp-col">
+        <MorphCard Title="Project">
+            <MorphPanel Style="MorphStyle.Inset" Class="sp-field"><span>Atlas Orchestrator</span><span class="sp-muted">▾</span></MorphPanel>
+        </MorphCard>
+        <MorphCard Title="Flow">
+            <div class="sp-pick">
+                @foreach (var f in SpikeData.Flows)
+                {
+                    <MorphPanel Style="MorphStyle.Inset" Class="@($"sp-pick-card {(f.Name == "feature-dev" ? "sel" : "")}")">
+                        <div class="sp-spread">
+                            <span class="sp-title">@f.Name</span>
+                            @if (f.Name == "feature-dev") { <SpikeStatus State="RunState.Running" Text="Selected" /> }
+                        </div>
+                        <p class="sp-muted">@f.Blurb</p>
+                    </MorphPanel>
+                }
+            </div>
+        </MorphCard>
+    </div>
+
+    <div class="sp-col">
+        <MorphCard Title="Goal">
+            <MorphPanel Style="MorphStyle.Inset" Class="sp-prompt">
+                Add Google &amp; GitHub OAuth login to the auth module, with tests.
+            </MorphPanel>
+            <div class="sp-spread" style="margin-top:14px">
+                <span class="sp-row"><span class="sp-toggle on"><span class="sp-knob"></span></span><span class="sp-muted">Push branch on success</span></span>
+            </div>
+        </MorphCard>
+
+        <MorphCard Title="What will run">
+            <div class="sp-tl">
+                @{ var steps = SpikeData.Flows[0].Steps; }
+                @for (var i = 0; i < steps.Length; i++)
+                {
+                    <div class="sp-tl-item">
+                        <div class="sp-tl-rail"><div class="sp-tl-node pending"></div></div>
+                        <div class="sp-tl-body"><span class="sp-title">@steps[i]</span></div>
+                    </div>
+                }
+            </div>
+            <MorphButton Variant="MorphButtonVariant.Primary" Class="sp-cta">Start run on Atlas Orchestrator →</MorphButton>
+        </MorphCard>
+    </div>
+</MorphGrid>

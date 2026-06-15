@@ -1,0 +1,41 @@
+@page "/spikes/runs/c"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Runs feed — Variant C: kanban by phase. Runs flow left→right through the pipeline
+   columns; the whole orchestration is legible at a glance. *@
+<SpikeStyles />
+
+<MorphHeader Title="Runs" Subtitle="The pipeline, by phase — runs move left to right as they progress.">
+    <Actions><MorphButton Variant="MorphButtonVariant.Primary">＋ Start a run</MorphButton></Actions>
+</MorphHeader>
+
+<div class="sp-kan">
+    @foreach (var phase in Phases)
+    {
+        var inPhase = SpikeData.Runs.Where(r => r.Phase == phase).ToArray();
+        <div class="sp-kan-col">
+            <div class="sp-kan-head">
+                <span class="sp-lbl">@phase</span>
+                <span class="sp-count">@inPhase.Length</span>
+            </div>
+            @foreach (var r in inPhase)
+            {
+                <MorphPanel Class="sp-kan-card">
+                    <span class="sp-mini">@r.Title</span>
+                    <p class="sp-muted">@r.Project</p>
+                    <div class="sp-spread">
+                        <MorphChip>@r.Flow</MorphChip>
+                        <SpikeStatus State="r.State" />
+                    </div>
+                    <div class="sp-bar"><div class="sp-bar-fill @BarMod(r.State)" style="@($"width:{r.Progress}%")"></div></div>
+                </MorphPanel>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly string[] Phases = ["Queued", "Planning", "Building", "Review", "Done"];
+
+    private static string BarMod(RunState s) => s switch { RunState.Failed => "f", RunState.Queued => "q", _ => "" };
+}
