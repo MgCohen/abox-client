@@ -57,8 +57,14 @@ test.describe('MorphKnob — interactive rotary control', () => {
       await expect(page.getByText(`gain: ${now}`)).toBeVisible();
     });
 
-    await test.step('disabled knob is inert (not focusable)', async () => {
-      await expect(page.locator('.morph-knob[aria-disabled="true"]')).toHaveAttribute('tabindex', '-1');
+    await test.step('disabled knob is inert (not focusable, ignores pointer)', async () => {
+      const disabled = page.locator('.morph-knob[aria-disabled="true"]');
+      await expect(disabled).toHaveAttribute('tabindex', '-1');
+      const before = await disabled.getAttribute('aria-valuenow');
+      // Click near the top (would jump a live knob to ~50); a disabled knob must not budge.
+      const box = await disabled.boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.12);
+      expect(await disabled.getAttribute('aria-valuenow'), 'disabled knob ignores the click').toBe(before);
     });
 
     await test.step('no console / page errors throughout', async () => {

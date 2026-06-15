@@ -145,6 +145,11 @@ lighter element than a button). The `inset` split is **dropped** — button-pres
 dial-well `3/3/6` differ by 1px of blur with nothing behind it, so they collapse to one token.
 If the raised size-gradient ever stops being a stated design rule, collapse that too.
 
+> Update (§5): the size-gradient *did* grow — `MorphKnob` added a third raised scale,
+> `--morph-shadow-raised-lg` (`7/7/16`), on its first use. The "three tokens" count above is the
+> Phase-0 starting point; the raised family is now `lg / (base) / sm`, still one scale per real
+> element size (knob > button > chip), exactly the intent this paragraph protects.
+
 Migrate consumers (`D` = `var(--shadow-dark)`, `L` = `var(--shadow-light)`):
 
 | File · selector | Today | Becomes | Visual |

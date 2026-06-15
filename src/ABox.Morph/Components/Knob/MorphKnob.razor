@@ -12,15 +12,20 @@
    here. No native rotary element exists, so a11y is hand-built: role="slider" + aria-value*, a
    focusable host, and keyboard handling. Two-way @bind-Value (double) per decision D1. Give it an
    accessible name via aria-label (no native element supplies one). *@
-<div class="morph-knob morph-control @Class" @ref="_el"
+@* @attributes is splatted *first* so the component's own role / aria-value* / tabindex win over
+   anything a consumer passes through — this control's accessibility is hand-built and load-bearing,
+   so it must not be silently overridable by the splat. (aria-label, the intended splat, doesn't
+   collide.) *@
+<div @attributes="Attributes"
+     @ref="_el"
+     class="morph-knob morph-control @Class"
      role="slider"
      tabindex="@(Disabled ? -1 : 0)"
      aria-valuemin="@Min.ToString(CultureInfo.InvariantCulture)"
      aria-valuemax="@Max.ToString(CultureInfo.InvariantCulture)"
      aria-valuenow="@Value.ToString(CultureInfo.InvariantCulture)"
-     aria-valuetext="@(Display ?? DefaultDisplay)"
-     aria-disabled="@(Disabled ? "true" : null)"
-     @attributes="Attributes">
+     aria-valuetext="@AriaValueText"
+     aria-disabled="@(Disabled ? "true" : null)">
     <svg class="morph-knob-arc" viewBox="0 0 100 100" aria-hidden="true">
         <circle class="morph-knob-track" cx="50" cy="50" r="42" style="@TrackStyle" />
         <circle class="morph-knob-fill" cx="50" cy="50" r="42" style="@FillStyle" />
@@ -35,6 +40,7 @@
     private ElementReference _el;
     private DotNetObjectReference<MorphKnob>? _ref;
     private IJSObjectReference? _handle;
+    private bool _wired;
 
     [Parameter] public double Value { get; set; }
 
@@ -64,10 +70,20 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // A disabled knob attaches no handlers (and isn't focusable); it stays a static readout.
-        if (!firstRender || Disabled) return;
-        _ref = DotNetObjectReference.Create(this);
-        _handle = await Interop.InitKnobAsync(_el, _ref);
+        // Keep the JS pointer/keyboard handlers in sync with Disabled — covers a runtime
+        // Disabled→enabled flip (and back), not just first render. Flags flip before the await so
+        // a re-entrant render in the gap can't double-wire.
+        if (!Disabled && !_wired)
+        {
+            _wired = true;
+            _ref ??= DotNetObjectReference.Create(this);
+            _handle = await Interop.InitKnobAsync(_el, _ref);
+        }
+        else if (Disabled && _wired)
+        {
+            _wired = false;
+            await DetachAsync();
+        }
     }
 
     // 270° sweep with the dead zone at the bottom — must mirror morph.js (-135°..+135°).
@@ -90,6 +106,10 @@
         $"transform:rotate({StartDegrees + Fraction * SweepDegrees:0.##}deg)");
 
     private string DefaultDisplay => Math.Round(Value).ToString(CultureInfo.InvariantCulture);
+
+    // Only expose aria-valuetext when Display adds something past the number (else it'd just
+    // duplicate aria-valuenow and a screen reader would announce the value twice).
+    private string? AriaValueText => Display;
 
     // --- JS callbacks: morph.js reports drag/keyboard intent; the value mapping is owned here. ---
 
@@ -118,14 +138,21 @@
         return Math.Clamp(v, Min, Max);
     }
 
+    // Detach the JS listeners and release the JS handle (reused by the Disabled-flip teardown and
+    // final disposal). The DotNetObjectReference is kept across re-wires and freed in DisposeAsync.
+    private async Task DetachAsync()
+    {
+        if (_handle is null) return;
+        try { await _handle.InvokeVoidAsync("dispose"); }
+        catch (JSDisconnectedException) { /* circuit already gone */ }
+        await _handle.DisposeAsync();
+        _handle = null;
+    }
+
     public async ValueTask DisposeAsync()
     {
-        if (_handle is not null)
-        {
-            try { await _handle.InvokeVoidAsync("dispose"); }
-            catch (JSDisconnectedException) { /* circuit already gone */ }
-            await _handle.DisposeAsync();
-        }
+        _wired = false;
+        await DetachAsync();
         _ref?.Dispose();
     }
 }
