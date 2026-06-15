@@ -1,0 +1,8 @@
+@namespace ABox.Client.Ui.Features.Agents
+
+@* Dumb, feature-bound: renders one AgentDto as a pill (name · state). *@
+<MorphChip>@Agent.Name · @Agent.State</MorphChip>
+
+@code {
+    [Parameter, EditorRequired] public AgentDto Agent { get; set; } = default!;
+}

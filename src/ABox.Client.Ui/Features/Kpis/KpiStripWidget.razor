@@ -1,0 +1,44 @@
+@namespace ABox.Client.Ui.Features.Kpis
+@inject KpisApiClient Kpis
+@inject ApiQuery Query
+@implements IDisposable
+
+@* Smart widget: the project's KPI tiles. Owns its (cached) read + loading/error state. *@
+<MorphCard Title="KPIs">
+    @if (_error is not null)
+    {
+        <span class="muted">@_error</span>
+    }
+    else if (_kpis is null)
+    {
+        <span class="muted">Loading…</span>
+    }
+    else
+    {
+        <MorphGrid Columns="3">
+            @foreach (var kpi in _kpis)
+            {
+                <MorphStat Value="@kpi.Value" Label="@kpi.Label" />
+            }
+        </MorphGrid>
+    }
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public Guid ProjectId { get; set; }
+
+    private KpiDto[]? _kpis;
+    private string? _error;
+
+    protected override void OnInitialized() => Query.OnChange += OnChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try { _error = null; _kpis = await Kpis.GetAsync(ProjectId); }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Query.OnChange -= OnChanged;
+}

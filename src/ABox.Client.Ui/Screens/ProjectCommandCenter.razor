@@ -1,6 +1,9 @@
 @page "/projects/{Id:guid}"
 @namespace ABox.Client.Ui.Screens
 @using ABox.Client.Ui.Features.Projects
+@using ABox.Client.Ui.Features.Kpis
+@using ABox.Client.Ui.Features.Tasks
+@using ABox.Client.Ui.Features.Agents
 
 @* The project command center: composes feature widgets, each fetching its own (cached) slice
    keyed by the project id. Owns no data logic — pure composition (Screens -> Features). *@
@@ -11,8 +14,11 @@
     </Actions>
 </MorphHeader>
 
-<MorphGrid Columns="3">
+<MorphGrid Columns="2">
     <ProjectSummaryWidget ProjectId="Id" />
+    <KpiStripWidget ProjectId="Id" />
+    <ActiveTasksWidget ProjectId="Id" />
+    <AgentsWidget ProjectId="Id" />
 </MorphGrid>
 
 @code {

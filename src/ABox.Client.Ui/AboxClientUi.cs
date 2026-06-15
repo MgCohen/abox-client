@@ -1,7 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using ABox.Morph;
 using ABox.Client.Ui.Core.Data;
+using ABox.Client.Ui.Features.Agents;
+using ABox.Client.Ui.Features.Kpis;
 using ABox.Client.Ui.Features.Projects;
+using ABox.Client.Ui.Features.Tasks;
 
 namespace ABox.Client.Ui;
 
@@ -25,6 +28,9 @@ public static class AboxClientUi
 
         // Each feature registers its own services (Morph's AddRaised/AddInset pattern).
         services.AddProjects();
+        services.AddKpis();
+        services.AddTasks();
+        services.AddAgents();
 
         // Morph surfaces/transitions (same tuning across heads).
         services.AddMorph(o => { o.LoadTimeout = 1500; o.SwapDelay = 0; });

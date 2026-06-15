@@ -1,0 +1,47 @@
+@namespace ABox.Client.Ui.Features.Tasks
+@inject TasksApiClient Tasks
+@inject ApiQuery Query
+@implements IDisposable
+
+@* Smart widget: the project's active tasks. Owns its (cached) read + loading/error; TaskRow
+   renders each item. *@
+<MorphCard Title="Active tasks">
+    @if (_error is not null)
+    {
+        <span class="muted">@_error</span>
+    }
+    else if (_tasks is null)
+    {
+        <span class="muted">Loading…</span>
+    }
+    else if (_tasks.Length == 0)
+    {
+        <span class="muted">No active tasks.</span>
+    }
+    else
+    {
+        @foreach (var task in _tasks)
+        {
+            <TaskRow Task="task" />
+        }
+    }
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public Guid ProjectId { get; set; }
+
+    private TaskDto[]? _tasks;
+    private string? _error;
+
+    protected override void OnInitialized() => Query.OnChange += OnChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try { _error = null; _tasks = await Tasks.ActiveAsync(ProjectId); }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Query.OnChange -= OnChanged;
+}
