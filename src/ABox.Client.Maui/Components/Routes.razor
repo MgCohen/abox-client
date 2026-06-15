@@ -1,17 +1,14 @@
-@using ABox.Client.Ui.Layout
-@using ABox.Client.Ui.Pages
-
 @* Pages + layout come from the shared RCL — AdditionalAssemblies pulls in ABox.Client.Ui's
-   routable components (Projects, NotFound). Same pattern as the web head's App.razor. *@
+   routable components (ProjectsListPage, NotFound). Same pattern as the web head's App.razor. *@
 <Router AppAssembly="typeof(MauiProgram).Assembly"
-        AdditionalAssemblies="new[] { typeof(Projects).Assembly }">
+        AdditionalAssemblies="new[] { typeof(AboxClientUi).Assembly }">
     <Found Context="routeData">
         <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
     <NotFound>
         <LayoutView Layout="typeof(MainLayout)">
-            <ABox.Client.Ui.Pages.NotFound />
+            <ABox.Client.Ui.Core.Routing.NotFound />
         </LayoutView>
     </NotFound>
 </Router>

@@ -1,0 +1,49 @@
+@namespace ABox.Client.Ui.Features.Agents
+@inject AgentsApiClient Agents
+@inject ApiQuery Query
+@implements IDisposable
+
+@* Smart widget: the agents on this project. Owns its (cached) read + loading/error;
+   AgentChip renders each item. *@
+<MorphCard Title="Agents">
+    @if (_error is not null)
+    {
+        <span class="muted">@_error</span>
+    }
+    else if (_agents is null)
+    {
+        <span class="muted">Loading…</span>
+    }
+    else if (_agents.Length == 0)
+    {
+        <span class="muted">No agents.</span>
+    }
+    else
+    {
+        <div class="chip-row">
+            @foreach (var agent in _agents)
+            {
+                <AgentChip Agent="agent" />
+            }
+        </div>
+    }
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public Guid ProjectId { get; set; }
+
+    private AgentDto[]? _agents;
+    private string? _error;
+
+    protected override void OnInitialized() => Query.OnChange += OnChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try { _error = null; _agents = await Agents.GetAsync(ProjectId); }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Query.OnChange -= OnChanged;
+}

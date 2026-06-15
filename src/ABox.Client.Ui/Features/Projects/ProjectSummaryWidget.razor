@@ -1,0 +1,42 @@
+@namespace ABox.Client.Ui.Features.Projects
+@inject ProjectsApiClient Projects
+@inject ApiQuery Query
+@implements IDisposable
+
+@* Smart widget: the project's identity card on the command center. Owns its read (cached,
+   keyed by project id) + loading/not-found state; re-renders when the cache changes. *@
+<MorphCard Title="@(_project?.Name ?? "Project")"
+           Subtitle="@(_project?.Id.ToString() ?? "")">
+    @if (_loading)
+    {
+        <span class="muted">Loading…</span>
+    }
+    else if (_project is null)
+    {
+        <span class="muted">This project no longer exists.</span>
+    }
+    else
+    {
+        <span class="muted">Command center for this project.</span>
+    }
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public Guid ProjectId { get; set; }
+
+    private ProjectDto? _project;
+    private bool _loading = true;
+
+    protected override void OnInitialized() => Query.OnChange += OnChanged;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _project = await Projects.GetProjectAsync(ProjectId);
+        _loading = false;
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Query.OnChange -= OnChanged;
+}

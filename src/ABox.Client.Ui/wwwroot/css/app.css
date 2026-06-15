@@ -97,6 +97,31 @@ body {
     margin-top: 4px;
 }
 
+.back-link {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.back-link:hover {
+    color: var(--accent);
+}
+
+/* Small layout utilities shared by feature widgets (a labelled row, a wrapping pill row). */
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 #blazor-error-ui {
     display: none;
 }

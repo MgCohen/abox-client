@@ -1,0 +1,11 @@
+@namespace ABox.Client.Ui.Features.Tasks
+
+@* Dumb, feature-bound: renders one TaskDto as a title + status chip. *@
+<div class="row">
+    <span>@Task.Title</span>
+    <MorphChip>@Task.Status</MorphChip>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TaskDto Task { get; set; } = default!;
+}

@@ -38,8 +38,9 @@ library or app is a new `src/<Name>/` folder, not a reshuffle.
 `ABox.Client.*` is the real client, built on the cross-platform base tech proven in
 the orchestrator repo's `spikes/maui-shell` (the same Morph Razor + CSS renders and
 animates unchanged in web/WASM, Windows-native/WebView2, and Android-native). All UI
-lives once in **`src/ABox.Client.Ui`** (a Razor Class Library: pages, layout, the
-`AboxApiClient`, and a local `ProjectDto`); the thin per-platform heads —
+lives once in **`src/ABox.Client.Ui`** (a Razor Class Library, organized into feature
+slices + a shared `Core/` — see [`docs/client-architecture.md`](docs/client-architecture.md));
+the thin per-platform heads —
 **`ABox.Client.Web`** (Blazor WASM) and **`ABox.Client.Maui`** (MAUI Blazor Hybrid) —
 only own the host bootstrap (HTTP base address, Morph services, HTML shell). Adding a
 head is a new project that references the RCL — never a UI rewrite.
