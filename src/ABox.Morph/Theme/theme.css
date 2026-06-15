@@ -20,9 +20,10 @@
        (button · chip · toggle · slider). Distinct from the staged .neu-* surfaces, which are
        larger and --lift-animated; these are smaller-scale and static. Unregistered custom
        properties on purpose (plain --x, not @property): a registered/typed property can't hold a
-       multi-layer / inset box-shadow string. Two raised scales encode a real intent — shadow
-       scale tracks element scale (a chip is lighter than a button); one inset serves every press
-       and groove. */
+       multi-layer / inset box-shadow string. Three raised scales encode a real intent — shadow
+       scale tracks element scale (chip < button < a big control like the knob); one inset serves
+       every press and groove. */
+    --morph-shadow-raised-lg: 7px 7px 16px var(--shadow-dark), -7px -7px 16px var(--shadow-light);
     --morph-shadow-raised:    4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
     --morph-shadow-raised-sm: 3px 3px 7px  var(--shadow-dark), -3px -3px 7px  var(--shadow-light);
     --morph-shadow-inset:     inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);

@@ -1,0 +1,131 @@
+@namespace ABox.Morph
+@using System.Globalization
+@using System.Linq.Expressions
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject MorphInterop Interop
+
+@* The interactive rotary control — drag to rotate, or focus and arrow-key, to set the value.
+   Unlike the read-only MorphDial, the knob owns pointer + keyboard state, so it's the one control
+   that needs JS: pointer-angle math and key-scroll suppression live in the library's single
+   morph.js module, while value mapping (Min/Max/Step), appearance, ARIA and disabled state stay
+   here. No native rotary element exists, so a11y is hand-built: role="slider" + aria-value*, a
+   focusable host, and keyboard handling. Two-way @bind-Value (double) per decision D1. Give it an
+   accessible name via aria-label (no native element supplies one). *@
+<div class="morph-knob morph-control @Class" @ref="_el"
+     role="slider"
+     tabindex="@(Disabled ? -1 : 0)"
+     aria-valuemin="@Min.ToString(CultureInfo.InvariantCulture)"
+     aria-valuemax="@Max.ToString(CultureInfo.InvariantCulture)"
+     aria-valuenow="@Value.ToString(CultureInfo.InvariantCulture)"
+     aria-valuetext="@(Display ?? DefaultDisplay)"
+     aria-disabled="@(Disabled ? "true" : null)"
+     @attributes="Attributes">
+    <svg class="morph-knob-arc" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="morph-knob-track" cx="50" cy="50" r="42" style="@TrackStyle" />
+        <circle class="morph-knob-fill" cx="50" cy="50" r="42" style="@FillStyle" />
+    </svg>
+    <div class="morph-knob-indicator" style="@IndicatorStyle" aria-hidden="true">
+        <span class="morph-knob-pip"></span>
+    </div>
+    <div class="morph-knob-value">@(Display ?? DefaultDisplay)</div>
+</div>
+
+@code {
+    private ElementReference _el;
+    private DotNetObjectReference<MorphKnob>? _ref;
+    private IJSObjectReference? _handle;
+
+    [Parameter] public double Value { get; set; }
+
+    [Parameter] public EventCallback<double> ValueChanged { get; set; }
+
+    /// <summary>Supplied automatically by <c>@bind-Value</c> (decision D1). Unused by the control
+    /// itself — present only so a future EditForm consumer gets a field expression without this
+    /// becoming an <c>InputBase&lt;T&gt;</c>.</summary>
+    [Parameter] public Expression<Func<double>>? ValueExpression { get; set; }
+
+    [Parameter] public double Min { get; set; } = 0;
+
+    [Parameter] public double Max { get; set; } = 100;
+
+    [Parameter] public double Step { get; set; } = 1;
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Centre text override. Defaults to the rounded value; also drives aria-valuetext.</summary>
+    [Parameter] public string? Display { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Everything else — <c>aria-label</c>, <c>data-*</c> — passes through to the host.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IDictionary<string, object>? Attributes { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // A disabled knob attaches no handlers (and isn't focusable); it stays a static readout.
+        if (!firstRender || Disabled) return;
+        _ref = DotNetObjectReference.Create(this);
+        _handle = await Interop.InitKnobAsync(_el, _ref);
+    }
+
+    // 270° sweep with the dead zone at the bottom — must mirror morph.js (-135°..+135°).
+    private const double Circumference = 2 * Math.PI * 42; // r=42 in the 100×100 viewBox
+    private const double ArcSpan = 0.75;                   // 270° of the full circle
+    private const double SweepDegrees = 270;
+    private const double StartDegrees = -135;
+
+    private double Range => Max - Min;
+
+    private double Fraction => Math.Clamp(Range <= 0 ? 0 : (Value - Min) / Range, 0, 1);
+
+    private string TrackStyle => string.Create(CultureInfo.InvariantCulture,
+        $"stroke-dasharray:{ArcSpan * Circumference:0.##} {(1 - ArcSpan) * Circumference:0.##}");
+
+    private string FillStyle => string.Create(CultureInfo.InvariantCulture,
+        $"stroke-dasharray:{Fraction * ArcSpan * Circumference:0.##} {Circumference:0.##}");
+
+    private string IndicatorStyle => string.Create(CultureInfo.InvariantCulture,
+        $"transform:rotate({StartDegrees + Fraction * SweepDegrees:0.##}deg)");
+
+    private string DefaultDisplay => Math.Round(Value).ToString(CultureInfo.InvariantCulture);
+
+    // --- JS callbacks: morph.js reports drag/keyboard intent; the value mapping is owned here. ---
+
+    [JSInvokable]
+    public Task SetFraction(double fraction) => CommitAsync(Min + Math.Clamp(fraction, 0, 1) * Range);
+
+    [JSInvokable]
+    public Task StepBy(int steps) => CommitAsync(Value + steps * Step);
+
+    [JSInvokable]
+    public Task StepToEnd(bool toMax) => CommitAsync(toMax ? Max : Min);
+
+    private async Task CommitAsync(double raw)
+    {
+        var next = Snap(raw);
+        if (next == Value) return; // drag fires many events; snap collapses the no-ops
+        Value = next;
+        await ValueChanged.InvokeAsync(Value);
+        StateHasChanged();
+    }
+
+    private double Snap(double v)
+    {
+        if (Step > 0)
+            v = Min + Math.Round((v - Min) / Step) * Step;
+        return Math.Clamp(v, Min, Max);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_handle is not null)
+        {
+            try { await _handle.InvokeVoidAsync("dispose"); }
+            catch (JSDisconnectedException) { /* circuit already gone */ }
+            await _handle.DisposeAsync();
+        }
+        _ref?.Dispose();
+    }
+}

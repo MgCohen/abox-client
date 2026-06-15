@@ -35,6 +35,17 @@ public sealed class MorphInterop(IJSRuntime js) : IAsyncDisposable
         await module.InvokeVoidAsync("playFlip", container, first, durMs, ease);
     }
 
+    // Wire the MorphKnob's pointer-drag + key handling in JS (the only thing C#/CSS can't do),
+    // routing intent back to the component's [JSInvokable] callbacks. Returns the JS handle whose
+    // dispose() detaches the listeners on teardown. Generic so the engine stays uncoupled from the
+    // component type.
+    public async Task<IJSObjectReference> InitKnobAsync<T>(ElementReference knob, DotNetObjectReference<T> target)
+        where T : class
+    {
+        var module = await ModuleAsync();
+        return await module.InvokeAsync<IJSObjectReference>("initKnob", knob, target);
+    }
+
     private async ValueTask<IJSObjectReference> ModuleAsync() =>
         _module ??= await js.InvokeAsync<IJSObjectReference>("import", "./_content/ABox.Morph/morph.js");
 
