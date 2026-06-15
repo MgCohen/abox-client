@@ -1,8 +1,8 @@
 @page "/spikes/budge"
 @namespace ABox.Client.Ui.Screens.Spikes
 
-@* SPIKE · budge lab. The same green speck rendered with different "budge" treatments so we can
-   pick the one that feels like a soft notch rather than a raised dot. Throwaway. *@
+@* SPIKE · budge lab (round 2). Anchors 1 / 6 / 7 from round 1, plus derivatives that explore the
+   beaded/glossy direction — highlight position, specular size, gloss + lift combos. Throwaway. *@
 <style>
     .bl-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; }
     .bl-cell { display:flex; align-items:center; gap:16px; padding:18px 20px; }
@@ -13,27 +13,31 @@
     .bl-name { font-size:13px; font-weight:700; color:var(--text); }
     .bl-note { font-size:12px; color:var(--text-muted); }
 
-    /* 1 · current (reference) — highlight + lower shadow */
+    /* ---- anchors (kept from round 1) ---- */
+    /* 1 · Current — highlight + lower shadow */
     .bl-1 { box-shadow:1px 1px 2px var(--shadow-dark), inset 1.5px 1.5px 2px rgba(255,255,255,.55), inset -1.5px -1.5px 2px rgba(0,0,0,.20); }
-    /* 2 · highlight only — a top sheen, nothing else */
-    .bl-2 { box-shadow:inset 1.5px 1.5px 2px rgba(255,255,255,.55); }
-    /* 3 · whisper — very soft dual inset, no outer */
-    .bl-3 { box-shadow:inset 1px 1px 2px rgba(255,255,255,.45), inset -1px -1px 2px rgba(0,0,0,.12); }
-    /* 4 · carved / notch — inset dark top-left (reads pressed in) */
-    .bl-4 { box-shadow:inset 1.5px 1.5px 2.5px rgba(0,0,0,.28), inset -1px -1px 2px rgba(255,255,255,.40); }
-    /* 5 · top cap — a thin light cap on the upper edge only */
-    .bl-5 { box-shadow:inset 0 1.5px 1.5px rgba(255,255,255,.65); }
-    /* 6 · soft bead — glossy radial fill, faint lower shade */
+    /* 6 · Soft bead — glossy radial fill, faint lower shade */
     .bl-6 { background:radial-gradient(circle at 38% 30%, #74d29c, #3fae6b 72%); box-shadow:inset -1px -1px 2px rgba(0,0,0,.16); }
-    /* 7 · droplet — bright specular highlight, tiny lift */
+    /* 7 · Droplet — bright specular highlight, tiny lift */
     .bl-7 { background:radial-gradient(circle at 34% 28%, #b6e9cd, #3fae6b 62%); box-shadow:0 1px 1.5px rgba(0,0,0,.10); }
-    /* 8 · matte budge — barely-there soft inset both ways */
-    .bl-8 { box-shadow:inset 1px 1px 1.5px rgba(255,255,255,.35), inset -.5px -.5px 1px rgba(0,0,0,.10); }
-    /* 9 · faint lift — soft drop only, flat fill */
-    .bl-9 { box-shadow:0 1px 2px rgba(0,0,0,.14); }
+
+    /* ---- derivatives ---- */
+    /* A · Bead + lift (6 with a soft drop shadow) */
+    .bl-a { background:radial-gradient(circle at 38% 30%, #74d29c, #3fae6b 72%); box-shadow:0 1px 2px rgba(0,0,0,.15), inset -1px -1px 2px rgba(0,0,0,.16); }
+    /* B · Bead + rim light (6 with a top-left inset highlight) */
+    .bl-b { background:radial-gradient(circle at 40% 32%, #6fce97, #3fae6b 74%); box-shadow:inset 1px 1px 1.5px rgba(255,255,255,.5), inset -1px -1px 2px rgba(0,0,0,.18); }
+    /* C · Droplet tight (7 with a smaller, brighter specular) */
+    .bl-c { background:radial-gradient(circle at 32% 26%, #d8f5e6 0%, #5fc78d 45%, #3fae6b 78%); box-shadow:0 1px 1.5px rgba(0,0,0,.12); }
+    /* D · Droplet soft (7 with a larger, gentler highlight) */
+    .bl-d { background:radial-gradient(circle at 36% 30%, #b6e9cd, #3fae6b 82%); box-shadow:0 .5px 1px rgba(0,0,0,.08); }
+    /* E · Current + gloss (1's shadows over a radial fill) */
+    .bl-e { background:radial-gradient(circle at 38% 30%, #6fce97, #3fae6b 75%); box-shadow:1px 1px 2px var(--shadow-dark), inset 1.5px 1.5px 2px rgba(255,255,255,.5), inset -1.5px -1.5px 2px rgba(0,0,0,.20); }
+    /* F · Pearl (high, strong specular over a deeper base) */
+    .bl-f { background:radial-gradient(circle at 35% 25%, #eafaf1 0%, #6fce97 40%, #2f9e63 88%); box-shadow:0 1px 2px rgba(0,0,0,.14); }
 </style>
 
-<MorphHeader Title="Budge lab" Subtitle="Same green speck, different budge fillings — softer, more notch than raised dot." />
+<MorphHeader Title="Budge lab · round 2"
+             Subtitle="Anchors 1 / 6 / 7 plus derivatives in the beaded / glossy direction." />
 
 <MorphCard>
     <div class="bl-grid">
@@ -54,13 +58,13 @@
     private static readonly (string Cls, string Name, string Note)[] Variations =
     [
         ("bl-1", "1 · Current",       "highlight + lower shadow"),
-        ("bl-2", "2 · Highlight only", "just a top sheen"),
-        ("bl-3", "3 · Whisper",        "very soft dual inset"),
-        ("bl-4", "4 · Carved / notch", "pressed-in look"),
-        ("bl-5", "5 · Top cap",        "light cap, upper edge"),
-        ("bl-6", "6 · Soft bead",      "glossy radial fill"),
-        ("bl-7", "7 · Droplet",        "bright specular speck"),
-        ("bl-8", "8 · Matte budge",    "barely-there"),
-        ("bl-9", "9 · Faint lift",     "soft drop, flat fill"),
+        ("bl-6", "6 · Soft bead",     "glossy radial fill"),
+        ("bl-7", "7 · Droplet",       "bright specular speck"),
+        ("bl-a", "A · Bead + lift",   "6 with a soft drop"),
+        ("bl-b", "B · Bead + rim",    "6 with a rim highlight"),
+        ("bl-c", "C · Droplet tight", "smaller, brighter spec"),
+        ("bl-d", "D · Droplet soft",  "larger, gentler highlight"),
+        ("bl-e", "E · Current+gloss", "1's shadows over gloss"),
+        ("bl-f", "F · Pearl",         "high strong specular"),
     ];
 }
