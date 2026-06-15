@@ -1,0 +1,66 @@
+@page "/spikes/budge"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · budge lab. The same green speck rendered with different "budge" treatments so we can
+   pick the one that feels like a soft notch rather than a raised dot. Throwaway. *@
+<style>
+    .bl-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; }
+    .bl-cell { display:flex; align-items:center; gap:16px; padding:18px 20px; }
+    .bl-rail { position:relative; width:24px; height:72px; display:flex; justify-content:center; flex:0 0 auto; }
+    .bl-rail::before { content:''; position:absolute; top:0; bottom:0; width:2px; background:rgba(154,143,120,.30); }
+    .bl-node { width:15px; height:15px; border-radius:50%; align-self:center; z-index:1; background:#3fae6b; }
+    .bl-meta { display:flex; flex-direction:column; gap:3px; }
+    .bl-name { font-size:13px; font-weight:700; color:var(--text); }
+    .bl-note { font-size:12px; color:var(--text-muted); }
+
+    /* 1 · current (reference) — highlight + lower shadow */
+    .bl-1 { box-shadow:1px 1px 2px var(--shadow-dark), inset 1.5px 1.5px 2px rgba(255,255,255,.55), inset -1.5px -1.5px 2px rgba(0,0,0,.20); }
+    /* 2 · highlight only — a top sheen, nothing else */
+    .bl-2 { box-shadow:inset 1.5px 1.5px 2px rgba(255,255,255,.55); }
+    /* 3 · whisper — very soft dual inset, no outer */
+    .bl-3 { box-shadow:inset 1px 1px 2px rgba(255,255,255,.45), inset -1px -1px 2px rgba(0,0,0,.12); }
+    /* 4 · carved / notch — inset dark top-left (reads pressed in) */
+    .bl-4 { box-shadow:inset 1.5px 1.5px 2.5px rgba(0,0,0,.28), inset -1px -1px 2px rgba(255,255,255,.40); }
+    /* 5 · top cap — a thin light cap on the upper edge only */
+    .bl-5 { box-shadow:inset 0 1.5px 1.5px rgba(255,255,255,.65); }
+    /* 6 · soft bead — glossy radial fill, faint lower shade */
+    .bl-6 { background:radial-gradient(circle at 38% 30%, #74d29c, #3fae6b 72%); box-shadow:inset -1px -1px 2px rgba(0,0,0,.16); }
+    /* 7 · droplet — bright specular highlight, tiny lift */
+    .bl-7 { background:radial-gradient(circle at 34% 28%, #b6e9cd, #3fae6b 62%); box-shadow:0 1px 1.5px rgba(0,0,0,.10); }
+    /* 8 · matte budge — barely-there soft inset both ways */
+    .bl-8 { box-shadow:inset 1px 1px 1.5px rgba(255,255,255,.35), inset -.5px -.5px 1px rgba(0,0,0,.10); }
+    /* 9 · faint lift — soft drop only, flat fill */
+    .bl-9 { box-shadow:0 1px 2px rgba(0,0,0,.14); }
+</style>
+
+<MorphHeader Title="Budge lab" Subtitle="Same green speck, different budge fillings — softer, more notch than raised dot." />
+
+<MorphCard>
+    <div class="bl-grid">
+        @foreach (var v in Variations)
+        {
+            <MorphPanel Style="MorphStyle.Inset" Class="bl-cell">
+                <div class="bl-rail"><div class="bl-node @v.Cls"></div></div>
+                <div class="bl-meta">
+                    <span class="bl-name">@v.Name</span>
+                    <span class="bl-note">@v.Note</span>
+                </div>
+            </MorphPanel>
+        }
+    </div>
+</MorphCard>
+
+@code {
+    private static readonly (string Cls, string Name, string Note)[] Variations =
+    [
+        ("bl-1", "1 · Current",       "highlight + lower shadow"),
+        ("bl-2", "2 · Highlight only", "just a top sheen"),
+        ("bl-3", "3 · Whisper",        "very soft dual inset"),
+        ("bl-4", "4 · Carved / notch", "pressed-in look"),
+        ("bl-5", "5 · Top cap",        "light cap, upper edge"),
+        ("bl-6", "6 · Soft bead",      "glossy radial fill"),
+        ("bl-7", "7 · Droplet",        "bright specular speck"),
+        ("bl-8", "8 · Matte budge",    "barely-there"),
+        ("bl-9", "9 · Faint lift",     "soft drop, flat fill"),
+    ];
+}
