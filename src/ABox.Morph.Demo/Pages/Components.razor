@@ -148,16 +148,16 @@
 <MorphGrid>
     <MorphCard Title="MorphToggle" Subtitle="native checkbox · CSS-only switch">
         <div class="row">
-            <MorphToggle @bind-Value="_toggle" />
+            <MorphToggle @bind-Value="_toggle" aria-label="Demo toggle" />
             <span class="muted">@(_toggle ? "on" : "off")</span>
-            <MorphToggle Value="true" disabled />
+            <MorphToggle Value="true" disabled aria-label="Disabled toggle" />
             <span class="muted">disabled</span>
         </div>
     </MorphCard>
 
     <MorphCard Title="MorphSlider" Subtitle="native range · inset track, raised thumb">
         <div class="col">
-            <MorphSlider @bind-Value="_level" Min="0" Max="100" />
+            <MorphSlider @bind-Value="_level" Min="0" Max="100" aria-label="Demo level" />
             <span class="muted">value: @_level.ToString("0")</span>
         </div>
     </MorphCard>

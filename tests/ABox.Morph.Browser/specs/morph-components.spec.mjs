@@ -103,6 +103,11 @@ test.describe('Morph /components catalog', () => {
       await expect(page.getByText(`value: ${after}`)).toBeVisible();
     });
 
+    await test.step('accessible names — controls expose a role + name to assistive tech', async () => {
+      await expect(page.getByRole('checkbox', { name: 'Demo toggle' })).toBeVisible();
+      await expect(page.getByRole('slider', { name: 'Demo level' })).toBeVisible();
+    });
+
     await test.step('no console / page errors throughout', async () => {
       expect(consoleErrors).toEqual([]);
     });

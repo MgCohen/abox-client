@@ -9,7 +9,7 @@
 }
 
 .morph-control:disabled {
-    opacity: var(--morph-disabled-opacity, 0.5);
+    opacity: var(--morph-disabled-opacity);
     cursor: not-allowed;
 }
 

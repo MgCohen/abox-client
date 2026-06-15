@@ -1,8 +1,9 @@
 /* MorphSlider — a native range input restyled neumorphic: an inset-groove track with a raised
    circular thumb. Pure CSS, no JS. The WebKit and Moz track/thumb pseudo-elements must be written
    as separate rules — a browser drops any selector list containing a pseudo-element it doesn't
-   know, so combining them would void both. Focus / disabled / reduced-motion come from the shared
-   `.morph-control` vocabulary (Theme/controls.css). */
+   know, so combining them would void both. WebKit/Chromium is the verified target (the test
+   matrix is Chromium-only); the ::-moz-* rules are best-effort and untested. Focus / disabled /
+   reduced-motion come from the shared `.morph-control` vocabulary (Theme/controls.css). */
 .morph-slider {
     appearance: none;
     -webkit-appearance: none;
@@ -11,6 +12,9 @@
     margin: 0;
     background: transparent;
     cursor: pointer;
+    /* Transparent at rest (no visual change), but rounds the :focus-visible ring into a pill that
+       tracks the groove rather than a loose rectangle around the host box. */
+    border-radius: 999px;
 }
 
 /* Track — inset groove. */
