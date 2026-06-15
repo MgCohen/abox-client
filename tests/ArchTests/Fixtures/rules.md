@@ -18,8 +18,8 @@ return as more layered code lands; `ArchitectureModel`'s band/layer scaffold sta
   demos, and the client side by side, no `apps/` or `samples/` buckets. A project nested deeper has
   slipped back into the bucketed layout this structure replaced.
 - **How:** A filesystem scan (`SourceTree.NonFlatProjects`) — every `*.csproj` under `src/` must be
-  exactly one folder deep. Sees projects on disk whether or not they compile, so the parked `src/Web` is
-  governed too.
+  exactly one folder deep. Sees projects on disk whether or not they compile, so a parked-but-present
+  project under `src/` is governed too.
 
 ### No build output lives under src or tests
 - **Why:** `UseArtifactsOutput` + a **pinned** `ArtifactsPath` centralize every project's bin/obj into the

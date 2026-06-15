@@ -1,4 +1,0 @@
-[*.cs]
-# Web has landed under src/Web but keeps its orchestrator namespace (RemoteAgents.Web), which
-# doesn't match the folder. Excluded from the solution build; opt out of namespace-matches-folder.
-dotnet_diagnostic.IDE0130.severity = none

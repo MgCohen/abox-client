@@ -35,7 +35,7 @@ Files are grouped by role, not by C# kind:
 |----------|---------|
 | Add a structure rule | append a `### ` block to `Fixtures/rules.md`, add a `[Rule("<that name>")]` test in `StructureTests.cs` that asserts over `SourceTree` |
 | Add a reference-graph rule | define the band(s) + `Layer` entries in `ArchitectureModel.cs`, append a `### ` block to `rules.md`, add a `[Rule]` test in `RuleTests.cs` |
-| Add a production library | **nothing** — the csproj globs `src\**\*.csproj` (Demo + parked Web excluded), so a new project is discovered and its dll loaded automatically |
+| Add a production library | **nothing** — the csproj globs `src\**\*.csproj` (Demo + the app heads excluded), so a new project is discovered and its dll loaded automatically |
 
 ## Brand / rename mapping
 
@@ -48,5 +48,4 @@ Files are grouped by role, not by C# kind:
 ## Companion (not a test here)
 
 **Namespace matches folder** is the SDK analyzer **IDE0130** at compile time, scoped to `src/`. The
-orchestrator wires it in `/.editorconfig`; here `src/Web/.editorconfig` already opts out (it keeps its
-`RemoteAgents.Web` namespace under a bare `Web/` folder), but the root opt-in isn't wired yet.
+orchestrator wires it in `/.editorconfig`; here the root opt-in isn't wired yet.

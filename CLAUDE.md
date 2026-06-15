@@ -16,8 +16,9 @@ dotnet test  ABox.Client.slnx                     # ArchTests + ABox.Morph.Tests
 dotnet watch --project src/ABox.Morph.Demo     # Morph showcase on http://localhost:5210, hot reload
 ```
 
-`src/Web` is parked and excluded from `ABox.Client.slnx` (see README) — don't try to build it.
-It's kept only as reference; the real client is `ABox.Client.*`.
+`spike/web` holds the retired original SPA prototype — superseded by `ABox.Client.Ui`,
+excluded from `ABox.Client.slnx`, kept only as reference (see `spike/web/README.md`). Don't
+build it; the real client is `ABox.Client.*`.
 
 ## Shared contracts (server → client)
 
