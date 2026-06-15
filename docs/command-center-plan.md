@@ -1,7 +1,17 @@
 # Project command center — build plan (stub-first)
 
-**Status:** 📋 proposed · **Scope:** `src/ABox.Client.Ui` (`Features/*` + `Screens/`) ·
+**Status:** ✅ built — stub phase (all 5 steps shipped, browser-verified) · **Scope:** `src/ABox.Client.Ui` (`Features/*` + `Screens/`) ·
 **Depends on:** the slice architecture in [`client-architecture.md`](client-architecture.md) (steps 1–4, shipped)
+
+> **Build outcome (2026-06-15).** Built as specified. `MorphCard` gained an optional
+> `Href` (navigable card); `Screens/ProjectCommandCenter` (`/projects/{id}`) composes
+> `ProjectSummaryWidget` (real `ProjectDto`, derived from the cached list) + the
+> `Kpis`/`Tasks`/`Agents` stub slices, each a vertical slice reading through `ApiQuery`
+> with a per-project key and a temporary stub DTO + stub data. Both heads build clean;
+> ArchTests 5/5 (the four feature slices stay independent; `Screens` composes them).
+> Verified in a real browser: clicking a project card animates into the command center,
+> all four widgets load their slice, no console errors. **What remains is the
+> swap-to-real (§7)** once the server exposes the endpoints/DTOs.
 
 This document is standalone. It describes how to build the **project command center**
 — the route `/projects/{id}` that composes project info, active tasks, agents, and
