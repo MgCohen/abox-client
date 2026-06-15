@@ -26,12 +26,13 @@
 
   <!-- Every production LIBRARY under inspection, by glob: a new library is governed the moment its csproj
        exists — no edit here. Application heads are excluded, the way the orchestrator repo excludes its Web:
-       the Morph showcase (ABox.Morph.Demo), the client heads (ABox.Client.Web = Blazor WASM,
-       ABox.Client.Maui = MAUI multi-target — a net10.0 test can't even reference its TFMs), and the parked
-       Web. The shared UI library ABox.Client.Ui stays governed. Loads these dlls from the output dir. -->
+       the Morph showcase (ABox.Morph.Demo) and the client heads (ABox.Client.Web = Blazor WASM,
+       ABox.Client.Maui = MAUI multi-target — a net10.0 test can't even reference its TFMs). The retired
+       SPA prototype is parked under spike/ (outside this src/ glob) and needs no exclude. The shared UI
+       library ABox.Client.Ui stays governed. Loads these dlls from the output dir. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\**\*.csproj"
-                      Exclude="..\..\src\ABox.Morph.Demo\ABox.Morph.Demo.csproj;..\..\src\ABox.Client.Web\ABox.Client.Web.csproj;..\..\src\ABox.Client.Maui\ABox.Client.Maui.csproj;..\..\src\Web\RemoteAgents.Web.csproj" />
+                      Exclude="..\..\src\ABox.Morph.Demo\ABox.Morph.Demo.csproj;..\..\src\ABox.Client.Web\ABox.Client.Web.csproj;..\..\src\ABox.Client.Maui\ABox.Client.Maui.csproj" />
   </ItemGroup>
 
 </Project>

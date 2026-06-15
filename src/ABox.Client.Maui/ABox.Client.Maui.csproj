@@ -54,9 +54,9 @@
         <!-- App Icon -->
         <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
 
-        <!-- Splash Screen — intentionally just the Morph --bg color (#e7ddcd), no mark.
+        <!-- Splash Screen — intentionally just the Morph bg token color (#e7ddcd), no mark.
              The native OS splash only has to cover the cold-start window; keeping it a bare
-             beige field means it hands off seamlessly to the in-app #splash (same --bg), which
+             beige field means it hands off seamlessly to the in-app #splash (same bg token), which
              then plays the animated A.Box extrude-in. Two splashes, one continuous beige moment.
              splash.svg is a full-bleed rect in the same color so nothing shows but the bg. -->
         <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#e7ddcd" BaseSize="128,128" />

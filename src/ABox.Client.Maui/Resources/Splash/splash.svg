@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Blank native splash: a full-bleed fill of the Morph --bg (#e7ddcd) so the OS splash is
+<!-- Blank native splash: a full-bleed fill of the Morph bg token (#e7ddcd) so the OS splash is
      just the background color. It exists only to bridge cold start into the in-app #splash,
-     which paints the same --bg and then animates the A.Box plate in. No mark by design — see
+     which paints the same bg token and then animates the A.Box plate in. No mark by design — see
      the MauiSplashScreen note in ABox.Client.Maui.csproj. -->
 <svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
     <rect width="456" height="456" fill="#e7ddcd" />

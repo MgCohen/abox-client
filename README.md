@@ -55,20 +55,15 @@ package/DLL can replace it with a single reference swap.
 > head shadows it (and re-points output at `/artifacts`). The RCL and web head inherit
 > the root props normally.
 
-### `src/Web` is parked (does not compile yet)
+### `spike/web` — retired SPA prototype (reference only)
 
-`src/Web` is the product Blazor WASM client, moved from the orchestrator repo as
-unfinished scaffolding. It was written against a unified `RemoteAgents.Contracts`
-assembly that was **never authored** — its `using RemoteAgents.Contracts` resolves
-to nothing, and the DTOs it needs (`ProjectInfo`, `FlowInfo`, `StartRunRequest`,
-`StartRunResponse`, `OperationDto`, `FlowSnapshot`) are split across the old
-prototype and the rebuild's `src/`. Making it build means authoring that Contracts
-surface here first (the `plans/contract-dlls-to-web.md` workstream). Until then it
-is **deliberately excluded from `ABox.Client.slnx`** so the solution stays green.
-
-> The SPA keeps its `RemoteAgents.Web` namespace for now: renaming it to
-> `ABox.Client` is coupled to the cross-repo `RemoteAgents.Contracts` → `ABox.Contracts`
-> rename, which the orchestrator repo must drive first. See `plans/abox-rebrand.md`.
+`spike/web` is the original product Blazor WASM client, moved from the orchestrator
+repo as unfinished scaffolding. It was written against a unified `RemoteAgents.Contracts`
+assembly that was never authored, and has since been **superseded by the real client,
+`ABox.Client.Ui`** (the shared RCL behind the three heads). It is kept only as
+historical reference — excluded from `ABox.Client.slnx`, never built, and parked under
+`spike/` (not `src/`) so it doesn't read as live source. To drop it entirely, delete the
+folder. See `spike/web/README.md`.
 
 ## Build & run
 

@@ -1,8 +1,8 @@
 namespace ArchTests;
 
 // Physical-placement guards: they read the project folders on disk (SourceTree), not a loaded assembly
-// graph, so they catch a stray the moment it lands — even uncompiled or solution-excluded code (src/Web
-// is parked). Namespace-matches-folder is enforced separately by IDE0130 at compile time.
+// graph, so they catch a stray the moment it lands — even uncompiled or solution-excluded code.
+// Namespace-matches-folder is enforced separately by IDE0130 at compile time.
 //
 // The reference-graph (layer-dependency) rules in RuleTests stay empty until this workspace grows layers;
 // these two filesystem guards are the live rule book today.

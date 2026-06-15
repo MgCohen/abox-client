@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
   <!-- Keeps the orchestrator's 'RemoteAgents.Web.*' namespace; RootNamespace pins it so it
-       stays independent of the src/Web folder name. Parked — see the repo README. -->
+       stays independent of the spike/web folder name. Parked — see spike/web/README.md. -->
   <PropertyGroup>
     <RootNamespace>RemoteAgents.Web</RootNamespace>
   </PropertyGroup>
