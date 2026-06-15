@@ -4,7 +4,7 @@
 
 This document is standalone and meant to be picked up cold. It plans the next slice of
 the `ABox.Morph` component library: **interactive controls** (toggle, slider, and an
-eventual rotary dial), the **shared primitives** they need first, and a few **review
+eventual rotary knob), the **shared primitives** they need first, and a few **review
 cleanups** that ride along. A separate, independent track — a small library-boundary
 cleanup — is parked at the end (§6).
 
@@ -102,70 +102,80 @@ Add a Playwright spec `tests/ABox.Morph.Browser/specs/morph-components.spec.mjs`
    `specs/morph-layout.spec.mjs`).
 
 Capture the baseline on the **current** (un-refactored) visuals. This baseline is both the
-no-visual-change proof for PR-0 **and** the regression net for every later step.
+regression net for the PR-0a/0b refactor (which expects an empty diff *except* PR-0a's one
+intentional dial-well delta) **and** the net for every later step.
 
 **Gate:** `cd tests/ABox.Morph.Browser && npm test` green; `components-settled.png` committed.
 
-### PR-0 — Extract shared primitives (pure refactor, no visual change)
+### PR-0a — Unify control shadows into canonical tokens
 
-Two token tiers added to `Theme/theme.css`. Both are **unregistered** custom properties
-(plain `--x: …`, **not** `@property`) — a registered, typed property cannot hold a
-multi-layer / `inset` box-shadow string.
+The four control shadows today are **hand-tuned divergence, not design** — button-press inset
+is `3/3/7`, dial-well inset is `3/3/6`; nobody specified a 1px blur difference. The goal of this
+step is to **delete that drift**, not enshrine it, so the target is the *minimum* canonical set,
+accepting a deliberate ≤1px baseline change where values disagree without intent. "No visual
+change" is **not** the success criterion — ending the fragmentation is.
 
-**(a) Control-scale shadow tokens.** Values below are byte-for-byte identical to today's
-hand-rolled shadows, so the refactor is provably pixel-neutral:
+Tokens in `Theme/theme.css` — **unregistered** custom properties (plain `--x: …`, **not**
+`@property`; a registered/typed property can't hold a multi-layer / `inset` box-shadow string):
 
 ```css
-/* theme.css :root — canonical resting bevels for control atoms.
-   Distinct from the staged .neu-* surfaces, which are larger and --lift-animated. */
+/* theme.css :root — canonical control-atom bevels. Distinct from the staged .neu-*
+   surfaces, which are larger and --lift-animated. Two raised scales (a deliberate
+   element-size gradient: buttons read heavier than chips); one inset. */
 --morph-shadow-raised:    4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
 --morph-shadow-raised-sm: 3px 3px 7px  var(--shadow-dark), -3px -3px 7px  var(--shadow-light);
 --morph-shadow-inset:     inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
---morph-shadow-inset-sm:  inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
 ```
 
-Migrate the existing consumers onto them:
+**Three tokens, not four — and not two.** The `raised` / `raised-sm` split is kept *only*
+because it encodes a real intent: shadow scale tracks element scale (a chip is a smaller,
+lighter element than a button). The `inset` split is **dropped** — button-press `3/3/7` and
+dial-well `3/3/6` differ by 1px of blur with nothing behind it, so they collapse to one token.
+If the raised size-gradient ever stops being a stated design rule, collapse that too.
 
-| File · selector | Today | Becomes |
-|---|---|---|
-| `Components/Button/button.css` · `.morph-button` | `4/4/10 D, -4/-4/10 L` | `box-shadow: var(--morph-shadow-raised)` |
-| `Components/Button/button.css` · `.morph-button:active` | `inset 3/3/7 D, -3/-3/7 L` | `box-shadow: var(--morph-shadow-inset)` |
-| `Components/Chip/chip.css` · `.morph-chip` | `3/3/7 D, -3/-3/7 L` | `box-shadow: var(--morph-shadow-raised-sm)` |
-| `Components/Dial/dial.css` · `.morph-dial-well` | `inset 3/3/6 D, -3/-3/6 L` | `box-shadow: var(--morph-shadow-inset-sm)` |
+Migrate consumers (`D` = `var(--shadow-dark)`, `L` = `var(--shadow-light)`):
 
-> `D` = `var(--shadow-dark)`, `L` = `var(--shadow-light)`.
+| File · selector | Today | Becomes | Visual |
+|---|---|---|---|
+| `Components/Button/button.css` · `.morph-button` | `4/4/10` raised | `var(--morph-shadow-raised)` | identical |
+| `Components/Button/button.css` · `.morph-button:active` | `inset 3/3/7` | `var(--morph-shadow-inset)` | identical |
+| `Components/Chip/chip.css` · `.morph-chip` | `3/3/7` raised | `var(--morph-shadow-raised-sm)` | identical |
+| `Components/Dial/dial.css` · `.morph-dial-well` | `inset 3/3/6` | `var(--morph-shadow-inset)` | **+1px blur (intentional unify)** |
 
-**Leave untouched (documented exceptions — do NOT fold into the tokens):**
+**Leave untouched (documented exceptions — do NOT fold in):**
 
-- **Staged `.neu-raised` / `.neu-inset`** (`raised.css` / `inset.css`) — `--lift`-animated and
-  a different (larger) scale than controls; `.neu-raised` is also intentionally **asymmetric**
-  (`10/10/22` dark vs `-9/-9/20` light — the light layer is 1px/2px tighter). Sharing a source
-  with control tokens would be artificial and risks flattening that asymmetry. Keep as-is.
+- **Staged `.neu-raised` / `.neu-inset`** (`raised.css` / `inset.css`) — `--lift`-animated, a
+  larger scale than controls; `.neu-raised` is intentionally **asymmetric** (`10/10/22` dark vs
+  `-9/-9/20` light). Sharing a source with control tokens would be artificial and risks
+  flattening that asymmetry.
 - **`.morph-button-primary:active`** (`button.css`) — one-off single-layer black tint
-  (`inset 3/3/8 rgba(0,0,0,0.28)`), not part of the `D`/`L` family. Leave (or give a clearly
-  named `--morph-shadow-primary-active` only if reused).
-- **Cutout layers** (`Styles/Cutout/cutout.css` — `.cutout-ring`, `::before`) — bespoke
-  deep-bevel art on a dark floor, non-neumorphic colors. Leave.
+  (`inset 3/3/8 rgba(0,0,0,0.28)`), not in the `D`/`L` family. Give it a named token only if reused.
+- **Cutout layers** (`Styles/Cutout/cutout.css`) — bespoke deep-bevel art, non-neumorphic colors.
 
-> Why chip and dial-well get **separate** tokens (`-sm` raised vs `-sm` inset): chip blur is
-> 7px, dial-well blur is 6px. Collapsing them to one token would change one of them. Keep them
-> distinct.
+**Gate:** `dotnet test` green. PR-A baseline diff is empty **except** the dial-well's intentional
+≤1px shadow change — re-accept the baseline (`npm run test:update`) with that single delta
+reviewed and called out in the PR. Every other control stays pixel-identical.
 
-**(b) Control-state vocabulary.** Today `MorphButton` defines `:focus-visible` (accent
-ring), `:disabled` (opacity), and the `:active` press **locally**, with no shared tokens —
-so every new control would re-invent and visibly disagree. Promote these to canonical,
-reusable CSS in `theme.css` (and a shared class or token set):
+### PR-0b — Extract the control-state vocabulary
+
+Separate PR from 0a on purpose: this **relocates** rules, which can shift CSS specificity /
+cascade order, so it is *not* trivially pixel-neutral and needs its own state checks — don't
+contaminate 0a's clean proof with it.
+
+Today `MorphButton` defines `:focus-visible` (accent ring), `:disabled`, and the `:active` press
+**locally**, with no shared definition — so every new control would re-invent and visibly
+disagree. Promote to canonical, reusable CSS in `theme.css` / a shared class:
 
 - focus ring (`outline: 2px solid var(--accent); outline-offset: 2px`),
-- `--morph-disabled-opacity` (today `0.5`),
 - the press-inset (reuses `--morph-shadow-inset`),
-- a `prefers-reduced-motion` guard for control transitions — the hand-rolled
-  `.morph-button` transition currently has **none**; new controls with slide/press motion
-  will need one, so make it shared now.
+- a `prefers-reduced-motion` guard for control transitions — the hand-rolled `.morph-button`
+  transition has **none** today; new controls with slide/press motion will need one.
 
-**Gate:** `dotnet test ABox.Client.slnx` green (arch + engine untouched). PR-A baseline
-diff **unchanged** — do **not** run `npm run test:update`. A green diff is the
-no-visual-change proof. The `:focus-visible` / `:disabled` / `:active` assertions pass.
+> Not here: a `--morph-disabled-opacity` token. `MorphButton` is its only consumer today —
+> tokenize on the *second* consumer (in PR-2/Toggle), not speculatively.
+
+**Gate:** `dotnet test` green; PR-A computed-style assertions (`:focus-visible` outline,
+`:disabled` opacity, `:active` shadow) unchanged; baseline screenshot unchanged.
 
 ---
 
@@ -197,14 +207,16 @@ PR-A baseline only if a subpixel genuinely shifts. Caption fix is text-only.
 
 ## 4. Phase 2 — Interactive controls that fit the patterns
 
-Both depend on **PR-0** (they consume its tokens) and are **independent of each other** —
-parallelizable. Each follows the proven `MorphButton` recipe: **native element + unmatched-
-attribute splat + CSS-only state**, plus `@bind-Value` per **D1**.
+Both depend on **PR-0b** (they consume its tokens + state vocabulary) and are **independent
+of each other** — parallelizable. Each follows the proven `MorphButton` recipe: **native
+element + unmatched-attribute splat + CSS-only state**, plus `@bind-Value` per **D1**. The
+`--morph-disabled-opacity` token (deferred from PR-0b) lands here, in whichever control needs
+it first.
 
 ### PR-2 — `MorphToggle`
 
 Neumorphic switch built on a native `<input type="checkbox">` (semantics / focus / keyboard
-free). Track is an inset groove (`var(--morph-shadow-inset-sm)`), knob a raised circle
+free). Track is an inset groove (`var(--morph-shadow-inset)`), knob a raised circle
 (`var(--morph-shadow-raised-sm)`); `:checked` slides the knob + fills the track with
 `--accent`. No JS. `@bind-Value` (`bool`). Splat unmatched attributes (`disabled`, `aria-*`,
 `name`) like `MorphButton`. *Validates the `@bind` pattern.*
@@ -225,56 +237,58 @@ re-accepted (`npm run test:update`).
 
 ---
 
-## 5. Phase 3 — Interactive dial (GATED — separate decision)
+## 5. Phase 3 — Interactive knob (GATED — default is *don't build*)
 
-The interactive rotary dial is **not** a drop-in continuation of Phase 2. It abandons three
-established patterns at once: there is **no native element** for a rotary knob (so no free
-value / keyboard / focus, and `@bind` wraps custom pointer state), it is **not CSS-only**
-(needs pointer-capture + angle→value math), and it introduces **per-component JS**. It is
-also blocked by a public-API rename. Treat acceptance of JS-interop in the control set as an
-explicit decision before starting.
+The interactive rotary control is **not** a drop-in continuation of Phase 2, and it's the only
+thing that would drag **JS interop** into the control set. It abandons three established patterns
+at once: there is **no native element** for a rotary knob (so no free value / keyboard / focus,
+and `@bind` wraps custom pointer state), it is **not CSS-only** (needs pointer-capture +
+angle→value math), and it introduces **per-component JS**.
 
-**Two parts (rename first):**
+**Default: do not build it until a concrete consumer exists.** Toggle + Slider already deliver
+the stateful-control milestone with zero charter cost; the knob is a separate, explicit decision
+to accept JS interop — not an automatic "step 3."
 
-1. **Resolve the naming collision.** The read-only gauge currently owns the name
-   `MorphDial`. Rename it **`MorphDial` → `MorphGauge`** ("gauge" = read-only display, "dial" =
-   input control), freeing `MorphDial` for the knob. Mechanical but wide: the component folder,
-   `.razor`, scoped `dial.css`, the `/components` section header, and usages in
-   `Demo/Pages/Dashboard.razor` / `Profile.razor` — grep for every `MorphDial` reference before
-   renaming. Do this **before** writing the input so the public name doesn't churn.
-2. **Build `MorphDial` (interactive).** Drag-to-rotate sets the value. Pointer math goes in
-   the existing **`morph.js` / `Engine/MorphInterop.cs`** (the library's one canonical JS-interop
-   home) — not in the `.razor`. Hand-implement a11y: `role="slider"`, `aria-valuenow/min/max`,
-   arrow-key handling. Respect `prefers-reduced-motion`.
+**If built — name it `MorphKnob`; do NOT rename the existing gauge.** The shipped read-only
+`MorphDial` keeps its name. Naming the new control `MorphKnob` (the precise word for a
+drag-to-rotate input) avoids a breaking rename of a public component and the entire
+grep-every-usage step — no churn, no stale-ref risk. This is strictly less work than the rename.
 
-**Gate:** rename leaves **no** stale `MorphDial` references (grep clean); the interactive probe
-drives a real **drag → value change** (a `/layout`-style live-DOM probe, not a screenshot) plus
-keyboard assertions (arrow keys change value; ARIA attributes present).
+Then: drag-to-rotate sets the value; pointer math goes in the existing **`morph.js` /
+`Engine/MorphInterop.cs`** (the library's one canonical JS-interop home), **not** the `.razor`.
+Hand-implement a11y: `role="slider"`, `aria-valuenow/min/max`, arrow-key handling. Respect
+`prefers-reduced-motion`.
+
+**Gate:** an interactive live-DOM probe drives a real **drag → value change** (a `/layout`-style
+probe, not a screenshot) plus keyboard assertions (arrow keys change value; ARIA attributes
+present).
 
 ---
 
 ## Sequencing at a glance
 
 ```
-PR-A  /components net ──► PR-0  tokens + state  ──┬──► PR-2  MorphToggle
- (no prod change)         (pure refactor)         └──► PR-3  MorphSlider
+PR-A  /components net ──► PR-0a shadow tokens ──► PR-0b state vocab ──┬──► PR-2  MorphToggle
+ (no prod change)         (unify, ≤1px diff)     (relocate rules)     └──► PR-3  MorphSlider
 
 PR-1  cleanups (Avatar→Circle, caption)  ── independent, anytime
-PR-4  MorphDial→Gauge rename + interactive dial  ── GATED, separate decision
+PR-4  MorphKnob (interactive)  ── GATED; default don't-build; no gauge rename
 ```
 
 | Step | Depends on | Parallel with | Type | Verified by |
 |---|---|---|---|---|
 | PR-A | — | PR-1 | verification net | new `/components` screenshot + state assertions |
-| PR-0 | PR-A | PR-1 | pure refactor | PR-A baseline unchanged; engine/arch tests green |
+| PR-0a | PR-A | PR-1 | refactor (unify) | baseline empty **except** dial-well's intentional ≤1px delta |
+| PR-0b | PR-0a | PR-1 | refactor (relocate) | state assertions + screenshot unchanged |
 | PR-1 | — | everything | cleanup | build/test green; visual eyeball |
-| PR-2 | PR-0 | PR-3 | feature | `@bind` probe + pre-hydration check; baseline updated |
-| PR-3 | PR-0 | PR-2 | feature | `@bind` + min/max/step probe; baseline updated |
-| PR-4 | (gate) | — | gated feature | grep-clean rename; drag + keyboard probe |
+| PR-2 | PR-0b | PR-3 | feature | `@bind` probe + pre-hydration check; baseline updated |
+| PR-3 | PR-0b | PR-2 | feature | `@bind` + min/max/step probe; baseline updated |
+| PR-4 | (gate) | — | gated feature | drag + keyboard live-DOM probe |
 
 **Not doing:** a Family-B dependency ArchTest — doesn't fit this flat, single-assembly,
-CSS-coupled architecture; the `/components` baseline is the real guard. The `MorphButton`
-`VariantClass` ternary — fine at two variants; revisit only if a third lands.
+CSS-coupled architecture; the `/components` baseline is the real guard. A `MorphDial`→`MorphGauge`
+rename — the new control is `MorphKnob`, so the shipped gauge keeps its name (no breaking churn).
+The `MorphButton` `VariantClass` ternary — fine at two variants; revisit only if a third lands.
 
 ---
 
