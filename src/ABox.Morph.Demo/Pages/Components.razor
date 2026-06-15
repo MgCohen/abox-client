@@ -138,9 +138,30 @@
         <MorphDial Value="9" Max="10" Display="9" Label="of 10" />
         <MorphDial Value="100" Display="100%" Label="done" />
     </div>
-    <span class="muted">An accent arc sweeps Value/Max — pure CSS conic-gradient, no input. The interactive
+    <span class="muted">An accent arc sweeps Value/Max — an SVG arc, no input. The interactive
         dial control is separate.</span>
 </MorphPanel>
+
+<MorphRaised Class="section-head">
+    <h2 class="section">MorphToggle · MorphSlider · interactive controls (@@bind)</h2>
+</MorphRaised>
+<MorphGrid>
+    <MorphCard Title="MorphToggle" Subtitle="native checkbox · CSS-only switch">
+        <div class="row">
+            <MorphToggle @bind-Value="_toggle" />
+            <span class="muted">@(_toggle ? "on" : "off")</span>
+            <MorphToggle Value="true" disabled />
+            <span class="muted">disabled</span>
+        </div>
+    </MorphCard>
+
+    <MorphCard Title="MorphSlider" Subtitle="native range · inset track, raised thumb">
+        <div class="col">
+            <MorphSlider @bind-Value="_level" Min="0" Max="100" />
+            <span class="muted">value: @_level.ToString("0")</span>
+        </div>
+    </MorphCard>
+</MorphGrid>
 
 <MorphRaised Class="section-head">
     <h2 class="section">MorphImage · picture in a Morph frame</h2>
@@ -171,4 +192,6 @@
 
 @code {
     private int _clicks;
+    private bool _toggle = true;
+    private double _level = 40;
 }

@@ -1,0 +1,50 @@
+/* MorphSlider — a native range input restyled neumorphic: an inset-groove track with a raised
+   circular thumb. Pure CSS, no JS. The WebKit and Moz track/thumb pseudo-elements must be written
+   as separate rules — a browser drops any selector list containing a pseudo-element it doesn't
+   know, so combining them would void both. Focus / disabled / reduced-motion come from the shared
+   `.morph-control` vocabulary (Theme/controls.css). */
+.morph-slider {
+    appearance: none;
+    -webkit-appearance: none;
+    width: var(--morph-slider-width, 200px);
+    height: 22px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+/* Track — inset groove. */
+.morph-slider::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--morph-shadow-inset);
+}
+
+.morph-slider::-moz-range-track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--morph-shadow-inset);
+}
+
+/* Thumb — raised circle. margin-top centres the 20px thumb on the 8px WebKit track. */
+.morph-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: var(--morph-shadow-raised-sm);
+}
+
+.morph-slider::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: var(--morph-shadow-raised-sm);
+}

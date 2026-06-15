@@ -1,0 +1,29 @@
+@namespace ABox.Morph
+
+@* A neumorphic switch on a native <input type="checkbox"> — semantics, focus and keyboard are
+   free. The element itself is the inset track; its ::before is the small raised knob. :checked
+   fills the track with --accent and slides the knob across. Pure CSS, no JS. Two-way @bind-Value
+   (bool); unmatched attributes — disabled, aria-*, name — splat onto the input. *@
+<input type="checkbox" class="@($"morph-toggle morph-control {Class}")"
+       checked="@Value" @onchange="OnChanged" @attributes="Attributes" />
+
+@code {
+    [Parameter] public bool Value { get; set; }
+
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+
+    [Parameter] public Expression<Func<bool>>? ValueExpression { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Everything else — <c>disabled</c>, <c>aria-*</c>, <c>name</c>, <c>data-*</c> —
+    /// passes through to the underlying checkbox.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IDictionary<string, object>? Attributes { get; set; }
+
+    private async Task OnChanged(ChangeEventArgs e)
+    {
+        Value = e.Value is bool b && b;
+        await ValueChanged.InvokeAsync(Value);
+    }
+}

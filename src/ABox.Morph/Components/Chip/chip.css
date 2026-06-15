@@ -8,5 +8,5 @@
     font-weight: 600;
     background: var(--surface);
     color: var(--accent);
-    box-shadow: 3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light);
+    box-shadow: var(--morph-shadow-raised-sm);
 }
