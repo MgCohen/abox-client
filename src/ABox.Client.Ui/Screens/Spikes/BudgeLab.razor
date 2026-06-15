@@ -1,66 +1,55 @@
 @page "/spikes/budge"
 @namespace ABox.Client.Ui.Screens.Spikes
 
-@* SPIKE · budge lab (round 3 · soft mound). The speck as a gentle hill seen from above: feathered
-   colour that dissolves into the surface, with directional top-light + lower-shade to imply a low,
-   smooth elevation — no hard rim, no glossy bead. Throwaway. *@
+@* SPIKE · budge lab (round 4 · neumorphic pillow, per the VectorStock ref). The speck is a soft
+   raised bump made of the surface itself — a blurred light/dark shadow pair lifts it so the edge
+   dissolves into the background — tinted with the status colour at the peak, fading to surface at
+   the base. Throwaway. *@
 <style>
     .bl-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; }
-    .bl-cell { display:flex; align-items:center; gap:16px; padding:18px 20px; }
-    .bl-rail { position:relative; width:26px; height:74px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+    .bl-cell { display:flex; align-items:center; gap:18px; padding:20px 22px; }
+    .bl-rail { position:relative; width:30px; height:78px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
     .bl-rail::before { content:''; position:absolute; top:0; bottom:0; width:2px; background:rgba(154,143,120,.30); }
-    .bl-node { width:18px; height:18px; border-radius:50%; z-index:1; background:transparent; }
+    .bl-node { width:20px; height:20px; border-radius:50%; z-index:1; }
     .bl-meta { display:flex; flex-direction:column; gap:3px; }
     .bl-name { font-size:13px; font-weight:700; color:var(--text); }
     .bl-note { font-size:12px; color:var(--text-muted); }
 
-    /* 1 · Current (reference) — the old raised bead, for contrast */
-    .bl-1 { width:15px; height:15px; background:#3fae6b;
-        box-shadow:1px 1px 2px var(--shadow-dark), inset 1.5px 1.5px 2px rgba(255,255,255,.55), inset -1.5px -1.5px 2px rgba(0,0,0,.20); }
+    /* 1 · Flat dot (reference) — no elevation, for contrast */
+    .bl-1 { width:15px; height:15px; background:#3fae6b; }
 
-    /* ---- soft-mound family (edges feather into the surface) ---- */
-    /* 2 · Soft mound — balanced feather, gentle top-light + lower-shade */
-    .bl-2 { background:
-        radial-gradient(circle at 42% 38%, rgba(255,255,255,.40), rgba(255,255,255,0) 50%),
-        radial-gradient(circle at 60% 66%, rgba(0,0,0,.14), rgba(0,0,0,0) 55%),
-        radial-gradient(circle at 50% 50%, #3fae6b 0%, #46b873 32%, rgba(63,174,107,0) 80%); }
-    /* 3 · Defined peak — solid core, quicker feather */
-    .bl-3 { background:
-        radial-gradient(circle at 40% 36%, rgba(255,255,255,.50), transparent 45%),
-        radial-gradient(circle at 64% 70%, rgba(0,0,0,.16), transparent 50%),
-        radial-gradient(circle at 50% 50%, #3fae6b 0%, #3fae6b 46%, rgba(63,174,107,0) 84%); }
-    /* 4 · Low hill — very gradual, barely raised (most smoothed) */
-    .bl-4 { background:
-        radial-gradient(circle at 45% 42%, rgba(255,255,255,.26), transparent 60%),
-        radial-gradient(circle at 50% 50%, #3fae6b 0%, rgba(63,174,107,0) 74%); }
-    /* 5 · Lit dome — strong directional sun, soft long shade */
-    .bl-5 { background:
-        radial-gradient(circle at 36% 32%, rgba(255,255,255,.55), transparent 40%),
-        radial-gradient(circle at 70% 74%, rgba(0,0,0,.18), transparent 48%),
-        radial-gradient(circle at 50% 50%, #44b676 0%, #3aa468 40%, rgba(63,174,107,0) 86%); }
-    /* 6 · Contour — topographic, lighter peak stepping down through the green */
-    .bl-6 { background:
-        radial-gradient(circle at 44% 40%, rgba(255,255,255,.22), transparent 55%),
-        radial-gradient(circle at 50% 50%, #74d29c 0%, #3fae6b 36%, #2f9e63 60%, rgba(47,158,99,0) 86%); }
-    /* 7 · Feathered + lift — mound that casts a whisper of a shadow (drop-shadow follows the soft shape) */
-    .bl-7 { filter:drop-shadow(0 1px 1px rgba(0,0,0,.12)); background:
-        radial-gradient(circle at 44% 40%, rgba(255,255,255,.34), transparent 55%),
-        radial-gradient(circle at 50% 50%, #3fae6b 0%, rgba(63,174,107,0) 78%); }
-    /* 8 · Wide base — broad footprint, small bright peak (a far-off mountain) */
-    .bl-8 { width:24px; height:24px; background:
-        radial-gradient(circle at 42% 38%, rgba(255,255,255,.40), transparent 38%),
-        radial-gradient(circle at 60% 66%, rgba(0,0,0,.12), transparent 50%),
-        radial-gradient(circle at 50% 50%, #54bd82 0%, #3fae6b 26%, rgba(63,174,107,0) 88%); }
+    /* ---- neumorphic-pillow family (raised, edge dissolves into surface) ---- */
+    /* 2 · Neu pillow — tinted peak fading to surface, soft outer light/dark lift */
+    .bl-2 { background:radial-gradient(circle at 40% 38%, #4cb87a 0%, #3fae6b 42%, var(--surface) 92%);
+        box-shadow:-3px -3px 6px var(--shadow-light), 3px 3px 6px var(--shadow-dark); }
+    /* 3 · Soft tint — gentler colour, more surface showing (a low hill) */
+    .bl-3 { background:radial-gradient(circle at 42% 40%, #57bd84 0%, #45ad72 35%, var(--surface) 85%);
+        box-shadow:-2.5px -2.5px 5px var(--shadow-light), 2.5px 2.5px 5px var(--shadow-dark); }
+    /* 4 · Domed — neu lift plus an inner top-left highlight for a rounded crown */
+    .bl-4 { background:radial-gradient(circle at 40% 38%, #4cb87a, #3fae6b 50%, var(--surface) 92%);
+        box-shadow:-3px -3px 6px var(--shadow-light), 3px 3px 6px var(--shadow-dark), inset 1px 1px 1.5px rgba(255,255,255,.45); }
+    /* 5 · Low & wide — broad soft footprint, small bright peak (far mountain) */
+    .bl-5 { width:25px; height:25px; background:radial-gradient(circle at 42% 40%, #54bd82 0%, #3fae6b 24%, var(--surface) 90%);
+        box-shadow:-3px -3px 7px var(--shadow-light), 3px 3px 7px var(--shadow-dark); }
+    /* 6 · Crisp peak — more saturated, tighter colour core, still a neu lift */
+    .bl-6 { background:radial-gradient(circle at 40% 38%, #5cc78c 0%, #3fae6b 55%, #c4b596 100%);
+        box-shadow:-2px -2px 5px var(--shadow-light), 2.5px 2.5px 5px var(--shadow-dark); }
+    /* 7 · Halo glow — colour fades through a soft tinted halo into the surface */
+    .bl-7 { background:radial-gradient(circle at 40% 40%, #4cb87a 0%, rgba(63,174,107,.40) 58%, var(--surface) 95%);
+        box-shadow:-3px -3px 6px var(--shadow-light), 3px 3px 6px var(--shadow-dark); }
+    /* 8 · Whisper tint — mostly surface, faint colour at the peak (smooths in the most) */
+    .bl-8 { background:radial-gradient(circle at 42% 40%, #6bc996 0%, #9fcfb1 32%, var(--surface) 80%);
+        box-shadow:-2.5px -2.5px 5px var(--shadow-light), 2.5px 2.5px 5px var(--shadow-dark); }
 </style>
 
-<MorphHeader Title="Budge lab · round 3 · soft mound"
-             Subtitle="The speck as a low hill from above — colour feathers out into the surface, no hard rim." />
+<MorphHeader Title="Budge lab · round 4 · neumorphic pillow"
+             Subtitle="Per the ref: a soft raised bump of the surface itself, tinted at the peak, edge dissolving into the background." />
 
 <MorphCard>
     <div class="bl-grid">
         @foreach (var v in Variations)
         {
-            <MorphPanel Style="MorphStyle.Inset" Class="bl-cell">
+            <MorphPanel Class="bl-cell">
                 <div class="bl-rail"><div class="bl-node @v.Cls"></div></div>
                 <div class="bl-meta">
                     <span class="bl-name">@v.Name</span>
@@ -74,13 +63,13 @@
 @code {
     private static readonly (string Cls, string Name, string Note)[] Variations =
     [
-        ("bl-1", "1 · Current (ref)", "old raised bead"),
-        ("bl-2", "2 · Soft mound",    "balanced feather + light"),
-        ("bl-3", "3 · Defined peak",  "solid core, quick feather"),
-        ("bl-4", "4 · Low hill",      "barely raised, smoothest"),
-        ("bl-5", "5 · Lit dome",      "strong sun, long shade"),
-        ("bl-6", "6 · Contour",       "topographic step-down"),
-        ("bl-7", "7 · Feathered+lift","soft shape casts a whisper"),
-        ("bl-8", "8 · Wide base",     "broad foot, small peak"),
+        ("bl-1", "1 · Flat dot (ref)", "no elevation"),
+        ("bl-2", "2 · Neu pillow",     "tinted peak → surface"),
+        ("bl-3", "3 · Soft tint",      "gentler, low hill"),
+        ("bl-4", "4 · Domed",          "neu lift + inner crown"),
+        ("bl-5", "5 · Low & wide",     "broad foot, small peak"),
+        ("bl-6", "6 · Crisp peak",     "saturated tight core"),
+        ("bl-7", "7 · Halo glow",      "tinted halo into surface"),
+        ("bl-8", "8 · Whisper tint",   "faint peak, smooths most"),
     ];
 }
