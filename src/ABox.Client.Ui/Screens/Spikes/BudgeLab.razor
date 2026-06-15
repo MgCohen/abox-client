@@ -1,43 +1,60 @@
 @page "/spikes/budge"
 @namespace ABox.Client.Ui.Screens.Spikes
 
-@* SPIKE · budge lab (round 2). Anchors 1 / 6 / 7 from round 1, plus derivatives that explore the
-   beaded/glossy direction — highlight position, specular size, gloss + lift combos. Throwaway. *@
+@* SPIKE · budge lab (round 3 · soft mound). The speck as a gentle hill seen from above: feathered
+   colour that dissolves into the surface, with directional top-light + lower-shade to imply a low,
+   smooth elevation — no hard rim, no glossy bead. Throwaway. *@
 <style>
     .bl-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; }
     .bl-cell { display:flex; align-items:center; gap:16px; padding:18px 20px; }
-    .bl-rail { position:relative; width:24px; height:72px; display:flex; justify-content:center; flex:0 0 auto; }
+    .bl-rail { position:relative; width:26px; height:74px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
     .bl-rail::before { content:''; position:absolute; top:0; bottom:0; width:2px; background:rgba(154,143,120,.30); }
-    .bl-node { width:15px; height:15px; border-radius:50%; align-self:center; z-index:1; background:#3fae6b; }
+    .bl-node { width:18px; height:18px; border-radius:50%; z-index:1; background:transparent; }
     .bl-meta { display:flex; flex-direction:column; gap:3px; }
     .bl-name { font-size:13px; font-weight:700; color:var(--text); }
     .bl-note { font-size:12px; color:var(--text-muted); }
 
-    /* ---- anchors (kept from round 1) ---- */
-    /* 1 · Current — highlight + lower shadow */
-    .bl-1 { box-shadow:1px 1px 2px var(--shadow-dark), inset 1.5px 1.5px 2px rgba(255,255,255,.55), inset -1.5px -1.5px 2px rgba(0,0,0,.20); }
-    /* 6 · Soft bead — glossy radial fill, faint lower shade */
-    .bl-6 { background:radial-gradient(circle at 38% 30%, #74d29c, #3fae6b 72%); box-shadow:inset -1px -1px 2px rgba(0,0,0,.16); }
-    /* 7 · Droplet — bright specular highlight, tiny lift */
-    .bl-7 { background:radial-gradient(circle at 34% 28%, #b6e9cd, #3fae6b 62%); box-shadow:0 1px 1.5px rgba(0,0,0,.10); }
+    /* 1 · Current (reference) — the old raised bead, for contrast */
+    .bl-1 { width:15px; height:15px; background:#3fae6b;
+        box-shadow:1px 1px 2px var(--shadow-dark), inset 1.5px 1.5px 2px rgba(255,255,255,.55), inset -1.5px -1.5px 2px rgba(0,0,0,.20); }
 
-    /* ---- derivatives ---- */
-    /* A · Bead + lift (6 with a soft drop shadow) */
-    .bl-a { background:radial-gradient(circle at 38% 30%, #74d29c, #3fae6b 72%); box-shadow:0 1px 2px rgba(0,0,0,.15), inset -1px -1px 2px rgba(0,0,0,.16); }
-    /* B · Bead + rim light (6 with a top-left inset highlight) */
-    .bl-b { background:radial-gradient(circle at 40% 32%, #6fce97, #3fae6b 74%); box-shadow:inset 1px 1px 1.5px rgba(255,255,255,.5), inset -1px -1px 2px rgba(0,0,0,.18); }
-    /* C · Droplet tight (7 with a smaller, brighter specular) */
-    .bl-c { background:radial-gradient(circle at 32% 26%, #d8f5e6 0%, #5fc78d 45%, #3fae6b 78%); box-shadow:0 1px 1.5px rgba(0,0,0,.12); }
-    /* D · Droplet soft (7 with a larger, gentler highlight) */
-    .bl-d { background:radial-gradient(circle at 36% 30%, #b6e9cd, #3fae6b 82%); box-shadow:0 .5px 1px rgba(0,0,0,.08); }
-    /* E · Current + gloss (1's shadows over a radial fill) */
-    .bl-e { background:radial-gradient(circle at 38% 30%, #6fce97, #3fae6b 75%); box-shadow:1px 1px 2px var(--shadow-dark), inset 1.5px 1.5px 2px rgba(255,255,255,.5), inset -1.5px -1.5px 2px rgba(0,0,0,.20); }
-    /* F · Pearl (high, strong specular over a deeper base) */
-    .bl-f { background:radial-gradient(circle at 35% 25%, #eafaf1 0%, #6fce97 40%, #2f9e63 88%); box-shadow:0 1px 2px rgba(0,0,0,.14); }
+    /* ---- soft-mound family (edges feather into the surface) ---- */
+    /* 2 · Soft mound — balanced feather, gentle top-light + lower-shade */
+    .bl-2 { background:
+        radial-gradient(circle at 42% 38%, rgba(255,255,255,.40), rgba(255,255,255,0) 50%),
+        radial-gradient(circle at 60% 66%, rgba(0,0,0,.14), rgba(0,0,0,0) 55%),
+        radial-gradient(circle at 50% 50%, #3fae6b 0%, #46b873 32%, rgba(63,174,107,0) 80%); }
+    /* 3 · Defined peak — solid core, quicker feather */
+    .bl-3 { background:
+        radial-gradient(circle at 40% 36%, rgba(255,255,255,.50), transparent 45%),
+        radial-gradient(circle at 64% 70%, rgba(0,0,0,.16), transparent 50%),
+        radial-gradient(circle at 50% 50%, #3fae6b 0%, #3fae6b 46%, rgba(63,174,107,0) 84%); }
+    /* 4 · Low hill — very gradual, barely raised (most smoothed) */
+    .bl-4 { background:
+        radial-gradient(circle at 45% 42%, rgba(255,255,255,.26), transparent 60%),
+        radial-gradient(circle at 50% 50%, #3fae6b 0%, rgba(63,174,107,0) 74%); }
+    /* 5 · Lit dome — strong directional sun, soft long shade */
+    .bl-5 { background:
+        radial-gradient(circle at 36% 32%, rgba(255,255,255,.55), transparent 40%),
+        radial-gradient(circle at 70% 74%, rgba(0,0,0,.18), transparent 48%),
+        radial-gradient(circle at 50% 50%, #44b676 0%, #3aa468 40%, rgba(63,174,107,0) 86%); }
+    /* 6 · Contour — topographic, lighter peak stepping down through the green */
+    .bl-6 { background:
+        radial-gradient(circle at 44% 40%, rgba(255,255,255,.22), transparent 55%),
+        radial-gradient(circle at 50% 50%, #74d29c 0%, #3fae6b 36%, #2f9e63 60%, rgba(47,158,99,0) 86%); }
+    /* 7 · Feathered + lift — mound that casts a whisper of a shadow (drop-shadow follows the soft shape) */
+    .bl-7 { filter:drop-shadow(0 1px 1px rgba(0,0,0,.12)); background:
+        radial-gradient(circle at 44% 40%, rgba(255,255,255,.34), transparent 55%),
+        radial-gradient(circle at 50% 50%, #3fae6b 0%, rgba(63,174,107,0) 78%); }
+    /* 8 · Wide base — broad footprint, small bright peak (a far-off mountain) */
+    .bl-8 { width:24px; height:24px; background:
+        radial-gradient(circle at 42% 38%, rgba(255,255,255,.40), transparent 38%),
+        radial-gradient(circle at 60% 66%, rgba(0,0,0,.12), transparent 50%),
+        radial-gradient(circle at 50% 50%, #54bd82 0%, #3fae6b 26%, rgba(63,174,107,0) 88%); }
 </style>
 
-<MorphHeader Title="Budge lab · round 2"
-             Subtitle="Anchors 1 / 6 / 7 plus derivatives in the beaded / glossy direction." />
+<MorphHeader Title="Budge lab · round 3 · soft mound"
+             Subtitle="The speck as a low hill from above — colour feathers out into the surface, no hard rim." />
 
 <MorphCard>
     <div class="bl-grid">
@@ -57,14 +74,13 @@
 @code {
     private static readonly (string Cls, string Name, string Note)[] Variations =
     [
-        ("bl-1", "1 · Current",       "highlight + lower shadow"),
-        ("bl-6", "6 · Soft bead",     "glossy radial fill"),
-        ("bl-7", "7 · Droplet",       "bright specular speck"),
-        ("bl-a", "A · Bead + lift",   "6 with a soft drop"),
-        ("bl-b", "B · Bead + rim",    "6 with a rim highlight"),
-        ("bl-c", "C · Droplet tight", "smaller, brighter spec"),
-        ("bl-d", "D · Droplet soft",  "larger, gentler highlight"),
-        ("bl-e", "E · Current+gloss", "1's shadows over gloss"),
-        ("bl-f", "F · Pearl",         "high strong specular"),
+        ("bl-1", "1 · Current (ref)", "old raised bead"),
+        ("bl-2", "2 · Soft mound",    "balanced feather + light"),
+        ("bl-3", "3 · Defined peak",  "solid core, quick feather"),
+        ("bl-4", "4 · Low hill",      "barely raised, smoothest"),
+        ("bl-5", "5 · Lit dome",      "strong sun, long shade"),
+        ("bl-6", "6 · Contour",       "topographic step-down"),
+        ("bl-7", "7 · Feathered+lift","soft shape casts a whisper"),
+        ("bl-8", "8 · Wide base",     "broad foot, small peak"),
     ];
 }
