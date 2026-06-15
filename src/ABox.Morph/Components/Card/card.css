@@ -28,3 +28,17 @@
     display: flex;
     gap: 10px;
 }
+
+/* A card used as a navigation link (MorphCard Href): strip the anchor chrome, fill the grid
+   cell, and lift the whole card on hover. The transform is on the wrapper, not the inner
+   .morph-item, so it never fights the Morph engine's transition transforms. */
+.morph-card-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 140ms ease;
+}
+
+.morph-card-link:hover {
+    transform: translateY(-2px);
+}

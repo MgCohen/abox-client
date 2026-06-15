@@ -2,34 +2,16 @@
 
 @* A structured Panel preset: an optional header (Title + Subtitle, or a custom Header fragment),
    a body (ChildContent), and an optional Footer for actions. Composes MorphPanel, so it inherits
-   the surface-style choice and the standard box. Project-neutral; carries no business logic. *@
-<MorphPanel Style="Style" Class="@($"morph-card {Class}")">
-    @if (Header is not null || Title is not null)
-    {
-        <header class="morph-card-head">
-            @if (Header is not null)
-            {
-                @Header
-            }
-            else
-            {
-                <h3 class="morph-card-title">@Title</h3>
-                @if (Subtitle is not null)
-                {
-                    <p class="morph-card-sub">@Subtitle</p>
-                }
-            }
-        </header>
-    }
-    @if (ChildContent is not null)
-    {
-        <div class="morph-card-body">@ChildContent</div>
-    }
-    @if (Footer is not null)
-    {
-        <footer class="morph-card-foot">@Footer</footer>
-    }
-</MorphPanel>
+   the surface-style choice and the standard box. Project-neutral; carries no business logic.
+   Set Href to make the whole card a navigation link (it lifts on hover). *@
+@if (Href is null)
+{
+    @Body
+}
+else
+{
+    <a class="morph-card-link" href="@Href">@Body</a>
+}
 
 @code {
     [Parameter] public MorphStyle Style { get; set; } = MorphStyle.Raised;
@@ -47,4 +29,35 @@
     [Parameter] public RenderFragment? Footer { get; set; }
 
     [Parameter] public string? Class { get; set; }
+
+    /// <summary>When set, the whole card becomes a navigation link to this URL.</summary>
+    [Parameter] public string? Href { get; set; }
+
+    private RenderFragment Body => @<MorphPanel Style="Style" Class="@($"morph-card {Class}")">
+        @if (Header is not null || Title is not null)
+        {
+            <header class="morph-card-head">
+                @if (Header is not null)
+                {
+                    @Header
+                }
+                else
+                {
+                    <h3 class="morph-card-title">@Title</h3>
+                    @if (Subtitle is not null)
+                    {
+                        <p class="morph-card-sub">@Subtitle</p>
+                    }
+                }
+            </header>
+        }
+        @if (ChildContent is not null)
+        {
+            <div class="morph-card-body">@ChildContent</div>
+        }
+        @if (Footer is not null)
+        {
+            <footer class="morph-card-foot">@Footer</footer>
+        }
+    </MorphPanel>;
 }

@@ -1,8 +1,11 @@
 @namespace ABox.Client.Ui.Features.Projects
 
-@* Dumb, feature-bound: renders one ProjectDto as a card. No data access, no state —
-   the smart ProjectsListPage feeds it. Built out of the Morph library's MorphCard. *@
-<MorphCard Title="@Project.Name" Subtitle="@Project.Id.ToString()">
+@* Dumb, feature-bound: renders one ProjectDto as a navigable card linking to its command
+   center. No data access, no state — the smart ProjectsListPage feeds it. Built out of the
+   Morph library's MorphCard. *@
+<MorphCard Title="@Project.Name"
+           Subtitle="@Project.Id.ToString()"
+           Href="@($"projects/{Project.Id}")">
     <span class="muted">Project</span>
 </MorphCard>
 

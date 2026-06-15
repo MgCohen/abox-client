@@ -1,0 +1,20 @@
+@page "/projects/{Id:guid}"
+@namespace ABox.Client.Ui.Screens
+@using ABox.Client.Ui.Features.Projects
+
+@* The project command center: composes feature widgets, each fetching its own (cached) slice
+   keyed by the project id. Owns no data logic — pure composition (Screens -> Features). *@
+<MorphHeader Title="Command center"
+             Subtitle="Everything happening on this project.">
+    <Actions>
+        <a class="back-link" href="">← Projects</a>
+    </Actions>
+</MorphHeader>
+
+<MorphGrid Columns="3">
+    <ProjectSummaryWidget ProjectId="Id" />
+</MorphGrid>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+}

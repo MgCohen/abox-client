@@ -20,6 +20,14 @@ public sealed class ProjectsApiClient(HttpClient http, ApiQuery query)
             c => http.GetFromJsonAsync<ProjectDto[]>("projects", c),
             staleTime: TimeSpan.FromSeconds(30), ct);
 
+    // A single project for the command center. Derived from the (cached) list until the server
+    // exposes GET /projects/{id} with richer detail — at which point this becomes its own query.
+    public async Task<ProjectDto?> GetProjectAsync(Guid id, CancellationToken ct = default)
+    {
+        var all = await GetProjectsAsync(ct);
+        return all?.FirstOrDefault(p => p.Id == id);
+    }
+
     // Drop the cached list so the next read refetches — wired to the Refresh button.
     public void Invalidate() => query.Invalidate(ProjectsKey);
 }
