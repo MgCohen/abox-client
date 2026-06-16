@@ -1,0 +1,104 @@
+/* MorphKnob — the interactive rotary control. Unlike the read-only MorphDial it owns pointer +
+   keyboard state (wired in morph.js), so it's a control atom built on the shared control
+   vocabulary: it wears `.morph-control` (focus ring · disabled-opacity token · reduced-motion
+   from Theme/controls.css) and draws its surfaces from the --morph-shadow-* tokens, same as the
+   button/chip/toggle/slider. Only the rotary specifics — the value arc, the indicator pip, and
+   the disabled selector (`:disabled` can't match this <div>) — live here. */
+.morph-knob {
+    position: relative;
+    width: var(--morph-knob-size, 112px);
+    height: var(--morph-knob-size, 112px);
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: var(--morph-shadow-raised-lg); /* large-control bevel — the knob is the first consumer */
+    display: grid;
+    place-items: center;
+    cursor: grab;
+    touch-action: none;   /* the pointer drag owns the gesture — no scroll/zoom hijack on touch */
+    user-select: none;
+}
+
+.morph-knob:active {
+    cursor: grabbing;
+}
+
+/* :focus-visible + reduced-motion come from `.morph-control`. Disabled needs a local selector
+   because `:disabled` only matches form elements, not this div — but it reuses the shared token. */
+.morph-knob[aria-disabled="true"] {
+    opacity: var(--morph-disabled-opacity);
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* Value arc — a 270° track with the accent fill riding stroke-dasharray, gap at the bottom.
+   Rotated so the sweep starts at 7:30, matching morph.js's -135°..+135° drag range. */
+.morph-knob-arc {
+    position: absolute;
+    inset: 6px;
+    width: calc(100% - 12px);
+    height: calc(100% - 12px);
+    transform: rotate(135deg);
+    pointer-events: none;
+}
+
+.morph-knob-track,
+.morph-knob-fill {
+    fill: none;
+    stroke-width: 6;
+    stroke-linecap: round;
+}
+
+.morph-knob-track {
+    stroke: var(--shadow-dark);
+    opacity: 0.3;
+}
+
+.morph-knob-fill {
+    stroke: var(--accent);
+    transition: stroke-dasharray 120ms ease;
+}
+
+/* Indicator — a raised pip pinned at 12 o'clock of a layer rotated to the value angle. The pip is
+   a sub-token decoration (smaller than any control-atom surface), so its bevel stays bespoke. */
+.morph-knob-indicator {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: transform 120ms ease;
+}
+
+.morph-knob-pip {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 9px;
+    height: 9px;
+    margin-left: -4.5px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: 2px 2px 4px var(--shadow-dark), -2px -2px 4px var(--shadow-light);
+}
+
+/* Inset centre well holding the value. */
+.morph-knob-value {
+    position: relative;
+    width: 54%;
+    height: 54%;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: var(--morph-shadow-inset);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+/* `.morph-control` zeroes the root's transition under reduced-motion; the arc fill and indicator
+   are descendants, so guard them here too. */
+@media (prefers-reduced-motion: reduce) {
+    .morph-knob-fill,
+    .morph-knob-indicator {
+        transition: none;
+    }
+}

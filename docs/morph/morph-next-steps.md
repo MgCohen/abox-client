@@ -10,8 +10,9 @@
 > controls **`MorphToggle`** + **`MorphSlider`** (`Components/Toggle`, `Components/Slider`), both on
 > the native-element + CSS-only + `@bind-Value` recipe. The screenshot baseline is committed for
 > Linux only (the platform it was run on); capture the win32 baseline with `npm run test:update`.
-> **Not built:** PR-3/§5 **`MorphKnob`** stays GATED (deliberately — it's the JS-interop decision);
-> PR-1's Avatar→Circle collapse is still open (its dial-caption nit was folded in here).
+> The gate on §5 **`MorphKnob`** was then opened deliberately — it ships stacked on this work,
+> built **on** the shared vocabulary (`.morph-control` + `--morph-shadow-*`); see §5.
+> **Still open:** PR-1's Avatar→Circle collapse (its dial-caption nit was folded in here).
 
 This document is standalone and meant to be picked up cold. It plans the next slice of
 the `ABox.Morph` component library: **interactive controls** (toggle, slider, and an
@@ -144,6 +145,11 @@ lighter element than a button). The `inset` split is **dropped** — button-pres
 dial-well `3/3/6` differ by 1px of blur with nothing behind it, so they collapse to one token.
 If the raised size-gradient ever stops being a stated design rule, collapse that too.
 
+> Update (§5): the size-gradient *did* grow — `MorphKnob` added a third raised scale,
+> `--morph-shadow-raised-lg` (`7/7/16`), on its first use. The "three tokens" count above is the
+> Phase-0 starting point; the raised family is now `lg / (base) / sm`, still one scale per real
+> element size (knob > button > chip), exactly the intent this paragraph protects.
+
 Migrate consumers (`D` = `var(--shadow-dark)`, `L` = `var(--shadow-light)`):
 
 | File · selector | Today | Becomes | Visual |
@@ -249,6 +255,16 @@ re-accepted (`npm run test:update`).
 ---
 
 ## 5. Phase 3 — Interactive knob (GATED — default is *don't build*)
+
+> **Built (2026-06-15):** the gate was opened deliberately (an explicit decision to accept JS
+> interop, on its own branch/PR). `MorphKnob` ships per the design below — named `MorphKnob` (the
+> read-only `MorphDial` keeps its name), drag-to-rotate + key handling in `morph.js` /
+> `MorphInterop.InitKnobAsync` (not the `.razor`), hand-built a11y (`role="slider"` + `aria-value*`,
+> focusable host, arrow/Page/Home/End keys), `@bind-Value` (double) per D1, and a
+> `prefers-reduced-motion` guard. Verified by a live-DOM probe (`specs/morph-knob.spec.mjs`):
+> real pointer drag + keyboard both move the bound value. **Stacked on the Phase-0/2 work**, so it
+> wears `.morph-control` and draws from `--morph-shadow-*` like every other control — only the
+> rotary specifics (value arc, indicator pip, `[aria-disabled]` selector) are knob-local.
 
 The interactive rotary control is **not** a drop-in continuation of Phase 2, and it's the only
 thing that would drag **JS interop** into the control set. It abandons three established patterns

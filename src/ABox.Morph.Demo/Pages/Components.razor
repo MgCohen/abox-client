@@ -139,7 +139,23 @@
         <MorphDial Value="100" Display="100%" Label="done" />
     </div>
     <span class="muted">An accent arc sweeps Value/Max — an SVG arc, no input. The interactive
-        dial control is separate.</span>
+        rotary control is MorphKnob, below.</span>
+</MorphPanel>
+
+<MorphRaised Class="section-head">
+    <h2 class="section">MorphKnob · interactive rotary control (drag / arrow keys)</h2>
+</MorphRaised>
+<MorphPanel>
+    <div class="row dial-row">
+        <MorphKnob @bind-Value="_gain" Min="0" Max="100" aria-label="Gain" />
+        <div class="col">
+            <span class="muted">gain: @_gain.ToString("0")</span>
+            <span class="muted">Drag to rotate, or focus and use ← → ↑ ↓ / PageUp · PageDown / Home · End.</span>
+        </div>
+        <MorphKnob Value="65" Disabled="true" Display="65" aria-label="Disabled knob" />
+    </div>
+    <span class="muted">Unlike MorphDial (read-only), the knob owns pointer + keyboard state through the
+        library's one JS-interop module — <code>role="slider"</code> with full ARIA and keyboard support.</span>
 </MorphPanel>
 
 <MorphRaised Class="section-head">
@@ -194,4 +210,5 @@
     private int _clicks;
     private bool _toggle = true;
     private double _level = 40;
+    private double _gain = 40;
 }
