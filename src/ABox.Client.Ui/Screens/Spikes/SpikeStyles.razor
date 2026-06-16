@@ -1,0 +1,127 @@
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* THROWAWAY spike stylesheet. All classes are `sp-` prefixed so they never collide with the
+   real app/Morph CSS; drop this file with the rest of Spikes/ once a direction is picked. *@
+<style>
+    /* layout helpers */
+    .sp-col { display:flex; flex-direction:column; gap:16px; }
+    .sp-col-sm { display:flex; flex-direction:column; gap:10px; }
+    .sp-row { display:flex; align-items:center; gap:10px; }
+    .sp-wrap { display:flex; flex-wrap:wrap; gap:8px; }
+    .sp-spread { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .sp-muted { color:var(--text-muted); font-size:13px; margin:0; }
+    .sp-lbl { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); }
+    .sp-h { font-size:15px; font-weight:700; margin:0; color:var(--text); }
+    .sp-title { font-size:16px; font-weight:700; margin:0; color:var(--text); }
+    .sp-grow { flex:1; }
+
+    /* status pill + dot */
+    .sp-status { display:inline-flex; align-items:center; gap:7px; padding:5px 12px; border-radius:999px;
+        font-size:12px; font-weight:700; background:var(--surface);
+        box-shadow:3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light); }
+    .sp-dot { width:9px; height:9px; border-radius:50%; flex:0 0 auto; }
+    .sp-done    { color:#2f9e63; }  .sp-done .sp-dot    { background:#3fae6b; }
+    .sp-running { color:#6d5efc; }  .sp-running .sp-dot { background:#6d5efc; box-shadow:0 0 0 0 rgba(109,94,252,.5); animation:sp-pulse 1.6s infinite; }
+    .sp-pending { color:#9a8f78; }  .sp-pending .sp-dot { background:#b6ab93; }
+    .sp-queued  { color:#bb8f2e; }  .sp-queued .sp-dot  { background:#cda23a; }
+    .sp-failed  { color:#d05a52; }  .sp-failed .sp-dot  { background:#d9544b; }
+    @@keyframes sp-pulse { 0%{box-shadow:0 0 0 0 rgba(109,94,252,.45);} 70%{box-shadow:0 0 0 7px rgba(109,94,252,0);} 100%{box-shadow:0 0 0 0 rgba(109,94,252,0);} }
+
+    /* progress bar (inset track, accent fill) */
+    .sp-bar { height:8px; border-radius:999px; background:var(--surface); overflow:hidden;
+        box-shadow:inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light); }
+    .sp-bar-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#6d5efc,#9d90ff); }
+    .sp-bar-fill.q { background:linear-gradient(90deg,#cda23a,#e0bd66); }
+    .sp-bar-fill.f { background:linear-gradient(90deg,#d9544b,#e88a83); }
+
+    /* vertical operations timeline */
+    .sp-tl { display:flex; flex-direction:column; }
+    .sp-tl-item { display:grid; grid-template-columns:24px 1fr; gap:14px; }
+    .sp-tl-rail { position:relative; display:flex; justify-content:center; }
+    .sp-tl-rail::before { content:''; position:absolute; top:0; bottom:0; width:2px; background:rgba(154,143,120,.30); }
+    .sp-tl-item:first-child .sp-tl-rail::before { top:9px; }
+    .sp-tl-item:last-child  .sp-tl-rail::before { bottom:calc(100% - 9px); }
+    /* a small budge/notch — no ring, just the coloured speck with a soft top highlight + lower shadow */
+    .sp-tl-node { width:15px; height:15px; border-radius:50%; margin-top:2px; z-index:1;
+        box-shadow:1px 1px 2px var(--shadow-dark),
+            inset 1.5px 1.5px 2px rgba(255,255,255,.55), inset -1.5px -1.5px 2px rgba(0,0,0,.20); }
+    .sp-tl-node.done{background:#3fae6b;} .sp-tl-node.running{background:#6d5efc;} .sp-tl-node.pending{background:#cabfa6;}
+    .sp-tl-node.failed{background:#d9544b;} .sp-tl-node.queued{background:#cda23a;}
+    .sp-tl-body { padding-bottom:20px; }
+    .sp-tl-item:last-child .sp-tl-body { padding-bottom:0; }
+
+    /* decision feed rows */
+    .sp-dec { display:flex; flex-direction:column; gap:12px; }
+    .sp-dec-row { display:flex; gap:12px; align-items:flex-start; }
+    .sp-dec-badge { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.05em;
+        padding:4px 8px; border-radius:8px; background:var(--surface); color:var(--accent); flex:0 0 auto;
+        box-shadow:inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light); }
+
+    /* feed list (dense table) */
+    .sp-feed { display:flex; flex-direction:column; }
+    .sp-feed-row { display:grid; grid-template-columns:130px 2.2fr 1fr 1.4fr 0.7fr; align-items:center; gap:16px;
+        padding:15px 6px; border-bottom:1px solid rgba(154,143,120,.18); }
+    .sp-feed-row:last-child { border-bottom:none; }
+    .sp-feed-head { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); padding-bottom:4px; }
+
+    /* kanban */
+    .sp-kan { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; align-items:start; }
+    .sp-kan-col { display:flex; flex-direction:column; gap:10px; }
+    .sp-kan-head { display:flex; justify-content:space-between; align-items:center; padding:2px 6px; }
+    .sp-kan-card { padding:12px 13px; display:flex; flex-direction:column; gap:8px; }
+    .sp-kan-card .sp-mini { font-size:13px; font-weight:700; color:var(--text); line-height:1.25; }
+    .sp-count { font-size:11px; font-weight:800; color:var(--text-muted); background:var(--surface); border-radius:999px; padding:2px 9px;
+        box-shadow:inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light); }
+
+    /* horizontal stepper (focused run console) */
+    .sp-step { display:flex; align-items:flex-start; }
+    .sp-step-node { display:flex; flex-direction:column; align-items:center; gap:8px; width:120px; text-align:center; flex:0 0 auto; }
+    .sp-step-dot { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:14px;
+        background:var(--surface); color:var(--text-muted);
+        box-shadow:4px 4px 9px var(--shadow-dark), -4px -4px 9px var(--shadow-light); }
+    .sp-step-dot.done { color:#fff; background:#3fae6b; }
+    .sp-step-dot.running { color:#fff; background:#6d5efc; }
+    .sp-step-cap { font-size:12px; font-weight:600; color:var(--text-muted); }
+    .sp-step-cap.on { color:var(--text); }
+    .sp-step-line { flex:1; height:3px; border-radius:3px; margin-top:18px; background:rgba(154,143,120,.30); }
+    .sp-step-line.done { background:#3fae6b; }
+
+    /* vertical stepper (start-a-run wizard) */
+    .sp-vstep { display:grid; grid-template-columns:44px 1fr; }
+    .sp-vstep-rail { display:flex; flex-direction:column; align-items:center; }
+    .sp-vstep-dot { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:800; flex:0 0 auto;
+        background:var(--surface); color:var(--text-muted); box-shadow:3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light); }
+    .sp-vstep-dot.on { background:var(--accent); color:#fff; }
+    .sp-vstep-line { width:2px; flex:1; background:rgba(154,143,120,.30); margin:6px 0; }
+    .sp-vstep-body { padding:2px 0 26px 4px; }
+    .sp-vstep:last-child .sp-vstep-body { padding-bottom:0; }
+
+    /* selectable picker cards */
+    .sp-pick { display:flex; flex-direction:column; gap:10px; }
+    .sp-pick-card { padding:13px 15px; }
+    .sp-pick-card.sel { outline:2px solid var(--accent); outline-offset:-2px; }
+
+    /* faux form controls (static) */
+    .sp-field { padding:12px 14px; display:flex; align-items:center; justify-content:space-between; color:var(--text); font-weight:600; }
+    .sp-prompt { padding:14px 16px; min-height:104px; color:var(--text); font-size:14px; line-height:1.5; }
+    .sp-prompt .ph { color:var(--text-muted); }
+    .sp-toggle { width:46px; height:26px; border-radius:999px; position:relative; flex:0 0 auto; background:var(--surface);
+        box-shadow:inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light); }
+    .sp-toggle.on { background:var(--accent); box-shadow:none; }
+    .sp-knob { position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:1px 1px 3px rgba(0,0,0,.25); }
+    .sp-toggle.on .sp-knob { left:23px; }
+
+    /* dark cutout hero text */
+    .sp-hero { display:flex; align-items:center; gap:28px; padding:6px 10px; }
+    .sp-hero .sp-hero-main { flex:1; }
+    .sp-hero h2 { margin:0 0 6px; font-size:24px; }
+    .sp-chip-accent { background:var(--accent)!important; color:#fff!important; }
+
+    /* dial sizes */
+    .sp-op-dial { --morph-dial-size:58px; flex:0 0 auto; }
+    .sp-op-dial .morph-dial-value { font-size:14px; }
+    .sp-bigdial { --morph-dial-size:168px; flex:0 0 auto; }
+    .sp-bigdial .morph-dial-value { font-size:34px; }
+    .sp-fieldgroup { display:flex; flex-direction:column; gap:8px; }
+    .sp-cta { width:100%; margin-top:8px; }
+</style>

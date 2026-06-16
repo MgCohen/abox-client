@@ -1,0 +1,42 @@
+@page "/spikes/runs/a"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Runs feed — Variant A: card grid. Each run is a navigable card with project, flow,
+   status and a progress bar. *@
+<SpikeStyles />
+
+<MorphHeader Title="Runs" Subtitle="Everything the orchestrator is working on, across projects.">
+    <Actions><MorphButton Variant="MorphButtonVariant.Primary">＋ Start a run</MorphButton></Actions>
+</MorphHeader>
+
+<MorphGrid Columns="2">
+    @foreach (var r in SpikeData.Runs)
+    {
+        <MorphCard Class="sp-feed-card">
+            <Header>
+                <div class="sp-spread">
+                    <div>
+                        <div class="sp-title">@r.Title</div>
+                        <p class="sp-muted">@r.Project</p>
+                    </div>
+                    <SpikeStatus State="r.State" />
+                </div>
+            </Header>
+            <ChildContent>
+                <div class="sp-col-sm">
+                    <div class="sp-row">
+                        <MorphChip>@r.Flow</MorphChip>
+                        <MorphChip>@r.Phase</MorphChip>
+                        <span class="sp-grow"></span>
+                        <span class="sp-muted">@r.When ago</span>
+                    </div>
+                    <div class="sp-bar"><div class="sp-bar-fill @BarMod(r.State)" style="@($"width:{r.Progress}%")"></div></div>
+                </div>
+            </ChildContent>
+        </MorphCard>
+    }
+</MorphGrid>
+
+@code {
+    private static string BarMod(RunState s) => s switch { RunState.Failed => "f", RunState.Queued => "q", _ => "" };
+}

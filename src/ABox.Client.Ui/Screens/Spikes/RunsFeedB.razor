@@ -1,0 +1,35 @@
+@page "/spikes/runs/b"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Runs feed — Variant B: dense list. One scannable table-like panel: status · run ·
+   flow · progress · age. Highest information density. *@
+<SpikeStyles />
+
+<MorphHeader Title="Runs" Subtitle="Everything the orchestrator is working on, across projects.">
+    <Actions><MorphButton Variant="MorphButtonVariant.Primary">＋ Start a run</MorphButton></Actions>
+</MorphHeader>
+
+<MorphCard>
+    <div class="sp-feed">
+        <div class="sp-feed-row sp-feed-head">
+            <span>Status</span><span>Run</span><span>Flow</span><span>Progress</span><span>Age</span>
+        </div>
+        @foreach (var r in SpikeData.Runs)
+        {
+            <div class="sp-feed-row">
+                <SpikeStatus State="r.State" />
+                <div>
+                    <div class="sp-title">@r.Title</div>
+                    <p class="sp-muted">@r.Project · @r.Phase</p>
+                </div>
+                <MorphChip>@r.Flow</MorphChip>
+                <div class="sp-bar"><div class="sp-bar-fill @BarMod(r.State)" style="@($"width:{r.Progress}%")"></div></div>
+                <span class="sp-muted">@r.When</span>
+            </div>
+        }
+    </div>
+</MorphCard>
+
+@code {
+    private static string BarMod(RunState s) => s switch { RunState.Failed => "f", RunState.Queued => "q", _ => "" };
+}

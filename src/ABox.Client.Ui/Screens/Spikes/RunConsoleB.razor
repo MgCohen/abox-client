@@ -1,0 +1,92 @@
+@page "/spikes/run/b"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Run console — Variant B: dense console. A KPI strip up top, then three columns —
+   operations (each with a progress dial), decisions stream, and agents + live activity. *@
+<SpikeStyles />
+
+<MorphHeader Title="@SpikeData.RunTitle"
+             Subtitle="@($"{SpikeData.RunProject} · {SpikeData.RunFlow} · started {SpikeData.RunStarted}")">
+    <Actions>
+        <div class="sp-row">
+            <MorphButton>Pause</MorphButton>
+            <MorphButton Variant="MorphButtonVariant.Primary">Open PR</MorphButton>
+        </div>
+    </Actions>
+</MorphHeader>
+
+<MorphGrid Columns="4">
+    <MorphStat Value="3 / 5" Label="Operations" />
+    <MorphStat Value="5:05" Label="Elapsed" />
+    <MorphStat Value="60%" Label="Progress" />
+    <MorphStat Value="Building" Label="Phase" />
+</MorphGrid>
+
+<MorphGrid Columns="3" Class="sp-run-grid">
+    <MorphCard Title="Operations">
+        <div class="sp-col-sm">
+            @foreach (var op in SpikeData.Operations)
+            {
+                <MorphPanel Style="MorphStyle.Inset" Class="sp-kan-card">
+                    <div class="sp-row">
+                        <MorphDial Value="op.Progress" Display="@StepDisplay(op)" Class="sp-op-dial" />
+                        <div class="sp-grow">
+                            <div class="sp-title">@op.Name</div>
+                            <p class="sp-muted">@op.Summary</p>
+                        </div>
+                    </div>
+                </MorphPanel>
+            }
+        </div>
+    </MorphCard>
+
+    <MorphCard Title="Decisions">
+        <div class="sp-dec">
+            @foreach (var d in SpikeData.Decisions)
+            {
+                <div class="sp-dec-row">
+                    <span class="sp-dec-badge">@d.Kind</span>
+                    <div class="sp-grow">
+                        <div class="sp-title">@d.Prompt</div>
+                        <p class="sp-muted">@d.Answer · @(d.Human ? "you" : d.Source) · @d.At</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </MorphCard>
+
+    <div class="sp-col">
+        <MorphCard Title="Agents">
+            <div class="sp-col-sm">
+                @foreach (var a in SpikeData.Agents)
+                {
+                    <div class="sp-row">
+                        <MorphAvatar>@a.Name[..1]</MorphAvatar>
+                        <div class="sp-grow">
+                            <div class="sp-title">@a.Name</div>
+                            <p class="sp-muted">@a.Doing</p>
+                        </div>
+                        <span class="sp-dot @a.State.Cls()" style="width:11px;height:11px;border-radius:50%;background:currentColor"></span>
+                    </div>
+                }
+            </div>
+        </MorphCard>
+
+        <MorphCutout>
+            <div class="sp-col-sm" style="padding:4px 6px">
+                <span class="sp-lbl">Now running</span>
+                <strong style="font-size:16px">Builder</strong>
+                <span>Writing OAuthHandler.cs</span>
+            </div>
+        </MorphCutout>
+    </div>
+</MorphGrid>
+
+@code {
+    private static string StepDisplay(Op op) => op.State switch
+    {
+        RunState.Done => "✓",
+        RunState.Running => $"{op.Progress}%",
+        _ => "·",
+    };
+}

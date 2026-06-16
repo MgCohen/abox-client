@@ -1,0 +1,9 @@
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* THROWAWAY spike helper: a colour-coded status pill (dot + label) for a RunState. *@
+<span class="sp-status sp-@State.Cls()"><span class="sp-dot"></span>@(Text ?? State.Label())</span>
+
+@code {
+    [Parameter, EditorRequired] public RunState State { get; set; }
+    [Parameter] public string? Text { get; set; }
+}

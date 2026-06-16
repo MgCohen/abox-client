@@ -1,0 +1,63 @@
+@page "/spikes/run/c"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Run console — Variant C: focused / calm. A dark hero spotlights the current operation
+   with an overall-progress dial; a horizontal stepper shows the whole flow; one slim row holds
+   the latest decision and the active agent. Spacious, single-focus. *@
+<SpikeStyles />
+
+<MorphHeader Title="@SpikeData.RunTitle"
+             Subtitle="@($"{SpikeData.RunProject} · {SpikeData.RunFlow}")">
+    <Actions><a class="back-link" href="">← Runs</a></Actions>
+</MorphHeader>
+
+<MorphCutout>
+    <div class="sp-hero">
+        <MorphDial Value="60" Display="60%" Class="sp-bigdial" />
+        <div class="sp-hero-main">
+            <span class="sp-lbl">Step 3 of 5 · Building</span>
+            <h2>Implement</h2>
+            <p style="margin:0;opacity:.85">Builder is writing <strong>OAuthHandler.cs</strong> — 3:08 elapsed.</p>
+        </div>
+        <SpikeStatus State="RunState.Running" />
+    </div>
+</MorphCutout>
+
+<MorphCard>
+    <div class="sp-step">
+        @for (var i = 0; i < SpikeData.Operations.Length; i++)
+        {
+            var op = SpikeData.Operations[i];
+            <div class="sp-step-node">
+                <div class="sp-step-dot @op.State.Cls()">@(op.State == RunState.Done ? "✓" : (i + 1).ToString())</div>
+                <span class="sp-step-cap @(op.State != RunState.Pending ? "on" : "")">@op.Name</span>
+            </div>
+            @if (i < SpikeData.Operations.Length - 1)
+            {
+                <div class="sp-step-line @(op.State == RunState.Done ? "done" : "")"></div>
+            }
+        }
+    </div>
+</MorphCard>
+
+<MorphGrid Columns="2">
+    <MorphCard Title="Latest decision">
+        <div class="sp-dec-row">
+            <span class="sp-dec-badge">@SpikeData.Decisions[1].Kind</span>
+            <div class="sp-grow">
+                <div class="sp-title">@SpikeData.Decisions[1].Prompt</div>
+                <p class="sp-muted">@SpikeData.Decisions[1].Answer · @SpikeData.Decisions[1].Source · @SpikeData.Decisions[1].At</p>
+            </div>
+        </div>
+    </MorphCard>
+    <MorphCard Title="Active agent">
+        <div class="sp-row">
+            <MorphAvatar>B</MorphAvatar>
+            <div class="sp-grow">
+                <div class="sp-title">Builder</div>
+                <p class="sp-muted">Writing OAuthHandler.cs</p>
+            </div>
+            <SpikeStatus State="RunState.Running" />
+        </div>
+    </MorphCard>
+</MorphGrid>
