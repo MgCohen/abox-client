@@ -1,0 +1,34 @@
+@page "/spikes/agents/a"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Agents — Variant A: roster cards. Each agent a card with avatar, role, live status and
+   what it's on right now. *@
+<SpikeStyles />
+
+<MorphHeader Title="Agents" Subtitle="The workers the orchestrator dispatches." />
+
+<MorphGrid Columns="3">
+    @foreach (var a in SpikeData.AgentRoster)
+    {
+        <MorphCard>
+            <Header>
+                <div class="sp-row">
+                    <MorphAvatar>@a.Name[..1]</MorphAvatar>
+                    <div>
+                        <div class="sp-title">@a.Name</div>
+                        <p class="sp-muted">@a.Role</p>
+                    </div>
+                </div>
+            </Header>
+            <ChildContent>
+                <div class="sp-col-sm">
+                    <SpikeStatus State="a.State" Text="@a.Doing" />
+                    <div class="sp-spread">
+                        <span class="sp-muted">@a.Project</span>
+                        <span class="sp-muted">@a.RunsToday today</span>
+                    </div>
+                </div>
+            </ChildContent>
+        </MorphCard>
+    }
+</MorphGrid>

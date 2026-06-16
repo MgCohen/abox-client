@@ -1,0 +1,31 @@
+@page "/spikes/flows/b"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Flows catalog — Variant B: list. One row per flow: icon, name + blurb, step preview,
+   usage stats, Start. Denser than the gallery. *@
+<SpikeStyles />
+
+<MorphHeader Title="Flows" Subtitle="Reusable processes the orchestrator can run on any project." />
+
+<MorphCard>
+    @foreach (var f in SpikeData.FlowCatalog)
+    {
+        <div class="sp-inbox-item">
+            <span class="sp-flow-icon">@f.Icon</span>
+            <div class="sp-grow">
+                <div class="sp-spread">
+                    <span class="sp-title">@f.Name</span>
+                    <span class="sp-muted">@f.Runs runs · avg @f.AvgDuration</span>
+                </div>
+                <p class="sp-muted">@f.Blurb</p>
+                <div class="sp-wrap" style="margin-top:8px">
+                    @foreach (var step in f.Steps)
+                    {
+                        <MorphChip>@step</MorphChip>
+                    }
+                </div>
+            </div>
+            <MorphButton Variant="MorphButtonVariant.Primary">Start</MorphButton>
+        </div>
+    }
+</MorphCard>

@@ -1,0 +1,37 @@
+@page "/spikes/prs/b"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Pull requests — Variant B: board by state. Columns Draft → Open → Checks failed →
+   Merged; PRs move across as they progress. *@
+<SpikeStyles />
+
+<MorphHeader Title="Pull requests" Subtitle="By state — draft to merged." />
+
+<div class="sp-kan sp-kan-4">
+    @foreach (var state in States)
+    {
+        var inState = SpikeData.PullRequests.Where(p => p.State == state).ToArray();
+        <div class="sp-kan-col">
+            <div class="sp-kan-head">
+                <span class="sp-lbl">@state.Label()</span>
+                <span class="sp-count">@inState.Length</span>
+            </div>
+            @foreach (var pr in inState)
+            {
+                <MorphPanel Class="sp-kan-card">
+                    <span class="sp-mini">#@pr.Number @pr.Title</span>
+                    <p class="sp-muted">@pr.Project</p>
+                    <p class="sp-mono">@pr.Branch</p>
+                    <div class="sp-spread">
+                        <span><span class="sp-diff-plus">+@pr.Plus</span> <span class="sp-diff-minus">−@pr.Minus</span></span>
+                        <span class="sp-muted">@pr.Checks</span>
+                    </div>
+                </MorphPanel>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly PrState[] States = [PrState.Draft, PrState.Open, PrState.ChecksFailed, PrState.Merged];
+}
