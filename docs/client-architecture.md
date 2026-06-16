@@ -1,6 +1,6 @@
 # Client UI architecture — features, screens, and component-owned data
 
-**Status:** 📋 proposed (not yet built) · **Scope:** `src/ABox.Client.Ui` + the two heads · **Owner:** —
+**Status:** ✅ built (PR #10) — steps 1–4 shipped & verified (see status note at the end) · **Scope:** `src/ABox.Client.Ui` + the two heads · **Owner:** —
 
 This document is standalone. Read it cold and you should understand how the client
 UI is organized today, why we're changing it, the target shape, and exactly how to
