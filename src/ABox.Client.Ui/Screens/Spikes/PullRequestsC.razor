@@ -1,0 +1,40 @@
+@page "/spikes/prs/c"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Pull requests — Variant C: depth board. Each column is a raised LANE (a container),
+   and each PR is an inset OBJECT carved into it — instead of flat cards floating on the page. *@
+<SpikeStyles />
+
+<MorphHeader Title="Pull requests" Subtitle="By state — lanes as containers, PRs as objects within." />
+
+<div class="sp-board">
+    @foreach (var state in States)
+    {
+        var inState = SpikeData.PullRequests.Where(p => p.State == state).ToArray();
+        <MorphPanel Class="sp-lane">
+            <div class="sp-lane-head">
+                <span class="sp-lbl">@state.Label()</span>
+                <span class="sp-count">@inState.Length</span>
+            </div>
+            @foreach (var pr in inState)
+            {
+                <MorphPanel Style="MorphStyle.Inset" Class="sp-pr-obj">
+                    <div class="sp-spread">
+                        <span class="sp-title">#@pr.Number</span>
+                        <span class="sp-status sp-@pr.State.Cls()"><span class="sp-dot"></span>@pr.State.Label()</span>
+                    </div>
+                    <span class="sp-strong">@pr.Title</span>
+                    <p class="sp-mono">@pr.Branch</p>
+                    <div class="sp-spread">
+                        <span><span class="sp-diff-plus">+@pr.Plus</span> <span class="sp-diff-minus">−@pr.Minus</span></span>
+                        <span class="sp-muted">@pr.Checks</span>
+                    </div>
+                </MorphPanel>
+            }
+        </MorphPanel>
+    }
+</div>
+
+@code {
+    private static readonly PrState[] States = [PrState.Draft, PrState.Open, PrState.ChecksFailed, PrState.Merged];
+}
