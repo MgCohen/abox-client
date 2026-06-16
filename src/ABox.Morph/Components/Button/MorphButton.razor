@@ -3,7 +3,7 @@
 @* A native <button> styled as a Morph surface: raised at rest, pressed into an inset on :active
    (pure CSS, no JS). A real button element, so semantics/focus/keyboard are free, and unmatched
    attributes — @onclick, type, disabled, aria-* — splat straight onto it. Project-neutral, no logic. *@
-<button class="@($"morph-button {VariantClass} {Class}")" @attributes="Attributes">@ChildContent</button>
+<button class="@($"morph-button morph-control {VariantClass} {Class}")" @attributes="Attributes">@ChildContent</button>
 
 @code {
     [Parameter] public MorphButtonVariant Variant { get; set; } = MorphButtonVariant.Secondary;

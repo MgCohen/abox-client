@@ -1,0 +1,22 @@
+/* Control-atom state vocabulary — the shared focus / disabled / reduced-motion rules every
+   interactive control (button · toggle · slider) wears via the `morph-control` class. Promoted
+   out of MorphButton so new controls can't silently re-invent and visibly disagree. Pairs with
+   the --morph-shadow-* and --morph-disabled-opacity tokens in theme.css. Distinct from the
+   staged .neu-* surfaces. */
+.morph-control:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.morph-control:disabled {
+    opacity: var(--morph-disabled-opacity);
+    cursor: not-allowed;
+}
+
+/* New controls add slide/press motion; honour the OS reduced-motion preference for all of them
+   at once (the hand-rolled .morph-button transition had no such guard before this). */
+@media (prefers-reduced-motion: reduce) {
+    .morph-control {
+        transition: none;
+    }
+}

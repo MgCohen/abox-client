@@ -1,0 +1,48 @@
+@namespace ABox.Morph
+
+@* A neumorphic range input — a restyled native <input type="range">, so role and keyboard are
+   free. Inset-groove track, raised circular thumb. Pure CSS, no JS. Two-way @bind-Value (double)
+   with Min / Max / Step. D3: the neumorphic light source is fixed top-left, so this control is not
+   RTL-aware (known constraint). The native element gives a role but not a *name*: give the slider
+   an accessible name via aria-label or a wrapping <label>. Unmatched attributes — disabled,
+   aria-*, name — splat onto the input. *@
+<input type="range" class="@($"morph-slider morph-control {Class}")"
+       min="@Min.ToString(CultureInfo.InvariantCulture)"
+       max="@Max.ToString(CultureInfo.InvariantCulture)"
+       step="@Step.ToString(CultureInfo.InvariantCulture)"
+       value="@Value.ToString(CultureInfo.InvariantCulture)"
+       @oninput="OnInput" @attributes="Attributes" />
+
+@code {
+    [Parameter] public double Value { get; set; }
+
+    [Parameter] public EventCallback<double> ValueChanged { get; set; }
+
+    /// <summary>Supplied automatically by <c>@bind-Value</c> (decision D1). Unused by the control
+    /// itself — it's here only so a future EditForm/validation consumer gets a field expression
+    /// without this becoming an <c>InputBase&lt;T&gt;</c>.</summary>
+    [Parameter] public Expression<Func<double>>? ValueExpression { get; set; }
+
+    [Parameter] public double Min { get; set; } = 0;
+
+    [Parameter] public double Max { get; set; } = 100;
+
+    [Parameter] public double Step { get; set; } = 1;
+
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Everything else — <c>disabled</c>, <c>aria-*</c>, <c>name</c>, <c>data-*</c> —
+    /// passes through to the underlying range input.</summary>
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IDictionary<string, object>? Attributes { get; set; }
+
+    // oninput fires continuously through a drag and on keyboard step, so the bound value tracks live.
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        if (double.TryParse(e.Value as string, NumberStyles.Float, CultureInfo.InvariantCulture, out var v))
+        {
+            Value = v;
+            await ValueChanged.InvokeAsync(Value);
+        }
+    }
+}

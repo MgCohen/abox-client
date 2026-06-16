@@ -1,6 +1,17 @@
 # Morph next steps — interactive controls
 
-**Status:** 📋 planned (not started) · **Scope:** `src/ABox.Morph` (+ demo) · **Owner:** —
+**Status:** 🚧 in progress · **Scope:** `src/ABox.Morph` (+ demo) · **Owner:** —
+
+> **Built (2026-06-15):** the controls track is shipped — PR-A verification net
+> (`specs/morph-components.spec.mjs`: state-vocabulary + `@bind` assertions, live-verified in
+> Chromium), PR-0a canonical shadow tokens (`--morph-shadow-raised{,-sm}` / `--morph-shadow-inset`
+> in `theme.css`; dial-well took its intended ≤1px unify), PR-0b shared control-state vocabulary
+> (`Theme/controls.css` `.morph-control` — focus ring · disabled · reduced-motion), and the two
+> controls **`MorphToggle`** + **`MorphSlider`** (`Components/Toggle`, `Components/Slider`), both on
+> the native-element + CSS-only + `@bind-Value` recipe. The screenshot baseline is committed for
+> Linux only (the platform it was run on); capture the win32 baseline with `npm run test:update`.
+> **Not built:** PR-3/§5 **`MorphKnob`** stays GATED (deliberately — it's the JS-interop decision);
+> PR-1's Avatar→Circle collapse is still open (its dial-caption nit was folded in here).
 
 This document is standalone and meant to be picked up cold. It plans the next slice of
 the `ABox.Morph` component library: **interactive controls** (toggle, slider, and an
