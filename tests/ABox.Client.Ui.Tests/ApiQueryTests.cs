@@ -120,6 +120,29 @@ public class ApiQueryTests
     }
 
     [Fact]
+    public async Task Invalidate_during_a_first_load_drops_the_in_flight_result()
+    {
+        var clock = new[] { DateTimeOffset.UnixEpoch };
+        var query = new ApiQuery(() => clock[0]);
+        var gate = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var notified = 0;
+        query.OnChange += () => notified++;
+
+        var read = query.GetAsync("k", _ => gate.Task, Stale); // in flight
+        query.Invalidate("k");                                 // orphan the entry (1 OnChange)
+        var notifiedAfterInvalidate = notified;
+        gate.SetResult(99);
+
+        Assert.Equal(99, await read);                          // caller still gets the value it asked for
+        Assert.Equal(notifiedAfterInvalidate, notified);       // ...but the orphaned commit did NOT notify
+
+        var calls = 0;
+        var after = await query.GetAsync("k", _ => { calls++; return Task.FromResult(7); }, Stale);
+        Assert.Equal(7, after); // the stale 99 was not stored — next read refetches
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
     public async Task SetData_marks_the_entry_fresh_so_a_stale_read_is_served_from_cache()
     {
         var clock = new[] { DateTimeOffset.UnixEpoch };

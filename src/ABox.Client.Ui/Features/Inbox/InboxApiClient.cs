@@ -14,7 +14,7 @@ namespace ABox.Client.Ui.Features.Inbox;
 /// </summary>
 public sealed class InboxApiClient(HttpClient http, ApiQuery query)
 {
-    private const string InboxKey = "inbox";
+    private const string InboxKey = CacheKeys.Inbox;
 
     public Task<InboxItemView[]?> GetItemsAsync(CancellationToken ct = default) =>
         query.GetAsync(InboxKey,
@@ -30,8 +30,10 @@ public sealed class InboxApiClient(HttpClient http, ApiQuery query)
     public async Task CompleteAsync(Guid id, CancellationToken ct = default) =>
         await PatchFromAsync(await http.PostAsync($"inbox/{id}/complete", content: null, ct), prepend: false, ct);
 
-    // Splice the server-echoed item into the cached list: a new note is prepended; an updated one
-    // replaces its entry by id. No-op against an unloaded cache — the page's next read fetches then.
+    // Splice the server-echoed item into the cached list: a new note is prepended (deduped by id, so
+    // a re-echoed item can't double-row); an updated one replaces its entry by id. Best-effort — a
+    // no-op against an unloaded cache, which is safe because every caller re-reads the list right
+    // after (the item is already persisted server-side; the re-read fetches the authoritative order).
     private async Task PatchFromAsync(HttpResponseMessage response, bool prepend, CancellationToken ct)
     {
         response.EnsureSuccessStatusCode();
@@ -43,7 +45,7 @@ public sealed class InboxApiClient(HttpClient http, ApiQuery query)
         {
             var current = items ?? [];
             return prepend
-                ? [item, .. current]
+                ? [item, .. current.Where(existing => existing.Id != item.Id)]
                 : [.. current.Select(existing => existing.Id == item.Id ? item : existing)];
         });
     }

@@ -1,6 +1,8 @@
 @page "/inbox"
 @namespace ABox.Client.Ui.Features.Inbox
 @inject InboxApiClient Api
+@inject ApiQuery Query
+@implements IDisposable
 
 @* The inbox: notes captured for the orchestrator, live from the ABox server's GET /inbox.
    Smart component — owns the fetch + loading/error state, the add-note composer, and the
@@ -67,7 +69,20 @@ else
     private string? _error;
     private string _newTitle = "";
 
+    protected override void OnInitialized() => Query.OnChange += OnChanged;
+
     protected override Task OnInitializedAsync() => Load();
+
+    // A background revalidation (or another surface's cache write) landed — re-read the
+    // now-current list and repaint. Cache-served when fresh; RunAsync owns loading/error UX.
+    private async void OnChanged()
+    {
+        try { _items = await Api.GetItemsAsync(); }
+        catch { /* keep last good; RunAsync surfaces errors */ }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Query.OnChange -= OnChanged;
 
     // The list is cached (ApiQuery), so return visits within staleTime are instant. Refresh/Retry
     // force a fresh read by dropping the cache entry first; mutations patch the cache in place

@@ -13,7 +13,7 @@ namespace ABox.Client.Ui.Features.Projects;
 /// </summary>
 public sealed class ProjectsApiClient(HttpClient http, ApiQuery query)
 {
-    private const string ProjectsKey = "projects";
+    private const string ProjectsKey = CacheKeys.Projects;
 
     public Task<ProjectDto[]?> GetProjectsAsync(CancellationToken ct = default) =>
         query.GetAsync(ProjectsKey,

@@ -8,5 +8,5 @@ namespace ABox.Client.Ui.Features.Kpis;
 public sealed class KpisApiClient(ApiQuery query)
 {
     public Task<KpiDto[]> GetAsync(Guid projectId) =>
-        query.GetAsync($"kpis:{projectId}", _ => KpisStubData.ForAsync(projectId), TimeSpan.FromSeconds(30));
+        query.GetAsync(CacheKeys.Kpis(projectId), _ => KpisStubData.ForAsync(projectId), TimeSpan.FromSeconds(30));
 }

@@ -8,5 +8,5 @@ namespace ABox.Client.Ui.Features.Agents;
 public sealed class AgentsApiClient(ApiQuery query)
 {
     public Task<AgentDto[]> GetAsync(Guid projectId) =>
-        query.GetAsync($"agents:{projectId}", _ => AgentsStubData.ForAsync(projectId), TimeSpan.FromSeconds(30));
+        query.GetAsync(CacheKeys.Agents(projectId), _ => AgentsStubData.ForAsync(projectId), TimeSpan.FromSeconds(30));
 }
