@@ -8,6 +8,23 @@
     <link rel="stylesheet" href="_content/ABox.Morph/morph.bundle.css" />
     <link rel="stylesheet" href="_content/ABox.Client.Ui/css/app.css" />
     <link rel="icon" href="data:,">
+    <!-- Theme: the single source of the effective-theme rule (mirror of the web head's). Runs
+         synchronously pre-paint (no flash), tracks OS changes, exposes aboxTheme(mode). -->
+    <script>
+        (function () {
+            var KEY = 'abox-theme';
+            var mq = matchMedia('(prefers-color-scheme: dark)');
+            function paint() {
+                var m = localStorage.getItem(KEY) || 'system';
+                var dark = m === 'dark' || (m === 'system' && mq.matches);
+                var el = document.documentElement;
+                if (dark) el.setAttribute('data-theme', 'dark'); else el.removeAttribute('data-theme');
+            }
+            window.aboxTheme = function (mode) { if (mode != null) localStorage.setItem(KEY, mode); paint(); };
+            mq.addEventListener('change', paint);
+            paint();
+        })();
+    </script>
 </head>
 
 <body>

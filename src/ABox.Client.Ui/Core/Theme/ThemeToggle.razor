@@ -1,0 +1,30 @@
+@namespace ABox.Client.Ui.Core.Theme
+@inject ThemeService Theme
+@implements IDisposable
+
+@* Cycles light → dark → system. Reads/persists via ThemeService; the icon reflects the choice. *@
+<MorphButton class="theme-toggle" @onclick="Theme.CycleAsync"
+             title="@Title" aria-label="@Title">@Icon</MorphButton>
+
+@code {
+    protected override void OnInitialized() => Theme.OnChange += OnChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await Theme.InitAsync();
+    }
+
+    private string Icon => Theme.Mode switch
+    {
+        ThemeMode.Light => "☀",
+        ThemeMode.Dark => "☾",
+        _ => "◐",
+    };
+
+    private string Title => $"Theme: {Theme.Mode} (click to change)";
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Theme.OnChange -= OnChanged;
+}

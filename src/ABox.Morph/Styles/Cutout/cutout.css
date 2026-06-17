@@ -39,8 +39,8 @@
    the floor tokens above — it is the thing resting on the purple. This generalises to any depth. */
 .cutout-floor .neu-raised > *,
 .cutout-floor .neu-inset > * {
-    --shadow-dark: rgba(166, 143, 108, 0.72);
-    --shadow-light: rgba(255, 255, 255, 0.95);
+    --shadow-dark: var(--surface-shadow-dark);
+    --shadow-light: var(--surface-shadow-light);
 }
 
 .cutout-ring {

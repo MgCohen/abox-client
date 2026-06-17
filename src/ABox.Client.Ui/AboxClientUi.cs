@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using ABox.Morph;
 using ABox.Client.Ui.Core.Data;
+using ABox.Client.Ui.Core.Theme;
 using ABox.Client.Ui.Features.Agents;
 using ABox.Client.Ui.Features.Kpis;
 using ABox.Client.Ui.Features.Projects;
@@ -25,6 +26,9 @@ public static class AboxClientUi
         // The shared server-read cache (keyed, deduped, stale-while-revalidate). Singleton so
         // every feature/widget shares one cache + one in-flight request per key.
         services.AddSingleton<ApiQuery>();
+
+        // Theme mode (light/dark/system): persists the choice + applies the data-theme attribute.
+        services.AddScoped<ThemeService>();
 
         // Each feature registers its own services (Morph's AddRaised/AddInset pattern).
         services.AddProjects();
