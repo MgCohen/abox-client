@@ -26,31 +26,55 @@ There is a real token layer in [`Theme/theme.css`](../src/ABox.Morph/Theme/theme
 Almost every component (`chip`, `stat`, `card`, `panel`, `dial`, `avatar`, `button`) already
 reads these via `var()`. That is why each palette in the spike was **one line of variable
 overrides** — the happy path works. A grep for hard-coded colours across all component/style CSS
-returns hits in **only two files**: `button.css` and `cutout.css`. Everything below is that short
-list.
+returns hits in **only two files**: `button.css` and `cutout.css`.
 
 ---
 
-## The gaps
+## The one principle behind the gaps
 
-### 1. No "text-on-accent" token (hard-coded `#fff`)
-[`Components/Button/button.css`](../src/ABox.Morph/Components/Button/button.css) — the primary
-button fills with `var(--accent)` but hard-codes its text colour:
+Almost every gap below is the same missing idea, stated once:
 
-```css
-.morph-button-primary { background: var(--accent); color: #fff; }
-```
+> **Every _fill_ token ships with its paired _on-_ token (the colour that sits on top of it),
+> and every _surface_ ships with its _shadow pair_ (the light/dark used to bevel it).**
 
-A light/white or pale accent makes the label vanish (a "white as primary" scheme needed a manual
-override). Several spots also conflate "accent" with "text in the accent colour" — e.g.
-`MorphChip` and `MorphStat` use `color: var(--accent)` for their **text**.
+The system already has two correct pairs — `--bg` ↔ `--text` (fill + the text on it) and
+`--surface` ↔ `--shadow-dark/light` (surface + its bevel). The gaps are the places where a fill
+or surface is **missing its partner**, **hard-codes the partner inline**, or has **only one set
+where it needs one per mode**. Close them by completing the pairs, not by patching each component.
 
-**Fix:** add a paired token, e.g. `--on-accent` (text/icon colour to sit on `--accent`), and use
-it wherever accent is a *fill*. Keep `--accent` for "accent as text" separately if needed.
+---
 
-### 2. The cut-out floor & bevels are hard-coded (biggest gap)
+## Gaps, as instances of that principle
+
+### A. Fill tokens with no `on-` partner
+- **`--accent` has no `--on-accent`.** [`Components/Button/button.css`](../src/ABox.Morph/Components/Button/button.css)
+  fills the primary button with `var(--accent)` but hard-codes the text colour:
+  ```css
+  .morph-button-primary { background: var(--accent); color: #fff; }
+  ```
+  A light/pale accent makes the label vanish (the "white as primary" scheme needed a manual
+  override). The throwaway spikes are the evidence: every `color:#fff` placed on an accent fill
+  (`.sp-vstep-dot.on`, `.sp-urgent`, `.sp-chip-accent`, …) is a future `--on-accent` site.
+- **There is no secondary brand fill.** There is `--accent` plus the status-ish
+  `--green/--orange/--blue`, but no `--accent-2`. Exploring "primary + secondary" schemes required
+  inventing one.
+
+**Fix (one rule, applied twice):** add `--on-accent`, and add `--accent-2` + `--on-accent-2`. Use
+the `on-` token wherever the accent is a *fill*. (Keep `--accent` as a legitimate *text* colour for
+`MorphChip`/`MorphStat`, which is a separate, valid use.)
+
+### B. A surface with only one shadow pair (not mode-aware)
+`--shadow-light` is white and `--shadow-dark` is a warm brown — correct on the light surface, wrong
+on a dark one (a dark theme needs a faint light highlight + near-black dark). The neumorphic
+shadows are *derived* from these two tokens (good), but there is only **one** pair, so dark mode
+can't flip cleanly.
+
+**Fix:** define a second, dark-tuned shadow pair (e.g. a `[data-theme="dark"]` token block) so the
+same components read a mode-appropriate pair — the surface contract, per mode.
+
+### C. The cut-out is a surface that hard-codes instead of declaring its contract
 [`Styles/Cutout/cutout.css`](../src/ABox.Morph/Styles/Cutout/cutout.css) — the floor gradient and
-every bevel layer are literal colours, not tokens:
+every bevel layer are literal colours:
 
 ```css
 .cutout-floor { background:
@@ -59,44 +83,33 @@ every bevel layer are literal colours, not tokens:
 .cutout-ring  { box-shadow: inset ... rgba(18,8,38,.89) ...; }       /* bevel, fixed */
 ```
 
-Because none of this is a variable, the cut-out can't follow the theme — re-colouring it requires
-overriding `.cutout-floor` by hand. (One *related* symptom — Raised/Inset elements dropped on the
-floor reading as a white "glow" — has already been addressed: the floor now re-maps
-`--shadow-dark/light` for its nested surfaces. The floor/bevel **colours** are still untokenized.)
+The **shadow** half of the contract already landed: the floor re-maps `--shadow-dark/light` for the
+surfaces nested on it (so they don't glow). What's missing is the **fill** half — the floor/bevel
+*colours* are still literal, so the cut-out can't follow the theme.
 
-**Fix:** tokenize the colours too — at minimum `--cutout-bg` (floor) and a small set of bevel
-tokens (or derive the bevel from a single `--cutout-shade`). Then a cut-out re-colours with the
-rest of the theme.
+**Fix:** treat the cut-out as a surface and give it the standard contract — `--cutout-bg` (floor)
+plus a small bevel set (or derive the bevel from a single `--cutout-shade`). No bespoke handling;
+it's just another surface declaring its pair.
 
-### 3. No secondary-accent slot
-There is `--accent` plus the status-ish `--green/--orange/--blue`, but **no second brand accent**
-(`--accent-2`). Exploring "primary + secondary" colour schemes required inventing one.
+---
 
-**Fix:** add `--accent-2` (and its `--on-accent-2`) as first-class tokens.
+## The one gap that isn't about pairs: a scope invariant
 
-### 4. Some text uses `color: inherit`, not the token
 [`Components/Card/card.css`](../src/ABox.Morph/Components/Card/card.css) — the card title is
-`color: inherit`, so it rides the document's cascaded `color` rather than `var(--text)`.
-Overriding the `--text` **variable** on a scope did **not** re-colour titles until `color:
-var(--text)` was also set on that scope.
+`color: inherit`, so it rides the document's cascaded `color` rather than `var(--text)`. Overriding
+the `--text` **variable** on a scope did **not** re-colour titles until `color: var(--text)` was
+also set on that scope.
 
-**Fix:** components should read `var(--text)` explicitly (or a theme scope must always set both the
-token and `color`). Audit for other `inherit`/default-`color` reliance.
-
-### 5. Shadows are not mode-aware
-`--shadow-light` is white and `--shadow-dark` is a warm brown — correct on the light surface, wrong
-on a dark one (a dark theme needs a faint light highlight + near-black dark). The neumorphic
-shadows are *derived* from these two tokens (good), but there is only **one** set, so dark mode
-can't just flip values cleanly.
-
-**Fix:** define a second, dark-tuned shadow pair (or a `[data-theme="dark"]` token block) so the
-same components read mode-appropriate shadows.
+**Fix (pick one invariant, enforce it — don't chase stragglers):** either every component reads
+`var(--text)` explicitly, **or** every theme scope (`:root`, `[data-theme]`, `.cutout-floor`, …)
+always sets `color` alongside `--text`. State it as policy so the class of bug can't recur.
 
 ---
 
 ## Net
 
-Closing these five — `--accent-2` + `--on-accent(-2)`, **tokenize the cut-out colours**, replace
-`color: inherit` with `var(--text)`, and add a dark-mode token set — makes a full reskin a single
-edit to `theme.css`. Each is small and bounded (the same shape as the already-landed cut-out
-shadow-token re-map). When done, a whole-app re-theme needs no per-component or per-screen CSS.
+Completing the pairs — `--on-accent`, `--accent-2` + `--on-accent-2`, a dark-mode shadow pair, and
+the cut-out's `--cutout-bg`/bevel tokens — plus the single `color`↔`--text` scope invariant, makes
+a full reskin a single edit to `theme.css`. It is one idea (every fill/surface ships its partner)
+applied in a few places, not five independent fixes. When done, a whole-app re-theme needs no
+per-component or per-screen CSS.
