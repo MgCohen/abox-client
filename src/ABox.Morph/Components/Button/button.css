@@ -23,7 +23,7 @@
 /* Primary — accent fill; still presses in. */
 .morph-button-primary {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
 }
 
 .morph-button-primary:active {

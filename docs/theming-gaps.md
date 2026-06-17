@@ -1,6 +1,10 @@
 # Theming & tokenization gaps
 
-**Status:** findings · **Scope:** `src/ABox.Morph/Theme` + the Morph components/styles · **Owner:** —
+**Status:** implemented · **Scope:** `src/ABox.Morph/Theme` + the Morph components/styles · **Owner:** —
+
+> **Resolved.** The token contract below is now in the base — see [Resolution](#resolution) at the
+> end. This document is kept as the rationale. All changes were behavior-preserving (token defaults
+> equal the previous literals; the demo `/components` visual baseline still passes).
 
 This document records gaps found while exploring colour palettes in a throwaway spike (since
 discarded). The goal of that exercise: confirm that re-skinning the whole app — background,
@@ -113,3 +117,27 @@ the cut-out's `--cutout-bg`/bevel tokens — plus the single `color`↔`--text` 
 a full reskin a single edit to `theme.css`. It is one idea (every fill/surface ships its partner)
 applied in a few places, not five independent fixes. When done, a whole-app re-theme needs no
 per-component or per-screen CSS.
+
+---
+
+## Resolution
+
+Landed in `theme.css` and the consuming slices/components:
+
+- **`--on-accent`** added (default `#fff`); `button.css` primary now reads `var(--on-accent)`
+  instead of hard-coding white. (`MorphChip`/`MorphStat` keep `--accent` as *text*, by design.)
+- **`--accent-2` + `--on-accent-2`** added as first-class fill/on pairs (default warm secondary;
+  the colour is a placeholder for design to confirm — no component consumes it yet).
+- **Cut-out tokenized** — `--cutout-bg` (floor fill) and `--cutout-shade` (RGB triplet for the
+  bevel insets) added to `theme.css`; `cutout.css` consumes them for the floor, the ring bevel, and
+  the nested-surface shadow re-map. A theme recolours the cut-out by setting `--cutout-bg`.
+- **Scope invariant** — `.morph-card-title` and `.morph-header-title` now read `color: var(--text)`
+  explicitly, so a theme scope that overrides `--text` recolours titles without also having to set
+  `color`.
+- **Dark-mode shadow pair** — *not* shipped: dark mode is a feature (needs a full `[data-theme]`
+  token set + a toggle + design), and the contract above already makes it a clean drop-in. Deferred
+  intentionally rather than ship a dormant, untuned theme block.
+
+Remaining literals in `cutout.css` are theme-neutral highlights/edges (white text on the dark
+floor, the ring's white bevel edge) and the nested re-map's beige pair, which mirrors the root
+`--shadow-*` defaults (CSS has no clean "revert to the root value" for a custom property).

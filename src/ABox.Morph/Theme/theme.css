@@ -10,11 +10,20 @@
     --text: #4d4434;
     --text-muted: #9a8f78;
     --accent: #6d5efc;
+    --on-accent: #fff;            /* text/icon that sits on an --accent fill */
+    --accent-2: #e08a3f;          /* secondary brand accent (fill) */
+    --on-accent-2: #fff;          /* text/icon that sits on an --accent-2 fill */
     --green: #4a9e57;
     --orange: #d39a2c;
     --blue: #5d8cf0;
     --shadow-dark: rgba(166, 143, 108, 0.72);
     --shadow-light: rgba(255, 255, 255, 0.95);
+
+    /* Cut-out surface (consumed by Styles/Cutout) — themeable like any other surface: a theme
+       recolours the cut-out by overriding --cutout-bg (floor fill) and --cutout-shade (the deep
+       bevel base, given as an RGB triplet so the ring can vary its alpha: rgba(var(--cutout-shade), a)). */
+    --cutout-bg: linear-gradient(150deg, rgb(102, 102, 225) 0%, rgb(166, 121, 251) 100%);
+    --cutout-shade: 18, 8, 38;
 
     /* Canonical control-atom bevels — the shared vocabulary for interactive controls
        (button · chip · toggle · slider). Distinct from the staged .neu-* surfaces, which are
