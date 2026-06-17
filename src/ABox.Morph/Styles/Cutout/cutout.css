@@ -28,6 +28,25 @@
     --text-muted: rgba(255, 255, 255, 0.72);
 }
 
+/* The floor is also a dark, saturated SURFACE: re-map the neumorphic shadow tokens so any
+   Raised/Inset dropped on it — and the control bevels (chip/button/stat/dial) built from the
+   same tokens — cast dark-indigo depth with a faint highlight, instead of the beige/white pair
+   that reads as a white glow on the purple. The composite --morph-shadow-* tokens resolve
+   --shadow-dark/light lazily at point of use, so they adapt here for free. */
+.cutout-floor {
+    --shadow-dark: rgba(18, 8, 38, 0.55);
+    --shadow-light: rgba(196, 170, 255, 0.18);
+}
+
+/* A nested Morph surface re-establishes the light material, so its CONTENTS revert to the beige
+   pair (an avatar on a raised chip, tiles in an inset well…). The surface's OWN shadow still uses
+   the floor tokens above — it is the thing resting on the purple. This generalises to any depth. */
+.cutout-floor .neu-raised > *,
+.cutout-floor .neu-inset > * {
+    --shadow-dark: rgba(166, 143, 108, 0.72);
+    --shadow-light: rgba(255, 255, 255, 0.95);
+}
+
 .cutout-ring {
     position: absolute;
     top: 50%;
