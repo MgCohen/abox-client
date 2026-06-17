@@ -122,6 +122,28 @@ body {
     gap: 8px;
 }
 
+/* Inbox composer — an inset field that matches the neumorphic surface (same recipe as
+   .nav a.active). Sits in a .row beside the Add button and grows to fill the width. */
+.inbox-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font: inherit;
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+}
+
+.inbox-input::placeholder {
+    color: var(--text-muted);
+}
+
+.inbox-input:disabled {
+    opacity: 0.6;
+}
+
 #blazor-error-ui {
     display: none;
 }

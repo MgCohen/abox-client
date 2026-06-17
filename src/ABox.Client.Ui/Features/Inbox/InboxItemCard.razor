@@ -1,0 +1,56 @@
+@namespace ABox.Client.Ui.Features.Inbox
+
+@* Dumb, feature-bound: renders one InboxItemView — title, status chip, tags and the relative
+   age — with inline Seen/Complete actions. No data access; the smart InboxPage owns the fetch
+   and runs the mutations via the EventCallbacks. *@
+<MorphCard>
+    <Header>
+        <div class="row">
+            <strong>@Item.Title</strong>
+            <MorphChip>@Status</MorphChip>
+        </div>
+    </Header>
+    <ChildContent>
+        @if (Item.Tags.Count > 0)
+        {
+            <div class="chip-row">
+                @foreach (var tag in Item.Tags)
+                {
+                    <MorphChip>@tag</MorphChip>
+                }
+            </div>
+        }
+        <p class="muted">Added @RelativeTime(Item.CreatedAt)@(Item.CompletedAt is null ? "" : $" · completed {RelativeTime(Item.CompletedAt.Value)}")</p>
+        @if (Item.CompletedAt is null)
+        {
+            <div class="btn-row">
+                @if (Item.SeenAt is null)
+                {
+                    <MorphButton @onclick="() => OnSeen.InvokeAsync(Item.Id)" disabled="@Busy">Mark seen</MorphButton>
+                }
+                <MorphButton Variant="MorphButtonVariant.Primary" @onclick="() => OnComplete.InvokeAsync(Item.Id)" disabled="@Busy">Complete</MorphButton>
+            </div>
+        }
+    </ChildContent>
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public InboxItemView Item { get; set; } = default!;
+
+    // True while a mutation is in flight, so the page can lock the whole list's actions.
+    [Parameter] public bool Busy { get; set; }
+
+    [Parameter] public EventCallback<Guid> OnSeen { get; set; }
+    [Parameter] public EventCallback<Guid> OnComplete { get; set; }
+
+    private string Status => Item.CompletedAt is not null ? "Done" : Item.SeenAt is not null ? "Seen" : "New";
+
+    private static string RelativeTime(DateTimeOffset when)
+    {
+        var delta = DateTimeOffset.UtcNow - when;
+        if (delta < TimeSpan.FromMinutes(1)) return "just now";
+        if (delta < TimeSpan.FromHours(1)) return $"{(int)delta.TotalMinutes}m ago";
+        if (delta < TimeSpan.FromDays(1)) return $"{(int)delta.TotalHours}h ago";
+        return $"{(int)delta.TotalDays}d ago";
+    }
+}

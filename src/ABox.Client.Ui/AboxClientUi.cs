@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using ABox.Morph;
 using ABox.Client.Ui.Core.Data;
 using ABox.Client.Ui.Features.Agents;
+using ABox.Client.Ui.Features.Inbox;
 using ABox.Client.Ui.Features.Kpis;
 using ABox.Client.Ui.Features.Projects;
 using ABox.Client.Ui.Features.Tasks;
@@ -31,6 +32,7 @@ public static class AboxClientUi
         services.AddKpis();
         services.AddTasks();
         services.AddAgents();
+        services.AddInbox();
 
         // Morph surfaces/transitions (same tuning across heads).
         services.AddMorph(o => { o.LoadTimeout = 1500; o.SwapDelay = 0; });
