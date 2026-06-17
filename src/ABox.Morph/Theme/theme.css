@@ -14,8 +14,13 @@
     --green: #4a9e57;
     --orange: #d39a2c;
     --blue: #5d8cf0;
-    --shadow-dark: rgba(166, 143, 108, 0.72);
-    --shadow-light: rgba(255, 255, 255, 0.95);
+    /* The neumorphic surface pair. --shadow-dark/light are "the current surface's" pair — a floor
+       (e.g. the cut-out) overrides them locally; --surface-shadow-* hold the theme/mode default so a
+       nested surface can revert to it. A mode (theme.dark.css) overrides --surface-shadow-* once. */
+    --surface-shadow-dark:  rgba(166, 143, 108, 0.72);
+    --surface-shadow-light: rgba(255, 255, 255, 0.95);
+    --shadow-dark:  var(--surface-shadow-dark);
+    --shadow-light: var(--surface-shadow-light);
 
     /* Cut-out surface (consumed by Styles/Cutout) — themeable like any other surface: a theme
        recolours the cut-out by overriding --cutout-bg (floor fill) and --cutout-shade (the deep

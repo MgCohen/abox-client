@@ -49,6 +49,18 @@ body {
     color: var(--text);
 }
 
+.topbar-end {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.theme-toggle {
+    font-size: 15px;
+    line-height: 1;
+    padding: 8px 12px;
+}
+
 .nav {
     font-size: 14px;
     display: flex;

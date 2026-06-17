@@ -1,0 +1,21 @@
+/* Dark mode — overrides the light token set from theme.css, applied when <html data-theme="dark">.
+   Only tokens are overridden; every component re-skins for free (theming-modes-plan.md §1).
+
+   Neumorphism on dark is the hard part: the highlight must be a FAINT light (~5% white) and the
+   shadow near-black, or the raised/inset bevels go flat. --shadow-dark/light are NOT redefined here
+   — they reference --surface-shadow-* (theme.css), so overriding that pair flows everywhere,
+   including the cut-out's nested-surface revert. */
+:root[data-theme="dark"] {
+    --bg:           #1b1e24;
+    --surface:      #23272f;
+    --text:         #e7eaf0;
+    --text-muted:   #9aa1ad;
+    --accent:       #8b93ff;          /* lifted so it reads on dark */
+    --on-accent:    #15171d;          /* dark text on the lighter accent */
+
+    --surface-shadow-dark:  rgba(0, 0, 0, 0.55);
+    --surface-shadow-light: rgba(255, 255, 255, 0.05);
+
+    --cutout-bg:    linear-gradient(150deg, #3a3f96 0%, #5a49d6 100%);
+    --cutout-shade: 0, 0, 8;
+}
