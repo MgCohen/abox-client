@@ -20,7 +20,7 @@
                 }
             </div>
         }
-        <p class="muted">Added @RelativeTime(Item.CreatedAt)@(Item.CompletedAt is null ? "" : $" · completed {RelativeTime(Item.CompletedAt.Value)}")</p>
+        <p class="muted">Added @Age@(CompletedAge is null ? "" : $" · completed {CompletedAge}")</p>
         @if (Item.CompletedAt is null)
         {
             <div class="btn-row">
@@ -44,13 +44,6 @@
     [Parameter] public EventCallback<Guid> OnComplete { get; set; }
 
     private string Status => Item.CompletedAt is not null ? "Done" : Item.SeenAt is not null ? "Seen" : "New";
-
-    private static string RelativeTime(DateTimeOffset when)
-    {
-        var delta = DateTimeOffset.UtcNow - when;
-        if (delta < TimeSpan.FromMinutes(1)) return "just now";
-        if (delta < TimeSpan.FromHours(1)) return $"{(int)delta.TotalMinutes}m ago";
-        if (delta < TimeSpan.FromDays(1)) return $"{(int)delta.TotalHours}h ago";
-        return $"{(int)delta.TotalDays}d ago";
-    }
+    private string Age => RelativeTime.Format(Item.CreatedAt);
+    private string? CompletedAge => Item.CompletedAt is { } completed ? RelativeTime.Format(completed) : null;
 }

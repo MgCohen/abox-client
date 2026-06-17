@@ -69,33 +69,16 @@ else
 
     protected override Task OnInitializedAsync() => Load();
 
-    // The list is cached (ApiQuery), so return visits within staleTime are instant.
-    // Refresh/Retry force a fresh read by dropping the cache entry first.
+    // The list is cached (ApiQuery), so return visits within staleTime are instant. Refresh/Retry
+    // force a fresh read by dropping the cache entry first; mutations patch the cache in place
+    // (InboxApiClient), so the read after them is served from fresh cache — no second round-trip.
     private async Task Refresh()
     {
         Api.Invalidate();
         await Load();
     }
 
-    private async Task Load()
-    {
-        _loading = true;
-        _error = null;
-        StateHasChanged();
-        try
-        {
-            _items = await Api.GetItemsAsync();
-        }
-        catch (Exception ex)
-        {
-            _error = ex.Message;
-            _items = null;
-        }
-        finally
-        {
-            _loading = false;
-        }
-    }
+    private Task Load() => RunAsync(toggleLoading: true, action: null);
 
     private async Task OnComposerKey(KeyboardEventArgs e)
     {
@@ -110,39 +93,42 @@ else
             return;
 
         _adding = true;
-        _error = null;
-        try
+        await RunAsync(toggleLoading: false, action: async () =>
         {
             await Api.AddNoteAsync(new AddNoteRequest(title, Tags: null));
             _newTitle = "";
-            _items = await Api.GetItemsAsync();
-        }
-        catch (Exception ex)
-        {
-            _error = ex.Message;
-        }
-        finally
-        {
-            _adding = false;
-        }
+        });
+        _adding = false;
     }
 
     private Task MarkSeen(Guid id) => Mutate(() => Api.MarkSeenAsync(id));
     private Task Complete(Guid id) => Mutate(() => Api.CompleteAsync(id));
 
-    // Run a mutation, then refetch the (now-invalidated) list. _mutating locks every card's
-    // actions while one is in flight, so a double-click can't fire two transitions at once.
-    private async Task Mutate(Func<Task<InboxItemView?>> action)
+    // _mutating locks every card's actions while one is in flight, so a double-click can't fire
+    // two transitions at once.
+    private async Task Mutate(Func<Task> action)
     {
         if (_mutating)
             return;
 
         _mutating = true;
+        await RunAsync(toggleLoading: false, action);
+        _mutating = false;
+    }
+
+    // The single load/error funnel: run an optional mutation, then re-read the (now-current) list.
+    // After a mutation the read is cache-served; on initial/Refresh load it's the real fetch. The
+    // error panel renders whenever _error is set, so stale items can stay on screen behind it.
+    private async Task RunAsync(bool toggleLoading, Func<Task>? action)
+    {
+        if (toggleLoading)
+            _loading = true;
         _error = null;
         StateHasChanged();
         try
         {
-            await action();
+            if (action is not null)
+                await action();
             _items = await Api.GetItemsAsync();
         }
         catch (Exception ex)
@@ -151,7 +137,8 @@ else
         }
         finally
         {
-            _mutating = false;
+            if (toggleLoading)
+                _loading = false;
         }
     }
 }

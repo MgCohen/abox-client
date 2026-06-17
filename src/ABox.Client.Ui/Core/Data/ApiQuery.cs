@@ -102,6 +102,21 @@ public sealed class ApiQuery
         entry.FetchedAt = _now();
     }
 
+    /// <summary>
+    /// Replaces a cached value in place via <paramref name="update"/> and marks it fresh, then
+    /// notifies subscribers — so a mutation that already knows the new state (e.g. a server-echoed
+    /// item) can patch the cache instead of forcing a refetch. No-op if the key has no data yet
+    /// (nothing to patch); the caller's next read then fetches as usual.
+    /// </summary>
+    public void SetData<T>(string key, Func<T, T> update)
+    {
+        if (!_cache.TryGetValue(key, out var entry) || !entry.HasData)
+            return;
+
+        Store(entry, update((T)entry.Data!));
+        OnChange?.Invoke();
+    }
+
     /// <summary>Drops one key so the next read refetches (e.g. after a mutation or a manual refresh).</summary>
     public void Invalidate(string key)
     {
