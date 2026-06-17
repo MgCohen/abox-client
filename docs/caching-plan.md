@@ -1,86 +1,49 @@
 # Caching plan — ApiQuery fixes & improvements
 
-Format per item: **What · Why · Change · Expected result**. Ordered by priority. No code committed yet.
+Format per item: **What · Why · Change · Expected result**. Scoped to a small Blazor WASM app: single-threaded scheduler (no real thread races), ~5 keys, cache dies on reload *by design*, three of five keyed features still stub-backed. Scoped down from 11 items after a maintainability review — see "Deferred" for punted items and their triggers.
 
-## P0 — correctness
+## Do now (minimal defensible subset, <1 day)
 
-### 1. Epoch guard on Entry
-- **What:** stop in-flight fetches from committing to an invalidated/replaced cache entry.
-- **Why:** `Invalidate("k")` mid-flight orphans the `Entry`; the fetch still runs `Store`/`OnChange`, and the invalidate-then-read path spawns a 2nd concurrent fetch → out-of-order response wins. Reachable via the Refresh button (`ApiQuery.cs` `FirstLoadAsync`/`RevalidateAsync`/`Invalidate`).
-- **Change:** add `int Epoch` to `Entry`; bump on `Invalidate`/`InvalidatePrefix`/`SetData`; capture epoch before `await fetch`; only `Store`+`OnChange` if `ReferenceEquals(_cache[key], entry) && entry.Epoch == captured`.
-- **Expected result:** stale fetch results are dropped; Refresh never resurrects invalidated data; one logical winner per key regardless of completion order. Add a test: invalidate-during-flight does not store.
+### 1. Live re-read on OnChange
+- **What:** components re-read the cache when `OnChange` fires, instead of re-rendering a stale field.
+- **Why:** widgets (`ActiveTasksWidget`, `AgentsWidget`, `KpiStripWidget`, `ProjectSummaryWidget`) subscribe to `OnChange` but only `StateHasChanged` against a field assigned once in `OnParametersSetAsync` → revalidated data is fetched, stored, never shown. Subscription is decorative; "live from the ABox server" (every widget/page header) is false.
+- **Change:** `OnChanged` re-invokes the API client and reassigns the field, then `StateHasChanged`. Add the same subscription (+`IDisposable` unsubscribe) to `InboxPage`/`ProjectsListPage`. Keep fetch logic in the component/client — do **not** push it into `ApiQuery`.
+- **Expected result:** background revalidations visibly repaint; "live" becomes true. Subscribers stay trivial (no throwing handler), so no multicast hardening needed.
 
-### 2. Per-caller cancellation isolation
-- **What:** one caller cancelling must not break others sharing the in-flight fetch.
-- **Why:** shared `task` bakes in the first caller's `ct`; joiners' `ct` is ignored and a first-caller cancel throws `OperationCanceledException` into all joiners (`ApiQuery.cs` GetAsync dedup).
-- **Change:** run the shared fetch with `CancellationToken.None` (or an internal linked token); each caller awaits via `task.WaitAsync(ct)`.
-- **Expected result:** cancellation affects only the caller who asked; shared callers still resolve. Latent today (callers pass `default`), prevents a regression once real tokens are threaded.
+### 2. Identity-guard the commit
+- **What:** a fetch continuation only commits if its entry is still the one in the cache.
+- **Why:** `Invalidate("k")` removes the entry; a later read installs a new one; the original `FirstLoadAsync`/`RevalidateAsync` continuation still `Store`s on the orphaned entry and fires `OnChange`. The `ReferenceEquals(entry.InFlight, task)` guard checks the orphan, so a late stale response can win. Reachable via Refresh. (Single-threaded: this is an identity mismatch, not a data race.)
+- **Change:** thread `key` into the continuation; before `Store`/`OnChange`, check `ReferenceEquals(_cache.GetValueOrDefault(key), entry)`. No epoch counter. `SetData` mutates in place (same entry) so needs no guard.
+- **Expected result:** invalidated data never resurrects; Refresh is correct. Add a test: invalidate-during-flight does not store.
 
-## P1 — make SWR actually work
+### 3. SetData edge fixes
+- **What:** dedupe prepend by id; resolve the cold-cache no-op.
+- **Why:** `SetData` no-ops on an unloaded key (`ApiQuery.cs:113`), so `PatchFromAsync` (`InboxApiClient.cs:42`) silently drops an optimistic patch (masked only by the page's re-read). `prepend: [item, ..current]` has no dup-id guard → an echo for an existing item double-rows.
+- **Change:** dedupe-by-id on prepend (2 lines). For cold cache: either seed `[item]` or document `SetData` as best-effort behind the guaranteed re-read. Drop "sort with the server's key" — the client can't know it; the re-read is the honest contract.
+- **Expected result:** no double rows; optimistic patch contract is explicit and self-healing.
 
-### 3. OnChange re-reads (or is removed)
-- **What:** background revalidations should repaint, or drop the dead subscription.
-- **Why:** widgets (`ActiveTasksWidget`, `ProjectSummaryWidget`, `AgentsWidget`, `KpiStripWidget`) subscribe to `OnChange` but only `StateHasChanged` against a read-once field → revalidated data never shown; idle widgets never even revalidate. `InboxPage`/`ProjectsListPage` don't subscribe → same gap.
-- **Change:** `OnChanged` re-invokes the API client and reassigns the field, then `StateHasChanged`. Add an explicit `OnChange` subscription (with `IDisposable` unsubscribe) to `InboxPage`/`ProjectsListPage`. Alternatively delete the subscription and document these as read-once.
-- **Expected result:** stale-while-revalidate visibly refreshes the screen; "live from the server" becomes true.
+### 4. CacheKeys constants
+- **What:** centralize cache keys.
+- **Why:** keys are bare string literals scattered across clients (`"inbox"`, `"projects"`, `$"tasks:{id}"`) — typo/collision risk; no single place to read invalidation fan-out.
+- **Change:** `static class CacheKeys` with consts/methods returning the strings; route `GetAsync`/`Invalidate`/`SetData` through it. No typed-key wrapper, no per-entry `Type` guard, no arch-test.
+- **Expected result:** typos impossible; invalidation surface readable in one file.
 
-### 4. gcTime eviction + size cap
-- **What:** evict inactive entries; bound cache size.
-- **Why:** dictionary never evicts; per-id keys (`tasks:{id}`, `kpis:{id}`, `agents:{id}`) grow memory with browsing.
-- **Change:** add `gcTime` (separate clock from `staleTime`); drop entries past `gcTime` with no recent read; LRU max-entries cap as backstop.
-- **Expected result:** memory bounded in long sessions; matches TanStack's staleTime/gcTime split.
+### 5. Failure cooldown (only if observed)
+- **What:** stop re-revalidating a failing key on every read.
+- **Why:** `GetAsync` kicks a fresh `RevalidateAsync` on every read of a stale entry, so a server-down widget re-rendering repeatedly fires fetches.
+- **Change:** one `LastFailureAt` field on `Entry`; skip revalidation within a short cooldown. No retry ladder / exponential backoff.
+- **Expected result:** no fetch storm when the server is down. Skip entirely unless a storm is actually seen.
 
-### 5. Retry with capped backoff
-- **What:** transient fetch failures retry automatically.
-- **Why:** a single network blip surfaces as an error panel; `RevalidateAsync` silently retries on every read with no backoff (retry storm when server down).
-- **Change:** retry the fetch up to 3× with `min(1000·2^n, 30000)ms`; on exhausted retries, surface error (first load) or back off (revalidate). Stop the per-read revalidation storm by recording last-failure time.
-- **Expected result:** resilient to blips; no error flash on recoverable failures; no quiet retry storm.
+## Deferred (punt until the trigger fires)
 
-## P2 — hardening & scale
-
-### 6. Typed key registry + invalidation map
-- **What:** central, typed cache keys and documented invalidation ownership.
-- **Why:** bare strings risk collisions/typos; `(T)` cast unchecked across differing `T`; no place owns cross-feature invalidation (e.g. task-complete → `kpis:{id}`).
-- **Change:** `static class CacheKeys { Projects; Project(id); Tasks(id); Inbox; … }` returning typed keys; route all `GetAsync`/`Invalidate`/`SetData` through it; arch-test that keys come from the factory; store expected `Type` on `Entry` and throw a clear "key X bound as A, read as B" on mismatch.
-- **Expected result:** no silent cache misses/clobbers; one place to reason about invalidation fan-out.
-
-### 7. OnChange exception isolation
-- **What:** a throwing subscriber must not break the publisher.
-- **Why:** `OnChange?.Invoke()` is synchronous multicast inside fetch continuations; one throw aborts the awaiting caller and starves later subscribers.
-- **Change:** iterate `GetInvocationList()`, try/catch per handler, log failures.
-- **Expected result:** subscriber faults are contained; cache callers unaffected.
-
-### 8. SetData contract clarified
-- **What:** define optimistic-patch semantics for cold cache and ordering.
-- **Why:** `SetData` no-ops on an unloaded key (patch silently dropped, masked only because the page re-reads); prepend/replace assumes the server's sort → items "jump" on next refetch (`InboxApiClient.PatchFromAsync`).
-- **Change:** either seed `[item]` on cold key or document patch as best-effort behind a guaranteed re-read; sort the patched list with the same key the server uses; guard prepend against duplicate id.
-- **Expected result:** optimistic state matches refetched state; no row jumps or double rows.
-
-## P3 — UX & platform
-
-### 9. Shared async-state component
-- **What:** one loading / error+retry / empty / data wrapper for all surfaces.
-- **Why:** pages have skeletons + Retry; widgets show a muted error with no retry; `KpiStripWidget` has no empty state; `null`-means-loading conflates states.
-- **Change:** extract `<AsyncState>` with slots; render `InboxPage`/`ProjectsListPage` and all widgets through it; give widgets a retry callback and explicit load-state enum.
-- **Expected result:** consistent loading/error/empty UX; every surface recoverable from a transient failure.
-
-### 10. Server-side Output Caching + ETags (ABox.Server)
-- **What:** cheap revalidation target for the client cache.
-- **Why:** client refetches full payloads; with ETags it can revalidate via 304. Highest ROI overall.
-- **Change:** add `AddOutputCache`/`UseOutputCache` + endpoint ETags on `/projects`, `/inbox`, etc.; tag-evict on mutation; HybridCache as the server data layer.
-- **Expected result:** revalidations return bodyless 304s; less bandwidth; backs the client SWR loop.
-
-### 11. IndexedDB persistence (optional)
-- **What:** persist cache across reload.
-- **Why:** in-memory singleton lost on WASM restart; dashboard flashes 4 spinners on reload.
-- **Change:** thin `IJSInProcessRuntime` interop over IndexedDB (not localStorage — 5 MiB/sync); hydrate on construct; `maxAge` + `buster` key like `persistQueryClient`; batch interop.
-- **Expected result:** instant reloads from persisted cache, revalidated in background.
-
-## Explicitly out of scope
-- ActualLab.Fusion / Phetch / Fluxor / Blazor-State — no adoption (Fusion too heavy, Phetch dormant, Redux libs orthogonal).
-- HybridCache/IMemoryCache as the WASM client cache — server-only.
-- Blazored.LocalStorage / TG.Blazor.IndexedDB — archived/abandoned.
-- Cross-tab broadcast sync, structural sharing — low value in Blazor.
+| Item | Trigger to revisit | Why not now |
+|------|--------------------|-------------|
+| Per-caller cancellation isolation | A caller actually threads a real `CancellationToken` (e.g. nav-cancel) | Every consumer passes `default` today; 2-line change when needed. |
+| gcTime eviction + size cap | Per-id keys (`tasks:{id}` etc.) explode to thousands | 5 keys, GC + reload already bound memory. |
+| OnChange exception isolation | A subscriber that can throw is added | After item 1, subscribers are trivial `StateHasChanged` calls. |
+| Shared async-state UI component | Separate UI-cleanup plan | Component-layer UX, not caching; shifts once item 1 lands. |
+| Server Output Caching + ETags | Tracked in `ABox.Server` backlog | Different repo; zero client-cache code; only pays off once client does conditional reads. |
+| IndexedDB persistence | A measured reload-flash complaint | Contradicts the "dies on reload" design (`ApiQuery.cs:7-8`); highest complexity-to-value. |
 
 ## Sequencing
-P0 (1–2) → P1 (3–5) → P2 (6–8) → P3 (9–11). Items 1, 3, 4, 7 each ship with unit tests against `ApiQuery`.
+Items 1 → 2 → 3 → 4 in order; item 5 only on demand. Items 1, 2 ship with `ApiQuery`/component tests. Total well under a day.
