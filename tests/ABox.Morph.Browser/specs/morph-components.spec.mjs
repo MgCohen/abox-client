@@ -120,4 +120,13 @@ test.describe('Morph /components catalog', () => {
     await bootComponents(page);
     await expect(page).toHaveScreenshot('components-settled.png', { fullPage: true });
   });
+
+  // Dark-mode baseline: the same catalog with data-theme="dark" applied. Guards the dark token set
+  // (Theme/theme.dark.css) from silent regressions, the way the light baseline guards the default.
+  test('visual: settled /components catalog matches baseline (dark)', async ({ page }) => {
+    await bootComponents(page);
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await settle(page);
+    await expect(page).toHaveScreenshot('components-settled-dark.png', { fullPage: true });
+  });
 });
