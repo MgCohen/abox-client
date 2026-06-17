@@ -6,25 +6,26 @@ namespace ABox.Client.Ui.Core.Theme;
 public enum ThemeMode { Light, Dark, System }
 
 /// <summary>
-/// Owns the current theme mode for the app: reads/persists the choice and applies the
-/// <c>data-theme</c> attribute via <c>theme.js</c>. The pre-paint script in each head sets the
-/// initial attribute before the app boots; this re-syncs once running and is the canonical place
-/// to change the mode. Components subscribe to <see cref="OnChange"/> (the <c>ApiQuery</c> pattern).
+/// Owns the current theme mode for the app. The pre-paint script in each head (index.html) is the
+/// single source of the effective-theme rule: it applies the initial <c>data-theme</c> before paint,
+/// tracks OS changes, and exposes a global <c>aboxTheme(mode)</c> that persists + re-applies. This
+/// service is the typed C# entry point over it — it reads the saved choice (built-in
+/// <c>localStorage.getItem</c>) and changes the mode via that one global. Components subscribe to
+/// <see cref="OnChange"/> (the <c>ApiQuery</c> pattern).
 /// </summary>
-public sealed class ThemeService(IJSRuntime js) : IAsyncDisposable
+public sealed class ThemeService(IJSRuntime js)
 {
-    private IJSObjectReference? _module;
+    private const string Key = "abox-theme";
 
     public ThemeMode Mode { get; private set; } = ThemeMode.System;
 
     public event Action? OnChange;
 
-    /// <summary>Read the persisted choice and re-assert it. Call once after first render.</summary>
+    /// <summary>Sync <see cref="Mode"/> from the persisted choice. Call once after first render.
+    /// The visual is already correct (the pre-paint script applied it), so this only updates state.</summary>
     public async Task InitAsync()
     {
-        var module = await ModuleAsync();
-        Mode = Parse(await module.InvokeAsync<string>("getSaved"));
-        await module.InvokeVoidAsync("sync");
+        Mode = Parse(await js.InvokeAsync<string?>("localStorage.getItem", Key));
         OnChange?.Invoke();
     }
 
@@ -32,8 +33,7 @@ public sealed class ThemeService(IJSRuntime js) : IAsyncDisposable
     {
         if (mode == Mode) return;
         Mode = mode;
-        var module = await ModuleAsync();
-        await module.InvokeVoidAsync("set", Name(mode));
+        await js.InvokeVoidAsync("aboxTheme", Name(mode));   // persists + re-applies (one source of truth)
         OnChange?.Invoke();
     }
 
@@ -58,13 +58,4 @@ public sealed class ThemeService(IJSRuntime js) : IAsyncDisposable
         "dark" => ThemeMode.Dark,
         _ => ThemeMode.System,
     };
-
-    private async ValueTask<IJSObjectReference> ModuleAsync() =>
-        _module ??= await js.InvokeAsync<IJSObjectReference>("import", "./_content/ABox.Client.Ui/js/theme.js");
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_module is not null)
-            await _module.DisposeAsync();
-    }
 }
