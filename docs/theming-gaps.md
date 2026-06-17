@@ -126,11 +126,15 @@ Landed in `theme.css` and the consuming slices/components:
 
 - **`--on-accent`** added (default `#fff`); `button.css` primary now reads `var(--on-accent)`
   instead of hard-coding white. (`MorphChip`/`MorphStat` keep `--accent` as *text*, by design.)
-- **`--accent-2` + `--on-accent-2`** added as first-class fill/on pairs (default warm secondary;
-  the colour is a placeholder for design to confirm — no component consumes it yet).
+- **`--accent-2` / `--on-accent-2`** — *not* shipped. The secondary-accent slot is a real future
+  gap, but it has no consumer yet and its colour is a design call, so adding it now would be an
+  unused, unconfirmed token. Deferred: introduce it (with a design-confirmed value) in the PR that
+  lands the first secondary-accent consumer — same reasoning as dark mode.
 - **Cut-out tokenized** — `--cutout-bg` (floor fill) and `--cutout-shade` (RGB triplet for the
   bevel insets) added to `theme.css`; `cutout.css` consumes them for the floor, the ring bevel, and
-  the nested-surface shadow re-map. A theme recolours the cut-out by setting `--cutout-bg`.
+  the nested-surface shadow re-map. A theme recolours the cut-out by overriding `--cutout-bg` **and**
+  `--cutout-shade` — they're a pair (the floor fill and its bevel shade); setting only `--cutout-bg`
+  leaves a mismatched bevel.
 - **Scope invariant** — `.morph-card-title` and `.morph-header-title` now read `color: var(--text)`
   explicitly, so a theme scope that overrides `--text` recolours titles without also having to set
   `color`.
