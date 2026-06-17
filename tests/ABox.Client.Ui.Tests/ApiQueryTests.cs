@@ -86,4 +86,77 @@ public class ApiQueryTests
         Assert.Equal(9, after);
         Assert.Equal(2, calls);
     }
+
+    [Fact]
+    public async Task SetData_patches_cache_in_place_without_refetching()
+    {
+        var clock = new[] { DateTimeOffset.UnixEpoch };
+        var calls = 0;
+        var query = new ApiQuery(() => clock[0]);
+        Task<int> Fetch(CancellationToken _) { calls++; return Task.FromResult(1); }
+
+        await query.GetAsync("k", Fetch, Stale);
+        var notified = false;
+        query.OnChange += () => notified = true;
+
+        query.SetData<int>("k", v => v + 41);
+        var after = await query.GetAsync("k", Fetch, Stale);
+
+        Assert.Equal(42, after);
+        Assert.Equal(1, calls);   // patched in place — no refetch
+        Assert.True(notified);    // subscribers told to repaint
+    }
+
+    [Fact]
+    public void SetData_is_a_noop_when_the_key_has_no_data()
+    {
+        var query = new ApiQuery(() => DateTimeOffset.UnixEpoch);
+        var notified = false;
+        query.OnChange += () => notified = true;
+
+        query.SetData<int>("missing", _ => 7);
+
+        Assert.False(notified); // nothing to patch, nobody notified
+    }
+
+    [Fact]
+    public async Task Invalidate_during_a_first_load_drops_the_in_flight_result()
+    {
+        var clock = new[] { DateTimeOffset.UnixEpoch };
+        var query = new ApiQuery(() => clock[0]);
+        var gate = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var notified = 0;
+        query.OnChange += () => notified++;
+
+        var read = query.GetAsync("k", _ => gate.Task, Stale); // in flight
+        query.Invalidate("k");                                 // orphan the entry (1 OnChange)
+        var notifiedAfterInvalidate = notified;
+        gate.SetResult(99);
+
+        Assert.Equal(99, await read);                          // caller still gets the value it asked for
+        Assert.Equal(notifiedAfterInvalidate, notified);       // ...but the orphaned commit did NOT notify
+
+        var calls = 0;
+        var after = await query.GetAsync("k", _ => { calls++; return Task.FromResult(7); }, Stale);
+        Assert.Equal(7, after); // the stale 99 was not stored — next read refetches
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task SetData_marks_the_entry_fresh_so_a_stale_read_is_served_from_cache()
+    {
+        var clock = new[] { DateTimeOffset.UnixEpoch };
+        var calls = 0;
+        var query = new ApiQuery(() => clock[0]);
+        Task<int> Fetch(CancellationToken _) { calls++; return Task.FromResult(1); }
+
+        await query.GetAsync("k", Fetch, Stale);
+        clock[0] = clock[0].AddSeconds(31); // would be stale...
+        query.SetData<int>("k", _ => 5);    // ...but the patch restamps FetchedAt
+
+        var after = await query.GetAsync("k", Fetch, Stale);
+
+        Assert.Equal(5, after);
+        Assert.Equal(1, calls); // fresh again — no background revalidation kicked off
+    }
 }

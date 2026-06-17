@@ -8,5 +8,5 @@ namespace ABox.Client.Ui.Features.Tasks;
 public sealed class TasksApiClient(ApiQuery query)
 {
     public Task<TaskDto[]> ActiveAsync(Guid projectId) =>
-        query.GetAsync($"tasks:{projectId}", _ => TasksStubData.ActiveAsync(projectId), TimeSpan.FromSeconds(30));
+        query.GetAsync(CacheKeys.Tasks(projectId), _ => TasksStubData.ActiveAsync(projectId), TimeSpan.FromSeconds(30));
 }

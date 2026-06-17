@@ -1,6 +1,8 @@
 @page "/"
 @namespace ABox.Client.Ui.Features.Projects
 @inject ProjectsApiClient Api
+@inject ApiQuery Query
+@implements IDisposable
 
 @* The first real feature: the project list, live from the ABox server's GET /projects.
    Proves the client <-> server seam — including the failure path (server down -> error panel).
@@ -58,6 +60,8 @@ else
     private bool _loading = true;
     private string? _error;
 
+    protected override void OnInitialized() => Query.OnChange += OnChanged;
+
     protected override Task OnInitializedAsync() => Load();
 
     // The list is cached (ApiQuery), so OnInitialized is instant on return visits within staleTime.
@@ -87,4 +91,15 @@ else
             _loading = false;
         }
     }
+
+    // A background revalidation (or another surface invalidating the cache) landed — re-read the
+    // now-current list and repaint. Cache-served when fresh; Refresh owns the explicit loading UX.
+    private async void OnChanged()
+    {
+        try { _projects = await Api.GetProjectsAsync(); }
+        catch { /* keep last good; the error panel is owned by Load/Refresh */ }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Query.OnChange -= OnChanged;
 }

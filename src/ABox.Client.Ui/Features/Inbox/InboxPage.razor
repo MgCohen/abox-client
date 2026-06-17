@@ -1,0 +1,159 @@
+@page "/inbox"
+@namespace ABox.Client.Ui.Features.Inbox
+@inject InboxApiClient Api
+@inject ApiQuery Query
+@implements IDisposable
+
+@* The inbox: notes captured for the orchestrator, live from the ABox server's GET /inbox.
+   Smart component — owns the fetch + loading/error state, the add-note composer, and the
+   seen/complete mutations; InboxItemCard renders each item. Mirrors ProjectsListPage's shape. *@
+
+<MorphHeader Title="Inbox"
+             Subtitle="Notes and items captured for the orchestrator — live from the ABox server.">
+    <Actions>
+        <MorphButton Variant="MorphButtonVariant.Primary" @onclick="Refresh" disabled="@_loading">
+            @(_loading ? "Loading…" : "Refresh")
+        </MorphButton>
+    </Actions>
+</MorphHeader>
+
+<MorphCard Title="Add a note">
+    <div class="row">
+        <input class="inbox-input" placeholder="What's on your mind?"
+               @bind="_newTitle" @bind:event="oninput" @onkeydown="OnComposerKey" disabled="@_adding" />
+        <MorphButton Variant="MorphButtonVariant.Primary" @onclick="Add"
+                     disabled="@(_adding || string.IsNullOrWhiteSpace(_newTitle))">
+            @(_adding ? "Adding…" : "Add")
+        </MorphButton>
+    </div>
+</MorphCard>
+
+@if (_loading)
+{
+    <MorphPanel Style="MorphStyle.Inset">
+        <span class="muted">Loading…</span>
+    </MorphPanel>
+}
+else if (_error is not null)
+{
+    <MorphPanel Style="MorphStyle.Inset">
+        <strong>Couldn't reach the server</strong>
+        <span class="muted">@_error</span>
+        <div class="btn-row">
+            <MorphButton Variant="MorphButtonVariant.Primary" @onclick="Refresh">Retry</MorphButton>
+        </div>
+    </MorphPanel>
+}
+else if (_items is null || _items.Length == 0)
+{
+    <MorphPanel Style="MorphStyle.Inset">
+        <strong>Inbox zero</strong>
+        <span class="muted">Nothing here yet — add a note above.</span>
+    </MorphPanel>
+}
+else
+{
+    <MorphGrid Columns="1">
+        @foreach (var item in _items)
+        {
+            <InboxItemCard Item="item" Busy="_mutating" OnSeen="MarkSeen" OnComplete="Complete" />
+        }
+    </MorphGrid>
+}
+
+@code {
+    private InboxItemView[]? _items;
+    private bool _loading = true;
+    private bool _adding;
+    private bool _mutating;
+    private string? _error;
+    private string _newTitle = "";
+
+    protected override void OnInitialized() => Query.OnChange += OnChanged;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    // A background revalidation (or another surface's cache write) landed — re-read the
+    // now-current list and repaint. Cache-served when fresh; RunAsync owns loading/error UX.
+    private async void OnChanged()
+    {
+        try { _items = await Api.GetItemsAsync(); }
+        catch { /* keep last good; RunAsync surfaces errors */ }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Query.OnChange -= OnChanged;
+
+    // The list is cached (ApiQuery), so return visits within staleTime are instant. Refresh/Retry
+    // force a fresh read by dropping the cache entry first; mutations patch the cache in place
+    // (InboxApiClient), so the read after them is served from fresh cache — no second round-trip.
+    private async Task Refresh()
+    {
+        Api.Invalidate();
+        await Load();
+    }
+
+    private Task Load() => RunAsync(toggleLoading: true, action: null);
+
+    private async Task OnComposerKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await Add();
+    }
+
+    private async Task Add()
+    {
+        var title = _newTitle.Trim();
+        if (_adding || title.Length == 0)
+            return;
+
+        _adding = true;
+        await RunAsync(toggleLoading: false, action: async () =>
+        {
+            await Api.AddNoteAsync(new AddNoteRequest(title, Tags: null));
+            _newTitle = "";
+        });
+        _adding = false;
+    }
+
+    private Task MarkSeen(Guid id) => Mutate(() => Api.MarkSeenAsync(id));
+    private Task Complete(Guid id) => Mutate(() => Api.CompleteAsync(id));
+
+    // _mutating locks every card's actions while one is in flight, so a double-click can't fire
+    // two transitions at once.
+    private async Task Mutate(Func<Task> action)
+    {
+        if (_mutating)
+            return;
+
+        _mutating = true;
+        await RunAsync(toggleLoading: false, action);
+        _mutating = false;
+    }
+
+    // The single load/error funnel: run an optional mutation, then re-read the (now-current) list.
+    // After a mutation the read is cache-served; on initial/Refresh load it's the real fetch. The
+    // error panel renders whenever _error is set, so stale items can stay on screen behind it.
+    private async Task RunAsync(bool toggleLoading, Func<Task>? action)
+    {
+        if (toggleLoading)
+            _loading = true;
+        _error = null;
+        StateHasChanged();
+        try
+        {
+            if (action is not null)
+                await action();
+            _items = await Api.GetItemsAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            if (toggleLoading)
+                _loading = false;
+        }
+    }
+}

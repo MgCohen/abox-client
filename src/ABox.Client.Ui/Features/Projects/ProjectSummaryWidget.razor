@@ -29,14 +29,18 @@
 
     protected override void OnInitialized() => Query.OnChange += OnChanged;
 
-    protected override async Task OnParametersSetAsync()
+    protected override Task OnParametersSetAsync() => Load();
+
+    private async Task Load()
     {
         _loading = true;
         _project = await Projects.GetProjectAsync(ProjectId);
         _loading = false;
     }
 
-    private void OnChanged() => InvokeAsync(StateHasChanged);
+    // Re-read on any cache change (e.g. a background revalidation landing) so SWR actually
+    // repaints; the read is cache-served when fresh, so this stays cheap.
+    private async void OnChanged() { await Load(); await InvokeAsync(StateHasChanged); }
 
     public void Dispose() => Query.OnChange -= OnChanged;
 }

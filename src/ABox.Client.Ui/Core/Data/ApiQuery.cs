@@ -43,7 +43,7 @@ public sealed class ApiQuery
         {
             // Stale and nothing already refreshing → revalidate in the background (deduped).
             if (_now() - entry.FetchedAt >= staleTime && entry.InFlight is null)
-                _ = RevalidateAsync(entry, fetch, ct);
+                _ = RevalidateAsync(key, entry, fetch, ct);
 
             // Fresh or stale, we have a value — hand it back now (stale-while-revalidate).
             return Task.FromResult((T)entry.Data!);
@@ -53,19 +53,18 @@ public sealed class ApiQuery
         if (entry.InFlight is Task<T> inFlight)
             return inFlight;
 
-        return FirstLoadAsync(entry, fetch, ct);
+        return FirstLoadAsync(key, entry, fetch, ct);
     }
 
-    private async Task<T> FirstLoadAsync<T>(Entry entry, Func<CancellationToken, Task<T>> fetch, CancellationToken ct)
+    private async Task<T> FirstLoadAsync<T>(string key, Entry entry, Func<CancellationToken, Task<T>> fetch, CancellationToken ct)
     {
         var task = fetch(ct);
         entry.InFlight = task;
         try
         {
             var data = await task;
-            Store(entry, data);
-            OnChange?.Invoke();
-            return data;
+            Commit(key, entry, data);
+            return data; // the caller asked for this value even if its entry was invalidated mid-flight.
         }
         finally
         {
@@ -74,15 +73,14 @@ public sealed class ApiQuery
         }
     }
 
-    private async Task RevalidateAsync<T>(Entry entry, Func<CancellationToken, Task<T>> fetch, CancellationToken ct)
+    private async Task RevalidateAsync<T>(string key, Entry entry, Func<CancellationToken, Task<T>> fetch, CancellationToken ct)
     {
         var task = fetch(ct);
         entry.InFlight = task;
         try
         {
             var data = await task;
-            Store(entry, data);
-            OnChange?.Invoke();
+            Commit(key, entry, data);
         }
         catch
         {
@@ -95,11 +93,38 @@ public sealed class ApiQuery
         }
     }
 
+    // Store a fetched value only if `entry` is still the one cached under `key`. An Invalidate (or
+    // a replacing read) during the fetch orphans `entry`; a late response must not resurrect it or
+    // notify. Single-threaded scheduler, so this is an identity check, not a lock.
+    private void Commit<T>(string key, Entry entry, T data)
+    {
+        if (!ReferenceEquals(_cache.GetValueOrDefault(key), entry))
+            return;
+
+        Store(entry, data);
+        OnChange?.Invoke();
+    }
+
     private void Store<T>(Entry entry, T data)
     {
         entry.Data = data;
         entry.HasData = true;
         entry.FetchedAt = _now();
+    }
+
+    /// <summary>
+    /// Replaces a cached value in place via <paramref name="update"/> and marks it fresh, then
+    /// notifies subscribers — so a mutation that already knows the new state (e.g. a server-echoed
+    /// item) can patch the cache instead of forcing a refetch. No-op if the key has no data yet
+    /// (nothing to patch); the caller's next read then fetches as usual.
+    /// </summary>
+    public void SetData<T>(string key, Func<T, T> update)
+    {
+        if (!_cache.TryGetValue(key, out var entry) || !entry.HasData)
+            return;
+
+        Store(entry, update((T)entry.Data!));
+        OnChange?.Invoke();
     }
 
     /// <summary>Drops one key so the next read refetches (e.g. after a mutation or a manual refresh).</summary>
