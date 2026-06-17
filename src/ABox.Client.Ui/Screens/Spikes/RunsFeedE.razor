@@ -1,0 +1,40 @@
+@page "/spikes/runs/e"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Runs feed — Variant E: grouped by project. One section per project, its runs listed
+   beneath. Good when you think project-first rather than run-first. *@
+<SpikeStyles />
+
+<MorphHeader Title="Runs" Subtitle="Grouped by project.">
+    <Actions><MorphButton Variant="MorphButtonVariant.Primary">＋ Start a run</MorphButton></Actions>
+</MorphHeader>
+
+@foreach (var group in SpikeData.Runs.GroupBy(r => r.Project))
+{
+    <MorphCard>
+        <Header>
+            <div class="sp-spread">
+                <span class="sp-h">@group.Key</span>
+                <span class="sp-count">@group.Count() run@(group.Count() == 1 ? "" : "s")</span>
+            </div>
+        </Header>
+        <ChildContent>
+            <div class="sp-feed">
+                @foreach (var r in group)
+                {
+                    <div class="sp-feed-row" style="grid-template-columns:130px 2.4fr 1fr 1.2fr 0.6fr">
+                        <SpikeStatus State="r.State" />
+                        <span class="sp-title">@r.Title</span>
+                        <MorphChip>@r.Flow</MorphChip>
+                        <div class="sp-bar"><div class="sp-bar-fill @BarMod(r.State)" style="@($"width:{r.Progress}%")"></div></div>
+                        <span class="sp-muted">@r.When</span>
+                    </div>
+                }
+            </div>
+        </ChildContent>
+    </MorphCard>
+}
+
+@code {
+    private static string BarMod(RunState s) => s switch { RunState.Failed => "f", RunState.Queued => "q", _ => "" };
+}

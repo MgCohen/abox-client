@@ -12,6 +12,7 @@
     .sp-muted { color:var(--text-muted); font-size:13px; margin:0; }
     .sp-lbl { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--text-muted); }
     .sp-h { font-size:15px; font-weight:700; margin:0; color:var(--text); }
+    .sp-strong { font-weight:700; color:var(--text); font-size:13.5px; line-height:1.3; }
     .sp-title { font-size:16px; font-weight:700; margin:0; color:var(--text); }
     .sp-grow { flex:1; }
 
@@ -124,4 +125,48 @@
     .sp-bigdial .morph-dial-value { font-size:34px; }
     .sp-fieldgroup { display:flex; flex-direction:column; gap:8px; }
     .sp-cta { width:100%; margin-top:8px; }
+
+    /* ---- round-2 screens: flows / agents / PRs / decisions ---- */
+    .sp-kan-4 { grid-template-columns:repeat(4, 1fr); }
+    .sp-num { color:var(--text-muted); font-weight:700; font-variant-numeric:tabular-nums; }
+
+    /* flows catalog */
+    .sp-flow-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:13px; font-size:20px; color:var(--accent); flex:0 0 auto;
+        background:var(--surface); box-shadow:inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light); }
+
+    /* pull requests */
+    .sp-pr-row { display:grid; grid-template-columns:150px 2.4fr 1.2fr 1fr 88px; align-items:center; gap:16px; padding:15px 6px; border-bottom:1px solid rgba(154,143,120,.18); }
+    .sp-pr-row:last-child { border-bottom:none; }
+    .sp-diff-plus { color:#2f9e63; font-weight:700; font-variant-numeric:tabular-nums; }
+    .sp-diff-minus { color:#d05a52; font-weight:700; font-variant-numeric:tabular-nums; }
+    .sp-mono { font-family:'Cascadia Code', ui-monospace, monospace; font-size:12px; color:var(--text-muted); }
+
+    /* decisions inbox */
+    .sp-inbox-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .sp-urgent { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; padding:3px 8px; border-radius:8px; background:var(--accent); color:#fff; }
+    .sp-inbox-item { display:flex; gap:14px; align-items:flex-start; padding:16px 4px; border-bottom:1px solid rgba(154,143,120,.18); }
+    .sp-inbox-item:last-child { border-bottom:none; }
+
+    /* ---- depth composition: cutout (purple) → inset well → raised objects ---- */
+    .sp-cut { padding:24px 26px; display:flex; flex-direction:column; gap:16px; }
+    .sp-lbl-on { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:rgba(255,255,255,.82); }
+    .sp-on-title { margin:0; font-size:22px; color:#fff; }
+    .sp-on-sub { margin:0; color:rgba(255,255,255,.78); font-size:14px; }
+    /* raised tile (a value/label bump) — bare MorphRaised has no padding, so the box lives here */
+    .sp-tile { display:flex; flex-direction:column; gap:2px; padding:15px 18px; border-radius:16px; min-width:78px; }
+    .sp-tile b { font-size:26px; font-weight:800; color:var(--accent); line-height:1; }
+    .sp-tile span { font-size:12px; color:var(--text-muted); }
+    /* a generic padded object to drop inside a container (inset-in-raised or raised-in-inset) */
+    .sp-obj { padding:13px 16px; border-radius:14px; }
+    .sp-cta-raised { padding:13px 22px; border-radius:14px; font-weight:700; color:var(--accent); }
+
+    /* container-style board: each column a raised lane holding inset objects */
+    .sp-board { display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; align-items:start; }
+    .sp-lane { gap:12px; }
+    .sp-lane-head { display:flex; align-items:center; justify-content:space-between; padding:2px 2px 0; }
+    .sp-pr-obj { padding:13px 14px; border-radius:15px; gap:6px; }
+
+    /* agents: raised chips (with inset avatars) inside the well; inset objects inside a raised section */
+    .sp-agent-chip { flex-direction:row; align-items:center; gap:12px; padding:10px 16px 10px 10px; border-radius:18px; }
+    .sp-agent-obj { padding:15px; border-radius:16px; gap:10px; }
 </style>

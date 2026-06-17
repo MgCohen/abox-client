@@ -1,0 +1,40 @@
+@page "/spikes/agents/b"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Agents — Variant B: directory + now-working highlight. A dark strip spotlights who's
+   active, then a dense roster list. *@
+<SpikeStyles />
+
+<MorphHeader Title="Agents" Subtitle="The workers the orchestrator dispatches." />
+
+<MorphCutout>
+    <div class="sp-col-sm" style="padding:4px 6px">
+        <span class="sp-lbl">Working now</span>
+        <div class="sp-wrap">
+            @foreach (var a in SpikeData.AgentRoster.Where(x => x.State == RunState.Running))
+            {
+                <span><strong>@a.Name</strong> — @a.Doing</span>
+            }
+        </div>
+    </div>
+</MorphCutout>
+
+<MorphCard>
+    @foreach (var a in SpikeData.AgentRoster)
+    {
+        <div class="sp-inbox-item">
+            <MorphAvatar>@a.Name[..1]</MorphAvatar>
+            <div class="sp-grow">
+                <div class="sp-spread">
+                    <span class="sp-title">@a.Name</span>
+                    <SpikeStatus State="a.State" />
+                </div>
+                <p class="sp-muted">@a.Role · @a.Doing</p>
+            </div>
+            <div style="text-align:right">
+                <div class="sp-num">@a.RunsToday</div>
+                <span class="sp-muted">today</span>
+            </div>
+        </div>
+    }
+</MorphCard>

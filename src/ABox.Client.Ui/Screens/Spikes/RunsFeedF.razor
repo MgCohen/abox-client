@@ -1,0 +1,53 @@
+@page "/spikes/runs/f"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Runs feed — Variant F: summary dashboard. A KPI strip + a success dial up top, then a
+   compact run list. The "command deck" framing. *@
+<SpikeStyles />
+
+<MorphHeader Title="Runs" Subtitle="At a glance, then the detail.">
+    <Actions><MorphButton Variant="MorphButtonVariant.Primary">＋ Start a run</MorphButton></Actions>
+</MorphHeader>
+
+<MorphGrid Columns="2">
+    <MorphCard Title="Success rate">
+        <div class="sp-row">
+            <MorphDial Value="86" Display="86%" />
+            <div class="sp-grow">
+                <p class="sp-muted">Last 7 days · 251 runs</p>
+                <div class="sp-wrap" style="margin-top:8px">
+                    <MorphChip>216 done</MorphChip>
+                    <MorphChip>35 failed</MorphChip>
+                </div>
+            </div>
+        </div>
+    </MorphCard>
+    <MorphCard Title="Right now">
+        <MorphGrid Columns="3">
+            <MorphStat Value="3" Label="Active" />
+            <MorphStat Value="1" Label="Queued" />
+            <MorphStat Value="1" Label="Attention" />
+        </MorphGrid>
+    </MorphCard>
+</MorphGrid>
+
+<MorphCard Title="All runs">
+    <div class="sp-feed">
+        @foreach (var r in SpikeData.Runs)
+        {
+            <div class="sp-feed-row" style="grid-template-columns:130px 2.6fr 1.2fr 0.6fr">
+                <SpikeStatus State="r.State" />
+                <div>
+                    <span class="sp-title">@r.Title</span>
+                    <p class="sp-muted">@r.Project · @r.Phase</p>
+                </div>
+                <div class="sp-bar"><div class="sp-bar-fill @BarMod(r.State)" style="@($"width:{r.Progress}%")"></div></div>
+                <span class="sp-muted">@r.When</span>
+            </div>
+        }
+    </div>
+</MorphCard>
+
+@code {
+    private static string BarMod(RunState s) => s switch { RunState.Failed => "f", RunState.Queued => "q", _ => "" };
+}

@@ -1,0 +1,33 @@
+@page "/spikes/runs/d"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Runs feed — Variant D: activity stream. Runs as a chronological timeline, newest first,
+   each event a status speck on the rail. Reads like a feed of what the orchestrator just did. *@
+<SpikeStyles />
+
+<MorphHeader Title="Activity" Subtitle="Recent run events across every project, newest first.">
+    <Actions><MorphButton Variant="MorphButtonVariant.Primary">＋ Start a run</MorphButton></Actions>
+</MorphHeader>
+
+<MorphCard>
+    <div class="sp-tl">
+        @foreach (var r in SpikeData.Runs)
+        {
+            <div class="sp-tl-item">
+                <div class="sp-tl-rail"><div class="sp-tl-node @r.State.Cls()"></div></div>
+                <div class="sp-tl-body">
+                    <div class="sp-spread">
+                        <span class="sp-title">@r.Title</span>
+                        <span class="sp-muted">@r.When ago</span>
+                    </div>
+                    <p class="sp-muted">@r.Project · @r.Flow · @r.Phase</p>
+                    <div class="sp-bar" style="margin-top:8px;max-width:280px"><div class="sp-bar-fill @BarMod(r.State)" style="@($"width:{r.Progress}%")"></div></div>
+                </div>
+            </div>
+        }
+    </div>
+</MorphCard>
+
+@code {
+    private static string BarMod(RunState s) => s switch { RunState.Failed => "f", RunState.Queued => "q", _ => "" };
+}

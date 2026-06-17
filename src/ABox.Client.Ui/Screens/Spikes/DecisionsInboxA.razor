@@ -1,0 +1,35 @@
+@page "/spikes/decisions/a"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Decisions inbox — Variant A: list. Each pending decision a row with its kind, the
+   question, where it came from, and inline action buttons. *@
+<SpikeStyles />
+
+<MorphHeader Title="Decisions" Subtitle="Where the orchestrator needs a human to weigh in.">
+    <Actions><span class="sp-count">@SpikeData.Inbox.Length pending</span></Actions>
+</MorphHeader>
+
+<MorphCard>
+    @foreach (var d in SpikeData.Inbox)
+    {
+        <div class="sp-inbox-item">
+            <span class="sp-dec-badge">@d.Kind</span>
+            <div class="sp-grow">
+                <div class="sp-spread">
+                    <span class="sp-title">@d.Prompt</span>
+                    <span class="sp-row">
+                        @if (d.Urgent) { <span class="sp-urgent">Urgent</span> }
+                        <span class="sp-muted">@d.Age</span>
+                    </span>
+                </div>
+                <p class="sp-muted">@d.Project · @d.Run</p>
+                <div class="sp-inbox-actions">
+                    @foreach (var (label, idx) in d.Options.Select((o, n) => (o, n)))
+                    {
+                        <MorphButton Variant="@(idx == 0 ? MorphButtonVariant.Primary : MorphButtonVariant.Secondary)">@label</MorphButton>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</MorphCard>

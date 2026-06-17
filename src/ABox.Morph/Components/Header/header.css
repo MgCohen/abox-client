@@ -19,6 +19,7 @@
 .morph-header-title {
     margin: 0;
     font-size: var(--morph-header-size, 22px);
+    color: var(--text);
 }
 
 .morph-header-sub {

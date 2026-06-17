@@ -1,0 +1,51 @@
+@page "/spikes/decisions/b"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Decisions inbox — Variant B: focused queue. One decision front-and-centre with big
+   actions; the rest wait in an "up next" list. Triage one at a time. *@
+<SpikeStyles />
+
+<MorphHeader Title="Decisions" Subtitle="One at a time — clear the queue." />
+
+@{ var current = SpikeData.Inbox[0]; var rest = SpikeData.Inbox.Skip(1).ToArray(); }
+
+<MorphGrid Columns="2">
+    <MorphCard>
+        <Header>
+            <div class="sp-row">
+                <span class="sp-dec-badge">@current.Kind</span>
+                @if (current.Urgent) { <span class="sp-urgent">Urgent</span> }
+                <span class="sp-grow"></span>
+                <span class="sp-muted">@current.Age</span>
+            </div>
+        </Header>
+        <ChildContent>
+            <div class="sp-col">
+                <h2 style="margin:0;font-size:20px">@current.Prompt</h2>
+                <p class="sp-muted">@current.Project · @current.Run</p>
+                <div class="sp-inbox-actions">
+                    @foreach (var (label, idx) in current.Options.Select((o, n) => (o, n)))
+                    {
+                        <MorphButton Variant="@(idx == 0 ? MorphButtonVariant.Primary : MorphButtonVariant.Secondary)">@label</MorphButton>
+                    }
+                </div>
+            </div>
+        </ChildContent>
+    </MorphCard>
+
+    <MorphCard Title="Up next" Subtitle="@($"{rest.Length} more")">
+        <div class="sp-feed">
+            @foreach (var d in rest)
+            {
+                <div class="sp-feed-row" style="grid-template-columns:96px 1fr 0.5fr">
+                    <span class="sp-dec-badge">@d.Kind</span>
+                    <div>
+                        <span class="sp-title">@d.Prompt</span>
+                        <p class="sp-muted">@d.Project</p>
+                    </div>
+                    <span class="sp-muted">@d.Age</span>
+                </div>
+            }
+        </div>
+    </MorphCard>
+</MorphGrid>

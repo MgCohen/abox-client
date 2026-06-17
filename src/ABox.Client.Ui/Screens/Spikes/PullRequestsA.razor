@@ -1,0 +1,29 @@
+@page "/spikes/prs/a"
+@namespace ABox.Client.Ui.Screens.Spikes
+
+@* SPIKE · Pull requests — Variant A: list. One row per PR: state, number + title + branch, diff,
+   checks, and an action. *@
+<SpikeStyles />
+
+<MorphHeader Title="Pull requests" Subtitle="Opened by agents across every project." />
+
+<MorphCard>
+    <div class="sp-pr-row sp-feed-head">
+        <span>State</span><span>Pull request</span><span>Diff</span><span>Checks</span><span></span>
+    </div>
+    @foreach (var pr in SpikeData.PullRequests)
+    {
+        <div class="sp-pr-row">
+            <span class="sp-status sp-@pr.State.Cls()"><span class="sp-dot"></span>@pr.State.Label()</span>
+            <div>
+                <span class="sp-title">#@pr.Number @pr.Title</span>
+                <p class="sp-muted">@pr.Project · <span class="sp-mono">@pr.Branch</span></p>
+            </div>
+            <span><span class="sp-diff-plus">+@pr.Plus</span> <span class="sp-diff-minus">−@pr.Minus</span></span>
+            <span class="sp-muted">@pr.Checks</span>
+            <MorphButton Variant="@(pr.State == PrState.Open ? MorphButtonVariant.Primary : MorphButtonVariant.Secondary)">
+                @(pr.State == PrState.Merged ? "View" : pr.State == PrState.Open ? "Merge" : "Open")
+            </MorphButton>
+        </div>
+    }
+</MorphCard>
