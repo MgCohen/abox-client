@@ -11,6 +11,19 @@ capability does, **why it needs almost no engine change** (it rides the existing
 `--morph-delay` lever), the exact authoring surface, and what to build with a
 done-when gate per phase.
 
+> **Review corrections (2026-06-21, before any code).** A design review against the
+> live engine confirmed the core approach but caught three things the first draft
+> got wrong or glossed: (1) **Cutout is not wired to `--morph-delay` at all** —
+> `cutout.css:103-117` animates the floor/ring with no `animation-delay`, so a
+> storyboard can't sequence a Cutout until those rules are wired (Phase 2 below).
+> (2) The draft was **internally inconsistent about offset emission** (plain `{ms}`
+> in one place, a `calc(… + var(--rand)*var(--scatter))` in another) — resolved by
+> making v1 emit **absolute offsets only** and deferring group scatter to v2.
+> (3) A `MorphSequence` wrapped around a `MorphLayout` is a **silent no-op** (layout
+> CSS reads `var(--morph-delay, 0ms)` with no stage `data-phase` to feed `--seq-*`) —
+> now an explicit guard. These are folded into Risks, Decisions, and the build
+> phases below.
+
 ---
 
 ## What this is
@@ -207,19 +220,28 @@ Untagged item → `--seq-enter` unset → the `var(...)` falls back to **exactly
 formula**. Tagged item → its scripted offset wins. Default-is-morph is preserved
 structurally, not by a code path that could drift.
 
-### Group scatter, without registration
+### Group scatter (v2, not v1)
 
-"This bunch of cards" all share one step start. To avoid a hard simultaneous pop,
-have the scripted value reuse the engine's existing scatter vocabulary:
+"This bunch of cards" all share one step start, which means a hard simultaneous pop.
+The appealing fix is to reuse the engine's existing scatter vocabulary by emitting a
+*calc* rather than an absolute offset:
 
 ```
---seq-enter: calc({stepStartMs}ms + var(--rand) * var(--scatter))
+--seq-enter: calc({stepStartMs}ms + var(--rand) * var(--scatter))   /* v2 */
 ```
 
-So members of a group land in their step's slot but spread organically by the
-style's own `--scatter` — no per-member index, no registration. An author who wants
-exact per-item control inside a group can still drop to a raw per-node `Delay`
-(the Tier-3 lever, a sibling refinement).
+Members would then land in their step's slot but spread organically by the style's
+own `--scatter` — no per-member index, no registration.
+
+**This is explicitly v2, not v1.** It makes the emitted value a `calc()` string
+instead of a plain `{ms}`, which is a different `MorphTimeline` contract
+(`EnterOffset` would return a string fragment, not an `int`). To avoid that
+complexity and keep v1's timeline purely numeric, **v1 emits absolute offsets only**
+(`--seq-enter:{ms}`); a group pops together unless the author hand-spaces members
+with a raw per-node `Delay` (the Tier-3 lever, a sibling refinement). Add the
+`--rand` scatter term only when group-pop is a real complaint. Note `--rand` is
+generated once per `MorphShape` in `OnInitialized` (`MorphShape.razor:28`), so it is
+stable across re-renders — the scatter term, when added, won't jitter on interrupt.
 
 ---
 
@@ -229,17 +251,23 @@ exact per-item control inside a group can still drop to a raw per-node `Delay`
 `MorphStep` record (`Key`, optional `At`, optional `Hold`, `Wait` factory),
 `MorphSequenceDirection` enum, and the offset solver that turns `MorphStep[]` +
 direction into enter/exit maps (auto-chain, `Wait`, explicit `At`, `Reverse`
-mirror). Add `MorphOptions.SequenceStepMs` default.
+mirror). Add a new `MorphOptions.SequenceStepMs` (default ~500ms) as the auto-chain
+`hold` fallback.
 **Done when:** `ABox.Morph.Tests` cover auto-chain, gaps, explicit-offset override,
-and reverse mirroring with exact ms expectations; slnx builds warning-free.
+and reverse mirroring with exact ms expectations; `MorphOptions.SequenceStepMs`
+exists and is the default `hold`; slnx builds warning-free.
 
-### Phase 2 — `engine.css` fallback edit + `--seq-*` plumbing
-Rewrite the two `--morph-delay` rules to `var(--seq-*, <formula>)`. Verify on a
-static page that an item with `--seq-enter` set jumps to the scripted delay and an
-item without it animates identically to today.
-**Done when:** a before/after on the demo's existing screens shows the default morph
-is pixel-identical (no regression), and a hand-set `--seq-enter` reschedules one
-item.
+### Phase 2 — `engine.css` fallback edit + per-style `--morph-delay` audit
+Rewrite the two `--morph-delay` rules to `var(--seq-*, <formula>)`. **Then audit
+every style's stage rules for `animation-delay`:** Raised/Inset already read
+`var(--morph-delay)` (`raised.css:34-41`), but **Cutout does not** —
+`cutout.css:103-117` animates floor/ring with no delay, so it must gain
+`animation-delay: var(--morph-delay);` on the four enter/exit floor+ring rules (and
+leave the content sub-rules, which already derive their delay from `--enter-dur`,
+alone). Without this a Cutout silently ignores the storyboard.
+**Done when:** a static page with one of *each* style (Raised, Inset, **Cutout**)
+under a hand-set `--seq-enter` shows all three reschedule together; the demo's
+existing screens stay pixel-identical with no `--seq-*` set (no regression).
 
 ### Phase 3 — `MorphSequence` component + `Step` pass-through
 Build `Sequence/MorphSequence.razor` (cascades `MorphTimeline`), add `Step` to
@@ -281,6 +309,19 @@ short-circuits (the storyboard is skipped, same as the default cascade).
   silently falls back to default morph (the `var()` fallback). That's forgiving but
   can hide a typo — consider a dev-time warning when a `Step` name has no timeline
   entry.
+- **Cutout is not on the delay cascade today.** `cutout.css:103-117` has no
+  `animation-delay` (it never staggered — `DepthStep:0/ScatterMax:0`). The
+  storyboard needs Phase 2 to wire `animation-delay: var(--morph-delay)` onto its
+  floor/ring rules, or scripted Cutouts animate immediately regardless of step.
+- **`MorphSequence` around a `MorphLayout` is a silent no-op.** Layout rules read
+  `var(--morph-delay, 0ms)` and there is no stage `data-phase` ancestor to turn a
+  `--seq-*` var into `--morph-delay`, so the script is ignored. It's a non-goal, but
+  silent — add a dev-time warning (or document loudly) rather than let it look broken.
+- **Nested stages don't inherit cleanly.** A nested `MorphStage` provides its own
+  `RootContext` but does **not** re-provide a `MorphTimeline`, so a child stage's
+  `Step`-tagged shapes would read the *outer* screen's timeline (and usually miss,
+  → default morph). `MorphSequence` should scope/reset the cascaded timeline at a
+  stage boundary; cover this in Phase 4.
 
 ## Decisions taken (from review)
 
