@@ -278,22 +278,37 @@ The "all three styles reschedule together under a hand-set `--seq-*`" check has 
 emitter yet (nothing sets `--seq-*` until Phase 3), so it's verified by the Phase 4
 browser probe once `MorphSequence` exists.
 
-### Phase 3 — `MorphSequence` component + `Step` pass-through
-Build `Sequence/MorphSequence.razor` (cascades `MorphTimeline`), add `Step` to
-`MorphShape` and pass it through the four wrappers. Group scatter via the
-`--rand * --scatter` term.
-**Done when:** slnx builds warning-free; existing tests green; a demo screen plays
-"bg → header → wait → cards" in order, footer (untagged) still morphs by depth.
+### Phase 3 — `MorphSequence` component + `Step` pass-through ✅ (built)
+Built `Sequence/MorphSequence.razor` (resolves a `MorphTimeline` from
+`Direction`/`Steps`/`ExitSteps` + `Options.SequenceStepMs` and cascades it; rebuilds
+only on a reference change so the cascade is stable). Added `Step` to `MorphShape`
+— it emits `--seq-enter` / `--seq-exit` (absolute ms) inline when its step is
+scripted, nothing otherwise — and passed `Step` through
+`MorphRaised`/`MorphInset`/`MorphCutout`/`MorphSurface`.
+Group scatter (the `--rand * --scatter` term) stays deferred to v2 per the
+"Group scatter" decision — v1 emits absolute offsets only.
+**Done when:** ✅ slnx builds warning-free; 34 unit tests green; the `/sequence`
+demo plays "bg → header → wait → cards" in order with the footer (untagged) still
+morphing by depth.
 
-### Phase 4 — direction coverage + demo + probe
-Demo page with a toggle across `Enter` / `Exit` / `Both` / `Reverse`. Extend the
-manual Playwright probe (`tests/ABox.Morph.Browser`) to sample `getAnimations()`
-delays across a scripted transition and assert the *order* of first-paint matches
-the declared timeline, untagged nodes fall back, and the screen settles clean (no
-stuck leavers, no console errors) — mirroring how `morph-layout.spec.mjs` asserts
-settle.
-**Done when:** probe is green for all four directions; reduced-motion still
-short-circuits (the storyboard is skipped, same as the default cascade).
+### Phase 4 — direction coverage + demo + probe ✅ (built)
+Added the `/sequence` demo page (toggle across `Enter` / `Exit` / `Both` /
+`Reverse`, a Replay button driving a nested `MorphStage`) and a committed Playwright
+probe (`tests/ABox.Morph.Browser/specs/morph-sequence.spec.mjs`). The probe reads
+the inline `--seq-enter` / `--seq-exit` each tagged `.morph-item` resolves and
+asserts the exact declared offsets per direction (`bg 0 → header 500 → cards 1800`,
+the `Reverse`/`Both`/`Exit` mirrors), that the untagged footer carries neither var
+(default morph), and that an Enter replay settles clean with no console errors —
+**green in Chromium**.
+**Verified:** ✅ all four directions resolve their declared offsets; untagged nodes
+fall back; clean settle. The existing `morph-layout` functional probe still passes
+(its *visual* snapshot is per-OS and only had a non-linux baseline — not a
+regression; the `/layout` DOM is byte-identical since it passes no `Step`).
+**Still open (v-next):** an explicit reduced-motion assertion in the probe
+(`Options.ReducedMotion` short-circuits `RunPhaseAsync`, so the storyboard is
+skipped like the default cascade — currently reasoned, not probe-asserted), and the
+dev-time warnings for a `Step` with no timeline entry / a `MorphSequence` wrapped
+around a `MorphLayout` (both currently silent no-ops by design).
 
 ---
 
