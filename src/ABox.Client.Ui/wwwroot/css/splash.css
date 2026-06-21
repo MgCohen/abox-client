@@ -143,8 +143,7 @@
     animation:
         splash-pop var(--pop) linear var(--lead-in) both,
         splash-glide var(--travel) var(--travel-ease) calc(var(--lead-in) + var(--pop) + var(--hold)) forwards,
-        splash-grow max(0ms, var(--travel) - var(--grow-delay)) var(--grow-ease) calc(var(--lead-in) + var(--pop) + var(--hold) + var(--grow-delay)) forwards,
-        splash-breathe 3.6s ease-in-out calc(var(--lead-in) + var(--pop) + var(--hold) + var(--travel) + 1.4s) infinite;
+        splash-grow max(0ms, var(--travel) - var(--grow-delay)) var(--grow-ease) calc(var(--lead-in) + var(--pop) + var(--hold) + var(--grow-delay)) forwards;
 }
 
 /* Scale PUNCH in at spawn (centre, high): grow from nothing, overshoot a bit past full
@@ -194,12 +193,6 @@
     }
 }
 
-/* Subtle idle breath while we wait for the app shell to boot (mirrors the engine's resting
-   surface). Loops after the intro settles, so a slow boot reads as "alive", not frozen. */
-@keyframes splash-breathe {
-    0%, 100% { transform: translate(0, 0); }
-    50% { transform: translate(0, -0.7%); }
-}
 
 /* Wordmark — "A" + cutout dot + "Box", baseline-aligned, scales with font-size. */
 .splash__word {

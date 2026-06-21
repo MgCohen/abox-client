@@ -31,12 +31,12 @@
     // finishes opening at --dot-delay (3.3s) + --dot-dur (0.95s) → ~4.5s; hold ~1s on the settled
     // logo, then run the staged exit. Reduced motion skips the intro, so a tiny flash-guard applies.
     var EXIT_AT = reduceMotion ? 400 : 5500;
-    // Exit choreography (after .splash--exit): cutout close + text-out, then the board melt ends at
-    // --melt-delay (600) + --melt-dur (600) = 1200ms; then hold a deliberate beat on the empty
-    // --bg screen for EMPTY_HOLD before removing the node and handing over. Keep in sync with splash.css.
+    // Exit choreography (after .splash--exit): cutout close + text-out, then the board melt
+    // (--melt-delay 600 + --melt-dur 600 = 1200ms). MELT_END is only a SAFETY fallback — the empty
+    // hold is actually triggered by the board melt's animationend (see exitStaged), so it can't
+    // start early. Then the empty --bg screen holds for EMPTY_HOLD before the handover.
     var MELT_END = 1200;
-    var EMPTY_HOLD = 500;     // deliberate empty-screen beat after the melt, before handover
-    var EXIT_MS = MELT_END + EMPTY_HOLD;
+    var EMPTY_HOLD = 900;     // deliberate empty-screen beat after the melt fully finishes
     var FADE_MS = 700;        // > the 520ms opacity transition in splash.css (.splash--done)
     var HARD_TIMEOUT = 15000; // absolute cap — a boot this slow has failed; don't trap the user
 
@@ -72,8 +72,10 @@
         }
     }
 
-    // Normal exit: staged close (cutout close → text out → board melt), then remove (app shows
-    // through, same bg).
+    // Normal exit: staged close (cutout close → text out → board melt), then — once the board's
+    // melt has ACTUALLY finished — hold the empty --bg screen for EMPTY_HOLD before removing (app
+    // shows through, same bg). Keying the empty beat off the melt's animationend (not a fixed
+    // timer) guarantees the screen is fully blank before the hold starts, so the wait isn't eaten.
     function exitStaged() {
         if (dismissed) {
             return;
@@ -81,7 +83,28 @@
         dismissed = true;
         teardown();
         splash.classList.add('splash--exit');
-        setTimeout(remove, EXIT_MS);
+
+        var board = splash.querySelector('.splash__board');
+        var held = false;
+        function holdThenRemove() {
+            if (held) {
+                return;
+            }
+            held = true;
+            setTimeout(remove, EMPTY_HOLD);   // the empty-screen beat, AFTER the melt is done
+        }
+        if (board) {
+            // The board's only exit animation is raise-out; ignore the dot/text animationend that
+            // bubble up from descendants by matching the board itself.
+            board.addEventListener('animationend', function (e) {
+                if (e.target === board) {
+                    holdThenRemove();
+                }
+            });
+            setTimeout(holdThenRemove, MELT_END + 250);   // safety if animationend never fires
+        } else {
+            setTimeout(holdThenRemove, MELT_END);
+        }
     }
 
     // Fast escape-hatch exit: a plain cross-fade (failed boot / hard timeout / reduced motion).
