@@ -1,7 +1,9 @@
 # Splash & loading: the right way
 
-How startup screens *should* be defined and controlled, by the book. This is a
-reference for the pattern, not a description of what's currently in the repo.
+How startup screens *should* be defined and controlled, by the book. The first part
+is a reference for the **pattern**; the last section — [The A.Box splash (as
+built)](#the-abox-splash-as-built) — documents the **actual implementation** in this
+repo and how to use, tune, or remove it.
 
 The key idea: **"splash" is not one thing.** A cold launch crosses three distinct
 gaps, each owned by a different layer, each with different rules. Getting startup
@@ -194,3 +196,89 @@ dismiss it yourself:
 - [ ] `prefers-reduced-motion` honored at every layer.
 - [ ] Hard-timeout / error escape hatch so a failed boot can't trap the user.
 - [ ] Splash assets defined once and shared, not duplicated per platform.
+
+---
+
+## The A.Box splash (as built)
+
+The shipped in-app boot splash (gap 2) — a **Morph-aperture intro** that plays over the
+framework boot window, then melts back to the empty screen and hands over to the app. It's pure
+HTML + CSS + a tiny vanilla-JS controller, so it paints during the WASM / WebView boot window,
+**before** Blazor and the Morph engine are alive. It reuses the Morph theme tokens and the
+engine's own `raise-out` exit keyframe, so it reads as part of the app.
+
+### Where it lives
+
+| Part | File | Notes |
+|---|---|---|
+| Animation (keyframes + knobs) | `src/ABox.Client.Ui/wwwroot/css/splash.css` | served as `_content/ABox.Client.Ui/css/splash.css` |
+| Controller (handoff + escape hatches) | `src/ABox.Client.Ui/wwwroot/js/splash.js` | `_content/ABox.Client.Ui/js/splash.js`, loaded `defer` |
+| `#splash` markup + inline engrave `<filter>` | `src/ABox.Client.Web/wwwroot/index.html` **and** `src/ABox.Client.Maui/wwwroot/index.html` | boot HTML must paint before Blazor, so it can't be a shared Razor component — **the two copies are intentionally duplicated; keep them in sync** |
+| Native (OS) splash | `ABox.Client.Maui.csproj` `MauiSplashScreen` | painted the same `--bg` so the OS→WebView seam is invisible (§2) |
+| Dev tuner | `spike/splash/splash-tuner.html` | dev-only; not shipped (see `spike/splash/README.md`) |
+
+The CSS/JS are shared once via the RCL; only the markup is duplicated (unavoidable for pre-Blazor
+boot HTML).
+
+### The sequence
+
+One continuous timeline (every duration/size is a CSS-variable "knob" on `#splash` in
+`splash.css`):
+
+```
+0.25s empty   speck punch-in    glide + grow      wordmark         purple cutout dot      ~1s
+(--lead-in)   (centre, high)  → into the board  → insets in     → spawn·bump·hold·       settled
+   │              │               │                (engrave)       expand (overshoot)      hold
+   ▼              ▼               ▼                ▼               ▼                        ▼
+   └─ empty ──────┴─ INTRO (speck → board → A.Box wordmark → dot) ───────────────┴─ settled logo ─┐
+                                                                                                   │
+   ┌───────────────────────────────────────────────────────────────────────────────────────────-┘
+   ▼
+   EXIT (staged, follows the Morph exit grammar):
+     1. cutout dot custom close  ┐ (run together)
+        + wordmark fade+scale out┘
+     2. board melts via the engine's raise-out (--lift → 0 + fade) — flattens flush into the surface
+   → ~0.9s empty --bg screen → node removed → app shows through (same --bg, invisible seam)
+```
+
+- **Entry** is bespoke (`splash-pop` / `splash-glide` / `splash-grow`, the engrave `<filter>`, and
+  the dot's `splash-dot-open`).
+- **Exit** deliberately mirrors the engine: the dot runs a custom close (the mirror of its open),
+  the wordmark fades+scales out, and the board reuses the engine's **`raise-out`** keyframe verbatim
+  (from `src/ABox.Morph/Styles/Raised/raised.css`). For that to flatten the board, `--board-shadow`
+  is **`--lift`-driven** exactly like `.neu-raised`, so `raise-out`'s `--lift → 0` collapses its
+  depth. `--melt-dur` is slower than the engine's 440ms default because this is a full-screen hero
+  surface (the 440ms reads too quick at that scale).
+
+### The handoff (`splash.js`)
+
+A "brand moment" handoff: the splash exits only when **both** the intro has settled (`EXIT_AT`) and
+the app shell has rendered real content into `#app` (a `MutationObserver` watches for Blazor
+replacing the `.boot` placeholder). The whole animation always plays; on a slow boot the settled
+logo simply holds until content is ready. **It never waits on data** — that's gap 3.
+
+- The post-melt **empty-screen hold** is triggered by the board melt's `animationend` (not a fixed
+  timer), so the blank beat can't start until the melt has *actually* finished. `MELT_END` is only a
+  safety fallback if `animationend` never fires.
+- **Escape hatches** (a full-screen overlay must never trap the user): the splash force-dismisses
+  with a plain cross-fade (`.splash--done`) if Blazor's `#blazor-error-ui` becomes visible, or after
+  a hard timeout (`HARD_TIMEOUT`).
+- **Reduced motion**: `prefers-reduced-motion` skips the intro (CSS shows the settled board) and the
+  controller uses the plain cross-fade instead of the staged melt.
+- **Dark mode**: the board's bevels follow the theme tokens for free; the engrave `<filter>` bakes
+  light-surface flood colours, so under `[data-theme="dark"]` the carved wordmark is swapped for
+  plain `--text` letters.
+
+### Tuning
+
+Open `spike/splash/splash-tuner.html` directly in a browser — it links the shipped `splash.css`, so
+its sliders tune the **real** source. No app or server needed. Timing that lives in JS (`EXIT_AT`,
+`EMPTY_HOLD`, `HARD_TIMEOUT`) is edited in `splash.js`; keep the JS timing comments in sync with the
+CSS knobs they reference.
+
+### Removing it
+
+Delete the two RCL assets (`css/splash.css`, `js/splash.js`), and from **both** `index.html` files
+remove the splash `<link>` + `<script>`, the `#splash` block, and the engrave `<filter>`. The apps
+then boot straight to their `Loading…` state. (The `spike/splash/` folder is dev-only and can go
+too.) The native MAUI splash is independent and can stay.

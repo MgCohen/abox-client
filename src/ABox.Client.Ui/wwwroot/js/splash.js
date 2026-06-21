@@ -5,8 +5,8 @@
 // Handoff model — "brand moment": the splash exits only when BOTH
 //   1. the intro has reached its settled state and held a beat (MELT_AT), AND
 //   2. the app shell has rendered real content into #app (Blazor replaced the .boot placeholder).
-// So the whole animation always plays; on a slow boot the idle "breathe" loop covers the wait.
-// We never wait on DATA — that's gap 3 (per-screen loading), not the splash.
+// So the whole animation always plays; on a slow boot the settled logo simply holds until content
+// is ready. We never wait on DATA — that's gap 3 (per-screen loading), not the splash.
 //
 // Exit: a staged close (splash--exit) that follows the Morph exit grammar — the cutout dot runs
 // its custom close, the wordmark fades + scales out, then the board melts back to the empty --bg

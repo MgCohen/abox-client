@@ -5,14 +5,16 @@ animation lives in the RCL and is wired into both heads:
 
 - `src/ABox.Client.Ui/wwwroot/css/splash.css` — the intro animation (served as
   `_content/ABox.Client.Ui/css/splash.css`).
-- `src/ABox.Client.Ui/wwwroot/js/splash.js` — the boot-splash controller: cross-fades the splash
-  out once the shell has real content AND the intro has settled (the "brand moment" handoff), with
-  reduced-motion, error-UI, and hard-timeout escape hatches.
+- `src/ABox.Client.Ui/wwwroot/js/splash.js` — the boot-splash controller: holds the intro until the
+  shell has real content AND the intro has settled (the "brand moment" handoff), then runs the
+  staged exit and a post-melt empty-screen hold, with reduced-motion, error-UI, and hard-timeout
+  escape hatches.
 - The `#splash` markup + inline engrave `<filter>` live in each head's `index.html`
   (`src/ABox.Client.Web` and `src/ABox.Client.Maui`) — boot HTML must paint before Blazor, so it
   can't be a shared component; keep the two copies in sync.
 
-See `docs/splash-and-loading.md` for the startup-gap model and the seam rules.
+See **`docs/splash-and-loading.md` → "The A.Box splash (as built)"** for the full sequence, the
+handoff/exit logic, tuning, and removal — plus the startup-gap model and seam rules.
 
 ## What's left here (dev-only, not shipped)
 
