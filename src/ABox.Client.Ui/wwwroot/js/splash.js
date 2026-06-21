@@ -1,20 +1,22 @@
 // Startup intro screen (#splash) controller — the in-app boot splash (gap 2 in
 // docs/splash-and-loading.md). Plays the Morph-aperture intro (splash.css) over the
-// framework boot window, then cross-fades to the real app.
+// framework boot window, then melts back to the empty screen and hands over to the real app.
 //
-// Handoff model — "brand moment": the splash dismisses only when BOTH
-//   1. the intro has reached its settled state (MIN_VISIBLE — the dot finishes opening), AND
+// Handoff model — "brand moment": the splash exits only when BOTH
+//   1. the intro has reached its settled state and held a beat (MELT_AT), AND
 //   2. the app shell has rendered real content into #app (Blazor replaced the .boot placeholder).
-// So the whole animation always plays; on a slow boot the idle "breathe" loop covers the wait,
-// then we fade. We never wait on DATA — that's gap 3 (per-screen loading), not the splash.
+// So the whole animation always plays; on a slow boot the idle "breathe" loop covers the wait.
+// We never wait on DATA — that's gap 3 (per-screen loading), not the splash.
 //
-// Escape hatches (a full-screen overlay must never trap the user on a failed boot):
-//   - if Blazor's #blazor-error-ui becomes visible, dismiss immediately so the error shows;
-//   - a hard timeout force-dismisses even if content never appears.
+// Exit: the board MELTS back to the empty --bg screen (splash--melt), then the node is removed —
+// the app's background is the same --bg, so the seam is invisible. A plain cross-fade
+// (splash--done) is the fast escape-hatch instead, used for:
+//   - a failed boot (Blazor's #blazor-error-ui becomes visible) — dismiss so the error shows;
+//   - a hard timeout — force-dismiss even if content never appears (never trap the user);
+//   - reduced motion — no melt, just a plain fade.
 //
 // Framework-agnostic: a MutationObserver on #app, no interop — same path for the WASM (web)
-// and BlazorWebView (MAUI) heads. Reduced motion: the intro is skipped in CSS, so we also drop
-// the long minimum and hand off as soon as content is ready.
+// and BlazorWebView (MAUI) heads.
 (function () {
     var splash = document.getElementById('splash');
     var app = document.getElementById('app');
@@ -24,11 +26,11 @@
 
     var reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Keep MIN_VISIBLE in sync with splash.css: the cutout dot finishes opening at --dot-delay
-    // (3.3s) + --dot-dur (0.95s) ≈ 4.25s; hold a short beat past that so the settled logo lands
-    // before the cross-fade instead of dismissing on the dot's last frame. Reduced motion shows
-    // the settled board with no animation, so only a tiny flash-guard applies.
-    var MIN_VISIBLE = reduceMotion ? 400 : 4900;
+    // Keep timing in sync with splash.css: the cutout dot finishes opening at --dot-delay (3.3s)
+    // + --dot-dur (0.95s) ≈ 4.25s; hold ~1s on the settled logo, then melt. Reduced motion skips
+    // the intro in CSS, so only a tiny flash-guard applies before the plain fade.
+    var MELT_AT = reduceMotion ? 400 : 5250;
+    var MELT_MS = 750;        // melt duration — keep in sync with --melt-dur in splash.css
     var FADE_MS = 700;        // > the 520ms opacity transition in splash.css (.splash--done)
     var HARD_TIMEOUT = 15000; // absolute cap — a boot this slow has failed; don't trap the user
 
@@ -52,33 +54,51 @@
         return false;
     }
 
+    function teardown() {
+        clearTimeout(hardTimer);
+        appObserver.disconnect();
+        errorObserver.disconnect();
+    }
+
     function remove() {
         if (splash.parentNode) {
             splash.parentNode.removeChild(splash);
         }
     }
 
-    function dismiss() {
+    // Normal exit: melt the board back to the empty --bg, then remove (app shows through, same bg).
+    function meltOut() {
         if (dismissed) {
             return;
         }
         dismissed = true;
-        clearTimeout(hardTimer);
-        appObserver.disconnect();
-        errorObserver.disconnect();
-        splash.classList.add('splash--done');                 // cross-fade out (splash.css)
-        splash.addEventListener('transitionend', remove, { once: true });
-        setTimeout(remove, FADE_MS);                           // fallback if no transitionend fires
+        teardown();
+        splash.classList.add('splash--melt');
+        setTimeout(remove, MELT_MS + 100);
     }
 
-    // Once the shell has content, hold for the rest of MIN_VISIBLE, then fade.
+    // Fast escape-hatch exit: a plain cross-fade (failed boot / hard timeout / reduced motion).
+    function fadeOut() {
+        if (dismissed) {
+            return;
+        }
+        dismissed = true;
+        teardown();
+        splash.classList.add('splash--done');
+        splash.addEventListener('transitionend', remove, { once: true });
+        setTimeout(remove, FADE_MS);
+    }
+
+    var exit = reduceMotion ? fadeOut : meltOut;
+
+    // Once the shell has content, hold until the settle beat (MELT_AT), then run the exit.
     function maybeDismiss() {
         if (scheduled || dismissed || !appHasRealContent()) {
             return;
         }
         scheduled = true;
         appObserver.disconnect();
-        setTimeout(dismiss, Math.max(0, MIN_VISIBLE - (now() - shownAt)));
+        setTimeout(exit, Math.max(0, MELT_AT - (now() - shownAt)));
     }
 
     var appObserver = new MutationObserver(maybeDismiss);
@@ -88,14 +108,14 @@
     var errorUi = document.getElementById('blazor-error-ui');
     var errorObserver = new MutationObserver(function () {
         if (errorUi && getComputedStyle(errorUi).display !== 'none') {
-            dismiss();
+            fadeOut();
         }
     });
     if (errorUi) {
         errorObserver.observe(errorUi, { attributes: true, attributeFilter: ['style', 'class'] });
     }
 
-    var hardTimer = setTimeout(dismiss, HARD_TIMEOUT);
+    var hardTimer = setTimeout(fadeOut, HARD_TIMEOUT);
 
     // The shell may already be mounted by the time this defer-script runs (warm boot).
     maybeDismiss();
