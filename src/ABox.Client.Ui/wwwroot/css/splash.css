@@ -53,11 +53,15 @@
         -3px -3px 7px var(--shadow-light, rgba(255, 255, 255, 0.95)),
         inset 1px 1px 1px rgba(255, 255, 255, 0.5),
         inset -1.5px -1.5px 2px rgba(166, 143, 108, 0.25);
+    /* --lift-driven, exactly like the engine's .neu-raised (raised.css): every offset/blur is
+       scaled by --lift, so the engine's raise-out keyframe (--lift → 0) flattens this board into
+       the surface for free. --lift defaults to 1 (the @property in morph.bundle's theme.css); it's
+       pinned on .splash__board below. */
     --board-shadow:
-        18px 18px 42px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
-        -16px -16px 38px var(--shadow-light, rgba(255, 255, 255, 0.95)),
-        inset 2px 2px 4px rgba(255, 255, 255, 0.5),
-        inset -3px -3px 7px rgba(166, 143, 108, 0.18);
+        calc(var(--lift) * 18px) calc(var(--lift) * 18px) calc(var(--lift) * 42px) var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+        calc(var(--lift) * -16px) calc(var(--lift) * -16px) calc(var(--lift) * 38px) var(--shadow-light, rgba(255, 255, 255, 0.95)),
+        inset calc(var(--lift) * 2px) calc(var(--lift) * 2px) calc(var(--lift) * 4px) rgba(255, 255, 255, 0.5),
+        inset calc(var(--lift) * -3px) calc(var(--lift) * -3px) calc(var(--lift) * 7px) rgba(166, 143, 108, 0.18);
     /* ----------------------------------------------------------------------- */
 
     position: fixed;
@@ -97,7 +101,9 @@
 }
 
 #splash.splash--exit .splash__board {
-    animation: splash-melt var(--melt-dur) var(--melt-ease) var(--melt-delay) both;
+    animation:
+        raise-out var(--melt-dur) var(--melt-ease) var(--melt-delay) both,
+        splash-board-expand var(--melt-dur) var(--melt-ease) var(--melt-delay) both;
 }
 
 /* Cutout close — the mirror of splash-dot-open: collapse from full to the seed, hold, then shut. */
@@ -113,24 +119,12 @@
     100% { opacity: 0; transform: scale(0.7); }
 }
 
-/* Flatten + fade like Morph's raise-out (--lift → 0): the box-shadow collapses to zero offset/blur
-   so the board's depth sinks into the surface, opacity fades, and it grows via width/height (not
-   transform: scale) so the corner radius keeps its size as it blooms outward. */
-@keyframes splash-melt {
-    0% {
-        opacity: 1;
-        width: var(--board-w); height: var(--board-h);
-        box-shadow: var(--board-shadow);
-    }
-    100% {
-        opacity: 0;
-        width: calc(var(--board-w) * 1.08); height: calc(var(--board-h) * 1.08);
-        box-shadow:
-            0 0 0 var(--shadow-dark, rgba(166, 143, 108, 0.72)),
-            0 0 0 var(--shadow-light, rgba(255, 255, 255, 0.95)),
-            inset 0 0 0 rgba(255, 255, 255, 0.5),
-            inset 0 0 0 rgba(166, 143, 108, 0.18);
-    }
+/* The flatten + fade is the engine's raise-out keyframe (raised.css), reused verbatim: it drives
+   --lift → 0 (so --board-shadow collapses, the board sinks flush into the surface) and opacity → 0.
+   This local keyframe only adds the expand the engine's raise doesn't do — the board grows via
+   width/height (not transform: scale) so the corner radius keeps its size as it blooms outward. */
+@keyframes splash-board-expand {
+    to { width: calc(var(--board-w) * 1.08); height: calc(var(--board-h) * 1.08); }
 }
 
 /* Off-DOM host for the engrave <filter>; never painted itself. */
@@ -145,6 +139,7 @@
    prefers-reduced-motion shows. Two intro animations run back-to-back: a scale-in at spawn,
    then a travel that glides to centre while growing into this base size. */
 .splash__board {
+    --lift: 1;                 /* engine raised depth (drives --board-shadow); raise-out melts it to 0 */
     width: var(--board-w);
     height: var(--board-h);
     border-radius: var(--board-r);
