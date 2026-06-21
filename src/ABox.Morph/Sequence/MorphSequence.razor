@@ -1,0 +1,46 @@
+@namespace ABox.Morph
+@inject MorphOptions Options
+
+@* Scripts the entrance/exit order of a single screen. Wrap it INSIDE a MorphStage/MorphRouteStage,
+   around the content whose shapes you want to sequence. It renders nothing of its own — it just
+   cascades a resolved MorphTimeline down to the MorphShapes; each shape opts in with Step="...".
+   A shape with no Step, or a name this timeline doesn't carry, stays on the default random-depth
+   morph. See docs/morph/morph-sequence-storyboard.md. *@
+<CascadingValue Value="_timeline" IsFixed="false">
+    @ChildContent
+</CascadingValue>
+
+@code {
+    // Which phases this storyboard controls; the rest fall back to the default morph.
+    [Parameter] public MorphSequenceDirection Direction { get; set; } = MorphSequenceDirection.Enter;
+
+    // The ordered steps (named slots + Wait gaps). For Direction.Exit these describe the exit order.
+    [Parameter, EditorRequired] public IReadOnlyList<MorphStep> Steps { get; set; } = default!;
+
+    // A second timeline for the exit, consulted only when Direction is Both.
+    [Parameter] public IReadOnlyList<MorphStep>? ExitSteps { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private MorphTimeline? _timeline;
+    private MorphSequenceDirection _builtDirection;
+    private IReadOnlyList<MorphStep>? _builtSteps;
+    private IReadOnlyList<MorphStep>? _builtExitSteps;
+
+    // Rebuild only when the inputs actually change (by reference) — storyboards are usually static
+    // arrays, so this keeps the cascaded timeline reference-stable and avoids re-rendering shapes
+    // on every parent render.
+    protected override void OnParametersSet()
+    {
+        if (_timeline is not null
+            && Direction == _builtDirection
+            && ReferenceEquals(Steps, _builtSteps)
+            && ReferenceEquals(ExitSteps, _builtExitSteps))
+        {
+            return;
+        }
+
+        _timeline = MorphTimeline.Create(Direction, Steps, ExitSteps, Options.SequenceStepMs);
+        (_builtDirection, _builtSteps, _builtExitSteps) = (Direction, Steps, ExitSteps);
+    }
+}

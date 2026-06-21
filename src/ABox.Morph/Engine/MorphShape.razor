@@ -9,9 +9,17 @@
 @code {
     [CascadingParameter] private MorphStageContext? Stage { get; set; }
 
+    // Optional storyboard cascaded by a MorphSequence ancestor. Null on an ordinary screen → no
+    // --seq-* is emitted → the item keeps the default random-depth delay (engine.css).
+    [CascadingParameter] private MorphTimeline? Timeline { get; set; }
+
     [Parameter] public string? Class { get; set; }
 
     [Parameter, EditorRequired] public string Vars { get; set; } = default!;
+
+    // Names the storyboard step this shape belongs to (Step="header"). Unset, or a name the
+    // timeline doesn't know, leaves the shape on the default morph.
+    [Parameter] public string? Step { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -20,7 +28,21 @@
 
     private int Depth => Stage?.Depth ?? 0;
 
-    private string StyleString => $"{Vars};--depth:{Depth};--rand:{_rand}";
+    private string StyleString
+    {
+        get
+        {
+            var style = $"{Vars};--depth:{Depth};--rand:{_rand}";
+            if (Step is not null && Timeline is { } timeline)
+            {
+                if (timeline.EnterOffset(Step) is { } enter)
+                    style += $";--seq-enter:{enter}ms";
+                if (timeline.ExitOffset(Step) is { } exit)
+                    style += $";--seq-exit:{exit}ms";
+            }
+            return style;
+        }
+    }
 
     protected override void OnInitialized()
     {

@@ -12,9 +12,11 @@
 
     [Parameter] public string? Class { get; set; }
 
+    [Parameter] public string? Step { get; set; }
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    private RenderFragment RaisedFrag => @<MorphRaised Class="@Class">@ChildContent</MorphRaised>;
-    private RenderFragment InsetFrag => @<MorphInset Class="@Class">@ChildContent</MorphInset>;
-    private RenderFragment CutoutFrag => @<MorphCutout Class="@Class">@ChildContent</MorphCutout>;
+    private RenderFragment RaisedFrag => @<MorphRaised Class="@Class" Step="@Step">@ChildContent</MorphRaised>;
+    private RenderFragment InsetFrag => @<MorphInset Class="@Class" Step="@Step">@ChildContent</MorphInset>;
+    private RenderFragment CutoutFrag => @<MorphCutout Class="@Class" Step="@Step">@ChildContent</MorphCutout>;
 }
