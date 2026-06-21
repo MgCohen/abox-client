@@ -1,28 +1,33 @@
-# spike/splash — parked prototype
+# spike/splash — splash dev tooling
 
-The animated A.Box splash intro, pulled out of the apps. **This is a throwaway spike — to
-remove the feature entirely, delete this whole folder.** Nothing in `src/` references it
-anymore; the apps boot straight to their `Loading…` state.
+The animated A.Box splash intro now **ships from the app** — it is no longer parked here. The
+animation lives in the RCL and is wired into both heads:
 
-## What's here
+- `src/ABox.Client.Ui/wwwroot/css/splash.css` — the intro animation (served as
+  `_content/ABox.Client.Ui/css/splash.css`).
+- `src/ABox.Client.Ui/wwwroot/js/splash.js` — the boot-splash controller: cross-fades the splash
+  out once the shell has real content AND the intro has settled (the "brand moment" handoff), with
+  reduced-motion, error-UI, and hard-timeout escape hatches.
+- The `#splash` markup + inline engrave `<filter>` live in each head's `index.html`
+  (`src/ABox.Client.Web` and `src/ABox.Client.Maui`) — boot HTML must paint before Blazor, so it
+  can't be a shared component; keep the two copies in sync.
 
-- `splash.css`, `splash.js` — the intro animation (was served from the `ABox.Client.Ui` RCL
-  as `_content/ABox.Client.Ui/css/splash.css` + `js/splash.js`).
-- `splash-tuner.html` — standalone knob panel for tuning the animation. Its stylesheet ref
-  was repointed to the co-located `./splash.css`.
-- `probes/` — throwaway Playwright scripts (probe-*, render-*) that drove the **live** app at
-  `http://localhost:5210` to inspect/capture the splash. They are now dead: they import
-  `playwright` from `tests/ABox.Morph.Browser/node_modules` (gone after the move) and there's
-  no splash in the app to observe.
+See `docs/splash-and-loading.md` for the startup-gap model and the seam rules.
 
-## To restore (re-wire into the apps)
+## What's left here (dev-only, not shipped)
 
-1. Move `splash.css` → `src/ABox.Client.Ui/wwwroot/css/`, `splash.js` → `src/ABox.Client.Ui/wwwroot/js/`.
-2. In `src/ABox.Client.Web/wwwroot/index.html` and `src/ABox.Client.Maui/wwwroot/index.html`,
-   re-add the `splash.css` link, the `splash.js` `<script defer>`, and the `#splash` DOM block
-   + `#splash-restart` button (see git history of commit `47d0cce` for the exact markup).
+- `splash-tuner.html` — standalone knob panel for tuning the animation. Its `<link>` points at the
+  shipped `src/ABox.Client.Ui/wwwroot/css/splash.css`, so it tunes the **real** source. Open it
+  directly in a browser to preview/iterate — no app or server needed.
+- `probes/` — throwaway Playwright probe/render scripts from the original tuning pass. They import
+  `playwright` from `tests/ABox.Morph.Browser/node_modules` and drove a now-removed in-app
+  `#splash-restart` button, so they're stale reference, not a live harness.
+
+To remove the splash feature entirely: delete the two RCL assets, the `#splash` block + engrave
+`<filter>` + the splash `<link>`/`<script>` from both `index.html` files, and this folder.
 
 ## Not part of this spike
 
 The MAUI **native** splash (`MauiSplashScreen` in `ABox.Client.Maui.csproj`, the Windows
-`uap:SplashScreen`, the Android `Maui.SplashTheme`) is stock OS-level boot splash, left in place.
+`uap:SplashScreen`, the Android `Maui.SplashTheme`) is the OS-level boot splash. It's painted the
+same `--bg` color as the in-app splash so the seam is invisible (`docs/splash-and-loading.md` §2).

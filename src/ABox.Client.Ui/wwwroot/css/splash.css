@@ -142,7 +142,8 @@
     }
 }
 
-/* Subtle idle breath while we wait on the tap (mirrors the engine's resting surface). */
+/* Subtle idle breath while we wait for the app shell to boot (mirrors the engine's resting
+   surface). Loops after the intro settles, so a slow boot reads as "alive", not frozen. */
 @keyframes splash-breathe {
     0%, 100% { transform: translate(0, 0); }
     50% { transform: translate(0, -0.7%); }
@@ -247,43 +248,12 @@
     }
 }
 
-/* Debug-only: replay the intro. Hidden by default; splash.js un-hides it on dev hosts.
-   Sits above the splash so it's clickable whether the splash is up or already dismissed. */
-#splash-restart {
-    position: fixed;
-    right: 16px;
-    bottom: 16px;
-    z-index: 10000;
-    width: 40px;
-    height: 40px;
-    border: none;
-    border-radius: 50%;
-    background: var(--surface, #ece3d5);
-    color: var(--text-muted, #9a8f78);
-    font-size: 19px;
-    line-height: 1;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 0.7;
-    box-shadow:
-        4px 4px 10px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
-        -4px -4px 10px var(--shadow-light, rgba(255, 255, 255, 0.95));
-    transition: opacity 160ms ease, transform 120ms ease, box-shadow 120ms ease;
-}
-
-#splash-restart[hidden] {
-    display: none;
-}
-
-#splash-restart:hover {
-    opacity: 1;
-}
-
-#splash-restart:active {
-    transform: scale(0.94);
-    box-shadow:
-        inset 3px 3px 7px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
-        inset -3px -3px 7px var(--shadow-light, rgba(255, 255, 255, 0.95));
+/* Dark mode. The board's bevels follow the tokens (--shadow-dark/light, --bg, --surface) for
+   free, but the wordmark's SVG engrave bakes light-surface flood colors, so a carve would read
+   as floating tan letters on the dark board. Drop the filter and render the wordmark as plain
+   light text (--text) — the inset opacity-fade still plays; we just trade the carve for legibility
+   on dark. (The pre-paint theme script sets data-theme before this paints, so there's no flash.) */
+:root[data-theme="dark"] .splash__text {
+    filter: none;
+    color: var(--text);
 }
