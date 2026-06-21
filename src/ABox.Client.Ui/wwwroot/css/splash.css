@@ -81,8 +81,8 @@
 /* Normal exit — a STAGED close that follows the Morph exit grammar (mirrors the entry):
      1. the cutout dot runs its custom CLOSE — collapse to a seed, hold, then shut (the mirror of
         its open: see cutout-close-ring in cutout.css) — WHILE the wordmark FADES + SCALES out;
-     2. then the board (the background surface) MELTS back to the empty --bg — fades while sinking
-        and flattening its bevel into the surface.
+     2. then the board (the background surface) MELTS back to the empty --bg — it fades while
+        EXPANDING (width/height grow, so its corners + shadow keep their size — no transform scale).
    The #splash background stays --bg throughout, so what's left is the empty screen; splash.js then
    removes the node and the app (whose background is the same --bg) shows through seamlessly. */
 #splash.splash--exit .splash__dot {
@@ -94,7 +94,7 @@
 }
 
 #splash.splash--exit .splash__board {
-    animation: splash-melt var(--melt-dur) cubic-bezier(0.55, 0.04, 0.85, 0.35) var(--melt-delay) both;
+    animation: splash-melt var(--melt-dur) cubic-bezier(0.33, 0, 0.25, 1) var(--melt-delay) both;
 }
 
 /* Cutout close — the mirror of splash-dot-open: collapse from full to the seed, hold, then shut. */
@@ -110,9 +110,11 @@
     100% { opacity: 0; transform: scale(0.7); }
 }
 
+/* Expand by growing width/height (not transform: scale) so border-radius + box-shadow keep their
+   absolute size as the board blooms outward and fades. */
 @keyframes splash-melt {
-    0%   { opacity: 1; transform: scale(1) translateY(0); box-shadow: var(--board-shadow); }
-    100% { opacity: 0; transform: scale(0.9) translateY(14px); box-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+    0%   { opacity: 1; width: var(--board-w); height: var(--board-h); }
+    100% { opacity: 0; width: calc(var(--board-w) * 1.1); height: calc(var(--board-h) * 1.1); }
 }
 
 /* Off-DOM host for the engrave <filter>; never painted itself. */
