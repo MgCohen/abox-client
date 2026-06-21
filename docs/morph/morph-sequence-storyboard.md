@@ -257,17 +257,26 @@ mirror). Add a new `MorphOptions.SequenceStepMs` (default ~500ms) as the auto-ch
 and reverse mirroring with exact ms expectations; `MorphOptions.SequenceStepMs`
 exists and is the default `hold`; slnx builds warning-free.
 
-### Phase 2 — `engine.css` fallback edit + per-style `--morph-delay` audit
-Rewrite the two `--morph-delay` rules to `var(--seq-*, <formula>)`. **Then audit
-every style's stage rules for `animation-delay`:** Raised/Inset already read
-`var(--morph-delay)` (`raised.css:34-41`), but **Cutout does not** —
-`cutout.css:103-117` animates floor/ring with no delay, so it must gain
-`animation-delay: var(--morph-delay);` on the four enter/exit floor+ring rules (and
-leave the content sub-rules, which already derive their delay from `--enter-dur`,
-alone). Without this a Cutout silently ignores the storyboard.
-**Done when:** a static page with one of *each* style (Raised, Inset, **Cutout**)
-under a hand-set `--seq-enter` shows all three reschedule together; the demo's
-existing screens stay pixel-identical with no `--seq-*` set (no regression).
+### Phase 2 — `engine.css` fallback edit + per-style `--morph-delay` audit ✅ (built)
+Rewrote the two `--morph-delay` rules to `var(--seq-*, <formula>)`. Audited every
+style's stage rules for `animation-delay`: Raised/Inset already thread
+`var(--morph-delay)` through both surface and content (`raised.css:34-66`,
+`inset.css:34-66`) — they sequence for free. **Cutout did not** — its floor/ring
+rules (`cutout.css`) had *no* `animation-delay`, so they gained
+`animation-delay: var(--morph-delay)`.
+**Correction to the original plan:** the content sub-rules could *not* be left
+alone. Raised/Inset content already adds `var(--morph-delay)` to its delay
+(`raised.css:65`); Cutout content derived its delay purely from `--enter-dur`, so
+under a storyboard the content would have ignored the step offset and flashed in
+before its own surface. The two Cutout content rules now base their delay on
+`calc(var(--morph-delay) + …)`. All of these are no-ops in the default morph
+(Cutout's `--morph-delay` is `0` — `DepthStep`/`ScatterMax` are 0), so unscripted
+screens are byte-for-byte unchanged.
+**Done when:** ✅ default is provably identical (every unscripted path resolves to
+the original formula / a `+0ms` term), Morph builds warning-free, 34 tests green.
+The "all three styles reschedule together under a hand-set `--seq-*`" check has no
+emitter yet (nothing sets `--seq-*` until Phase 3), so it's verified by the Phase 4
+browser probe once `MorphSequence` exists.
 
 ### Phase 3 — `MorphSequence` component + `Step` pass-through
 Build `Sequence/MorphSequence.razor` (cascades `MorphTimeline`), add `Step` to

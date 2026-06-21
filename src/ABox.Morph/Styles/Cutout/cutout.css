@@ -100,20 +100,28 @@
     100% { width: 0; height: 0; }
 }
 
+/* --morph-delay is 0 by default for Cutout (DepthStep/ScatterMax are 0, so it never staggered),
+   making these delays a no-op in the normal morph. They exist so a MorphSequence can schedule a
+   Cutout: the floor/ring (and their content below) inherit --morph-delay from the .morph-item and
+   start at the step's --seq-enter / --seq-exit offset instead of immediately. */
 .morph-stage[data-phase="enter"] .neu-cutout .cutout-floor {
     animation: cutout-open-floor var(--enter-dur) linear both;
+    animation-delay: var(--morph-delay);
 }
 
 .morph-stage[data-phase="enter"] .neu-cutout .cutout-ring {
     animation: cutout-open-ring var(--enter-dur) linear both;
+    animation-delay: var(--morph-delay);
 }
 
 .morph-stage[data-phase="exit"] .neu-cutout .cutout-floor {
     animation: cutout-close-floor var(--exit-dur) linear both;
+    animation-delay: var(--morph-delay);
 }
 
 .morph-stage[data-phase="exit"] .neu-cutout .cutout-ring {
     animation: cutout-close-ring var(--exit-dur) linear both;
+    animation-delay: var(--morph-delay);
 }
 
 /* Content reveal — slides in once the aperture is opening, leaves first on
@@ -125,11 +133,13 @@
 }
 
 .morph-stage[data-phase="enter"] .neu-cutout .cutout-floor > *:not(.morph-custom) {
-    animation: cutout-content calc(var(--enter-dur) * 0.41) ease-out calc(var(--enter-dur) * 0.55) both;
+    animation: cutout-content calc(var(--enter-dur) * 0.41) ease-out both;
+    animation-delay: calc(var(--morph-delay) + var(--enter-dur) * 0.55);
 }
 
 .morph-stage[data-phase="exit"] .neu-cutout .cutout-floor > *:not(.morph-custom) {
-    animation: cutout-content calc(var(--exit-dur) * 0.5) ease-in calc(var(--exit-dur) * 0.21) reverse both;
+    animation: cutout-content calc(var(--exit-dur) * 0.5) ease-in reverse both;
+    animation-delay: calc(var(--morph-delay) + var(--exit-dur) * 0.21);
 }
 
 /* Layout transition — per-item trigger (see raised.css). The cut-out's motion lives on its
