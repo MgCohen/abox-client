@@ -35,12 +35,12 @@
     --word-ease: cubic-bezier(0.33, 0, 0.3, 1);
     --dot-delay: 3.3s;         /* when the cutout dot opens                    */
     --dot-dur: 0.95s;          /* spawn + bump + hold + expand (slow enough to read) */
-    /* exit choreography (cutout close → text out → board melt); EXIT total ≈ 1.4s, kept in
-       sync with splash.js EXIT_MS. */
+    /* exit choreography (cutout close + text out together → board melt); EXIT total ≈ 1.2s,
+       kept in sync with splash.js EXIT_MS. */
     --close-dur: 0.55s;        /* exit 1: cutout dot custom close (collapse, hold, shut)  */
-    --text-out-delay: 0.4s;    /* exit 2: wordmark starts fading after the dot has closed */
-    --text-out-dur: 0.4s;
-    --melt-delay: 0.8s;        /* exit 3: board melts once the text is gone               */
+    --text-out-delay: 0s;      /* exit 1: wordmark fades + scales out alongside the close */
+    --text-out-dur: 0.45s;
+    --melt-delay: 0.6s;        /* exit 2: board melts once the dot + text are gone        */
     --melt-dur: 0.6s;
 
     /* the settled board (the speck grows INTO these) */
@@ -78,12 +78,11 @@
     pointer-events: none;
 }
 
-/* Normal exit — a STAGED close that follows the Morph exit grammar (mirrors the entry, in order):
+/* Normal exit — a STAGED close that follows the Morph exit grammar (mirrors the entry):
      1. the cutout dot runs its custom CLOSE — collapse to a seed, hold, then shut (the mirror of
-        its open: see cutout-close-ring in cutout.css);
-     2. the wordmark FADES + SCALES out;
-     3. the board (the background surface) MELTS back to the empty --bg — fades while sinking and
-        flattening its bevel into the surface.
+        its open: see cutout-close-ring in cutout.css) — WHILE the wordmark FADES + SCALES out;
+     2. then the board (the background surface) MELTS back to the empty --bg — fades while sinking
+        and flattening its bevel into the surface.
    The #splash background stays --bg throughout, so what's left is the empty screen; splash.js then
    removes the node and the app (whose background is the same --bg) shows through seamlessly. */
 #splash.splash--exit .splash__dot {
