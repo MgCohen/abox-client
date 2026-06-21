@@ -130,4 +130,117 @@ public class MorphTimelineTests
         Assert.Equal(500, t.EnterOffset("header"));
         Assert.Equal(2000, t.EnterOffset("cards")); // 500 + hold(500) + wait(1000)
     }
+
+    [Fact]
+    public void Explicit_offset_can_pin_earlier_than_the_cursor_and_the_chain_resumes_forward()
+    {
+        var t = Enter([new("a"), new("b", at: 100), new("c")]);
+
+        Assert.Equal(0, t.EnterOffset("a"));   // a → cursor 500
+        Assert.Equal(100, t.EnterOffset("b")); // pinned earlier (overlaps a); ends at 600
+        Assert.Equal(600, t.EnterOffset("c")); // chain resumes from b's end, not its pin
+    }
+
+    [Fact]
+    public void At_and_Hold_together_pin_the_start_and_extend_the_chain()
+    {
+        var t = Enter([new("a", at: 200, hold: 300), new("b")]);
+
+        Assert.Equal(200, t.EnterOffset("a"));
+        Assert.Equal(500, t.EnterOffset("b")); // 200 + hold(300)
+    }
+
+    [Fact]
+    public void Wait_at_the_start_advances_from_zero()
+    {
+        var t = Enter([MorphStep.Wait(500), new("a"), new("b")]);
+
+        Assert.Equal(500, t.EnterOffset("a"));
+        Assert.Equal(1000, t.EnterOffset("b"));
+    }
+
+    [Fact]
+    public void Consecutive_waits_sum()
+    {
+        var t = Enter([new("a"), MorphStep.Wait(300), MorphStep.Wait(200), new("b")]);
+
+        Assert.Equal(0, t.EnterOffset("a"));
+        Assert.Equal(1000, t.EnterOffset("b")); // 0 + hold(500) + 300 + 200
+    }
+
+    [Fact]
+    public void A_timeline_of_only_waits_scripts_nothing()
+    {
+        var t = Enter([MorphStep.Wait(500), MorphStep.Wait(500)]);
+
+        Assert.Null(t.EnterOffset("anything"));
+    }
+
+    [Fact]
+    public void Reverse_respects_per_step_holds()
+    {
+        // a holds 300 (ends 300), b holds 700 (starts 300, ends 1000) → total 1000.
+        var t = MorphTimeline.Create(
+            MorphSequenceDirection.Reverse, [new("a", hold: 300), new("b", hold: 700)], null, DefaultHold);
+
+        Assert.Equal(0, t.EnterOffset("a"));
+        Assert.Equal(300, t.EnterOffset("b"));
+        Assert.Equal(700, t.ExitOffset("a")); // 1000 - 300
+        Assert.Equal(0, t.ExitOffset("b"));   // 1000 - 1000 (last in, first out)
+    }
+
+    [Fact]
+    public void Reverse_counts_a_trailing_wait_in_the_total()
+    {
+        // Regression: a trailing Wait must extend the timeline length the mirror measures against.
+        var t = MorphTimeline.Create(
+            MorphSequenceDirection.Reverse, [new("a"), MorphStep.Wait(1000)], null, DefaultHold);
+
+        Assert.Equal(0, t.EnterOffset("a"));
+        Assert.Equal(1000, t.ExitOffset("a")); // total 1500 - a's end 500, NOT 0
+    }
+
+    [Fact]
+    public void Both_returns_null_for_a_key_missing_from_the_exit_timeline()
+    {
+        var t = MorphTimeline.Create(
+            MorphSequenceDirection.Both,
+            steps: [new("a"), new("b"), new("c")],
+            exitSteps: [new("b")],
+            DefaultHold);
+
+        Assert.Equal(0, t.ExitOffset("b"));
+        Assert.Null(t.ExitOffset("c"));   // c never exits via the script
+        Assert.Null(t.EnterOffset("x"));  // unknown key
+    }
+
+    [Fact]
+    public void The_options_cadence_is_used_when_no_hold_is_given()
+    {
+        // Proves SequenceStepMs is the wired default hold, not a magic constant in the solver.
+        var options = new MorphOptions([]) { SequenceStepMs = 750 };
+
+        var t = MorphTimeline.Create(
+            MorphSequenceDirection.Enter, [new("a"), new("b")], null, options.SequenceStepMs);
+
+        Assert.Equal(0, t.EnterOffset("a"));
+        Assert.Equal(750, t.EnterOffset("b"));
+    }
+
+    [Fact]
+    public void Negative_timings_are_clamped_to_zero()
+    {
+        Assert.Equal(0, Enter([new("a", at: -100)]).EnterOffset("a"));
+
+        // hold(-100) clamps to 0, so b chains immediately; wait(-500) clamps to 0 too.
+        var chained = Enter([new("a", hold: -100), new("b")]);
+        Assert.Equal(0, chained.EnterOffset("a"));
+        Assert.Equal(0, chained.EnterOffset("b"));
+    }
+
+    [Fact]
+    public void A_null_step_key_is_rejected()
+    {
+        Assert.Throws<ArgumentNullException>(() => new MorphStep(null!));
+    }
 }

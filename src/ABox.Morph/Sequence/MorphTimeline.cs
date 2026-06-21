@@ -71,19 +71,20 @@ public sealed class MorphTimeline
             if (step.IsWait)
             {
                 cursor += Math.Max(0, step.Hold ?? 0);
+                total = Math.Max(total, cursor); // a trailing Wait still extends the timeline length
                 continue;
             }
 
             var key = step.Key!;
-            if (!starts.TryAdd(key, 0))
+            var start = Math.Max(0, step.At ?? cursor);
+            var hold = Math.Max(0, step.Hold ?? defaultHold);
+
+            if (!starts.TryAdd(key, start))
                 throw new ArgumentException(
                     $"Duplicate step key '{key}' in the sequence timeline. Each step name appears " +
                     "once; many shapes can share it via Step=\"...\".",
                     nameof(steps));
 
-            var start = Math.Max(0, step.At ?? cursor);
-            var hold = Math.Max(0, step.Hold ?? defaultHold);
-            starts[key] = start;
             ends[key] = start + hold;
             cursor = start + hold;
             total = Math.Max(total, cursor);

@@ -16,8 +16,13 @@ public sealed record MorphStep
     public int? At { get; init; }
     public int? Hold { get; init; }
 
-    public MorphStep(string key, int? at = null, int? hold = null) =>
+    public MorphStep(string key, int? at = null, int? hold = null)
+    {
+        // Guard the non-null contract: `new MorphStep(null!)` would otherwise read as a Wait
+        // (Key is null) but with no gap, and be silently dropped from the timeline.
+        ArgumentNullException.ThrowIfNull(key);
         (Key, At, Hold) = (key, at, hold);
+    }
 
     private MorphStep(int wait) => Hold = wait;
 
