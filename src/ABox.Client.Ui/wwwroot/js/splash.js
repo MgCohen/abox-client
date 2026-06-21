@@ -33,9 +33,9 @@
     var EXIT_AT = reduceMotion ? 400 : 5500;
     // Exit choreography (after .splash--exit): cutout close + text-out, then the board melt ends at
     // --melt-delay (600) + --melt-dur (600) = 1200ms; then hold a deliberate beat on the empty
-    // --bg screen before removing the node and handing over. Keep in sync with splash.css.
+    // --bg screen for EMPTY_HOLD before removing the node and handing over. Keep in sync with splash.css.
     var MELT_END = 1200;
-    var EMPTY_HOLD = 250;     // empty-screen beat after the melt, before handover (mirrors --lead-in)
+    var EMPTY_HOLD = 500;     // deliberate empty-screen beat after the melt, before handover
     var EXIT_MS = MELT_END + EMPTY_HOLD;
     var FADE_MS = 700;        // > the 520ms opacity transition in splash.css (.splash--done)
     var HARD_TIMEOUT = 15000; // absolute cap — a boot this slow has failed; don't trap the user
