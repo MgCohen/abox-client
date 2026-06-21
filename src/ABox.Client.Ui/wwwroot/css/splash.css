@@ -196,13 +196,14 @@
     border-radius: 50%;
 }
 
-/* The recessed brand surface seen through the aperture. */
+/* The recessed brand surface. Purple from the very first frame of the seed — it scales up with
+   the dot (splash-dot-open), so the seed already reads as a tiny purple cutout that grows, rather
+   than a grey bevel that fills in. (No clip-path reveal: the parent's scale(0) gates it until the
+   dot's turn, then it spawns/bumps/holds/expands as one purple disc.) */
 .splash__dot-floor {
     background:
         radial-gradient(120% 120% at 18% 12%, rgba(20, 10, 45, 0.32) 0%, rgba(20, 10, 45, 0) 45%),
         linear-gradient(150deg, rgb(102, 102, 225) 0%, rgb(166, 121, 251) 100%);
-    /* The aperture opens from the centre outward. */
-    animation: splash-dot-floor var(--dot-dur) linear var(--dot-delay) both;
 }
 
 /* The bevel — deep dark inner shadow top-left, faint light bottom-right (a real cut edge). */
@@ -227,12 +228,10 @@
         0 0.04em 0.03em rgba(255, 255, 255, 0.4);
 }
 
-/* Same shape as the engine's cutout-open-ring / cutout-open-floor (cutout.css) — a seed point
-   appears, holds, then apertures open — but with a more pronounced bump and a longer hold so it
-   reads at this small size and late timing: the seed SPAWNS, BUMPS past its resting size and
-   settles back, HOLDS a beat, then EXPANDS open (back-loaded overshoot) while the floor (held
-   shut through spawn + bump + hold) apertures open. Seed rests at 0.2 — the cutout's 8% would
-   vanish on a ~0.5em period dot. */
+/* Same shape as the engine's cutout open (cutout.css) — a seed point appears, holds, then opens —
+   but as a solid purple disc that scales, so the purple reads from the seed: the dot SPAWNS,
+   BUMPS past its resting size and settles back, HOLDS a beat, then EXPANDS open (back-loaded
+   overshoot). Seed rests at 0.2 — the cutout's 8% would vanish on a ~0.5em period dot. */
 @keyframes splash-dot-open {
     0%   { transform: scale(0);    animation-timing-function: cubic-bezier(0.2, 0.85, 0.3, 1); }   /* spawn → bump */
     17%  { transform: scale(0.32); animation-timing-function: cubic-bezier(0.45, 0, 0.5, 1); }      /* bump peak → settle */
@@ -241,19 +240,12 @@
     100% { transform: scale(1); }
 }
 
-@keyframes splash-dot-floor {
-    0%   { clip-path: circle(0% at 50% 50%); }
-    52%  { clip-path: circle(0% at 50% 50%); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
-    100% { clip-path: circle(75% at 50% 50%); }
-}
-
 /* Accessibility: honour the same no-motion contract the Morph engine does — skip the
    intro entirely and show the settled board (its base state) which fades out on handoff. */
 @media (prefers-reduced-motion: reduce) {
     .splash__board,
     .splash__text,
-    .splash__dot,
-    .splash__dot-floor {
+    .splash__dot {
         animation: none;
     }
 }
