@@ -20,7 +20,7 @@
                                   overshoot — NOT an ease-out (that front-loads to ~full in a
                                   frame and reads as "spawned flat"); starts slow so the scale-in
                                   is seen, then accelerates into the overshoot */
-    --pop-overshoot: 1.4;      /* how far past full size the punch overshoots  */
+    --pop-overshoot: 1.6;      /* how far past full size the punch overshoots  */
     --hold: 0.5s;              /* beat it holds at spawn before travelling     */
     --travel: 1.7s;            /* glide-down + scale-up duration               */
     --travel-ease: cubic-bezier(0.4, 0, 0.2, 1);   /* easing of the DOWNWARD GLIDE */
@@ -34,7 +34,7 @@
     --word-dur: 0.7s;          /* how long the inset fade takes                */
     --word-ease: cubic-bezier(0.33, 0, 0.3, 1);
     --dot-delay: 3.3s;         /* when the cutout dot opens                    */
-    --dot-dur: 0.6s;           /* how long the aperture takes to open          */
+    --dot-dur: 0.95s;          /* spawn + bump + hold + expand (slow enough to read) */
 
     /* the settled board (the speck grows INTO these) */
     --board-w: min(88vw, 760px);
@@ -227,22 +227,24 @@
         0 0.04em 0.03em rgba(255, 255, 255, 0.4);
 }
 
-/* These mirror the engine's cutout-open-ring / cutout-open-floor (cutout.css) exactly — same
-   stop fractions (11.69% / 28.57%) and per-segment easings: the ring punches in as a seed point,
-   HOLDS, then scales open with a back-loaded overshoot while the floor (held shut through the
-   pop + hold) apertures open. The one deliberate deviation is the seed magnitude — the cutout
-   seeds at 8% of a large card; on this ~0.5em period dot 8% would vanish, so the seed is 0.2. */
+/* Same shape as the engine's cutout-open-ring / cutout-open-floor (cutout.css) — a seed point
+   appears, holds, then apertures open — but with a more pronounced bump and a longer hold so it
+   reads at this small size and late timing: the seed SPAWNS, BUMPS past its resting size and
+   settles back, HOLDS a beat, then EXPANDS open (back-loaded overshoot) while the floor (held
+   shut through spawn + bump + hold) apertures open. Seed rests at 0.2 — the cutout's 8% would
+   vanish on a ~0.5em period dot. */
 @keyframes splash-dot-open {
-    0%      { transform: scale(0);    animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1.25); }
-    11.69%  { transform: scale(0.2);  animation-timing-function: linear; }
-    28.57%  { transform: scale(0.2);  animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
-    100%    { transform: scale(1); }
+    0%   { transform: scale(0);    animation-timing-function: cubic-bezier(0.2, 0.85, 0.3, 1); }   /* spawn → bump */
+    17%  { transform: scale(0.32); animation-timing-function: cubic-bezier(0.45, 0, 0.5, 1); }      /* bump peak → settle */
+    32%  { transform: scale(0.2);  animation-timing-function: linear; }                             /* settled seed */
+    52%  { transform: scale(0.2);  animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }   /* hold, then expand */
+    100% { transform: scale(1); }
 }
 
 @keyframes splash-dot-floor {
-    0%      { clip-path: circle(0% at 50% 50%); }
-    28.57%  { clip-path: circle(0% at 50% 50%); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
-    100%    { clip-path: circle(75% at 50% 50%); }
+    0%   { clip-path: circle(0% at 50% 50%); }
+    52%  { clip-path: circle(0% at 50% 50%); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
+    100% { clip-path: circle(75% at 50% 50%); }
 }
 
 /* Accessibility: honour the same no-motion contract the Morph engine does — skip the
