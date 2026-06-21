@@ -15,8 +15,11 @@
     /* ---- knobs ------------------------------------------------------------ */
     --spawn-y: -22vh;          /* how high above centre the speck appears      */
     --speck: 20px;             /* speck diameter                               */
-    --pop: 0.45s;              /* speck scale-PUNCH duration                   */
-    --pop-ease: cubic-bezier(0.16, 1, 0.3, 1);  /* how it punches in to the overshoot */
+    --pop: 0.5s;               /* speck scale-PUNCH duration                   */
+    --pop-ease: cubic-bezier(0.45, 0.05, 0.35, 1);  /* grows visibly from nothing up to the
+                                  overshoot — NOT an ease-out (that front-loads to ~full in a
+                                  frame and reads as "spawned flat"); starts slow so the scale-in
+                                  is seen, then accelerates into the overshoot */
     --pop-overshoot: 1.4;      /* how far past full size the punch overshoots  */
     --hold: 0.5s;              /* beat it holds at spawn before travelling     */
     --travel: 1.7s;            /* glide-down + scale-up duration               */
@@ -224,17 +227,22 @@
         0 0.04em 0.03em rgba(255, 255, 255, 0.4);
 }
 
+/* These mirror the engine's cutout-open-ring / cutout-open-floor (cutout.css) exactly — same
+   stop fractions (11.69% / 28.57%) and per-segment easings: the ring punches in as a seed point,
+   HOLDS, then scales open with a back-loaded overshoot while the floor (held shut through the
+   pop + hold) apertures open. The one deliberate deviation is the seed magnitude — the cutout
+   seeds at 8% of a large card; on this ~0.5em period dot 8% would vanish, so the seed is 0.2. */
 @keyframes splash-dot-open {
-    0%   { transform: scale(0); animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1.25); }
-    14%  { transform: scale(0.22); animation-timing-function: linear; }
-    30%  { transform: scale(0.22); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
-    100% { transform: scale(1); }
+    0%      { transform: scale(0);    animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1.25); }
+    11.69%  { transform: scale(0.2);  animation-timing-function: linear; }
+    28.57%  { transform: scale(0.2);  animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
+    100%    { transform: scale(1); }
 }
 
 @keyframes splash-dot-floor {
-    0%   { clip-path: circle(0% at 50% 50%); }
-    30%  { clip-path: circle(0% at 50% 50%); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
-    100% { clip-path: circle(75% at 50% 50%); }
+    0%      { clip-path: circle(0% at 50% 50%); }
+    28.57%  { clip-path: circle(0% at 50% 50%); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
+    100%    { clip-path: circle(75% at 50% 50%); }
 }
 
 /* Accessibility: honour the same no-motion contract the Morph engine does — skip the

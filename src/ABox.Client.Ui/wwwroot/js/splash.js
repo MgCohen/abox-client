@@ -24,10 +24,11 @@
 
     var reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Keep MIN_VISIBLE in sync with splash.css: the dot opens at --dot-delay (3.3s) + --dot-dur
-    // (0.6s) ≈ 3.9s, the last beat of the intro. Reduced motion shows the settled board with no
-    // animation, so only a tiny flash-guard applies.
-    var MIN_VISIBLE = reduceMotion ? 400 : 3900;
+    // Keep MIN_VISIBLE in sync with splash.css: the cutout dot finishes opening at --dot-delay
+    // (3.3s) + --dot-dur (0.6s) ≈ 3.9s; hold a short beat past that so the settled logo lands
+    // before the cross-fade instead of dismissing on the dot's last frame. Reduced motion shows
+    // the settled board with no animation, so only a tiny flash-guard applies.
+    var MIN_VISIBLE = reduceMotion ? 400 : 4600;
     var FADE_MS = 700;        // > the 520ms opacity transition in splash.css (.splash--done)
     var HARD_TIMEOUT = 15000; // absolute cap — a boot this slow has failed; don't trap the user
 
