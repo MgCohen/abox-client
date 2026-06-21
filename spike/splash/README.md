@@ -19,8 +19,11 @@ handoff/exit logic, tuning, and removal — plus the startup-gap model and seam 
 ## What's left here (dev-only, not shipped)
 
 - `splash-tuner.html` — standalone knob panel for tuning the animation. Its `<link>` points at the
-  shipped `src/ABox.Client.Ui/wwwroot/css/splash.css`, so it tunes the **real** source. Open it
-  directly in a browser to preview/iterate — no app or server needed.
+  shipped `src/ABox.Client.Ui/wwwroot/css/splash.css`, so it previews the **real** source. Open it
+  directly in a browser to preview/iterate — no app or server needed. Note: it covers the **intro**
+  knobs only (the exit choreography — `--close-dur` / `--text-out-*` / `--melt-*` — and `--lead-in`,
+  plus the JS timing, are tuned directly in `splash.css` / `splash.js`). `splash.css` is the source
+  of truth; the tuner's baked slider defaults are a convenience snapshot and may lag it.
 - `probes/` — throwaway Playwright probe/render scripts from the original tuning pass. They import
   `playwright` from `tests/ABox.Morph.Browser/node_modules` and drove a now-removed in-app
   `#splash-restart` button, so they're stale reference, not a live harness.

@@ -27,9 +27,9 @@
 
     var reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Keep timing in sync with splash.css: a --lead-in (0.25s) empty beat, then the cutout dot
-    // finishes opening at --dot-delay (3.3s) + --dot-dur (0.95s) → ~4.5s; hold ~1s on the settled
-    // logo, then run the staged exit. Reduced motion skips the intro, so a tiny flash-guard applies.
+    // Keep timing in sync with splash.css: --lead-in (0.25s) + --dot-delay (3.3s) + --dot-dur
+    // (0.95s) = ~4.5s for the intro to finish, then ~1s holding the settled logo → EXIT_AT 5.5s,
+    // when the staged exit runs. Reduced motion skips the intro, so a tiny flash-guard applies.
     var EXIT_AT = reduceMotion ? 400 : 5500;
     // Exit choreography (after .splash--exit): cutout close + text-out, then the board melt
     // (--melt-delay 600 + --melt-dur 600 = 1200ms). MELT_END is only a SAFETY fallback — the empty

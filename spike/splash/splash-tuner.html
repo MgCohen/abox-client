@@ -56,7 +56,7 @@
                 <feOffset in="SourceAlpha" dx="0" dy="5" result="do" />
                 <feGaussianBlur in="do" stdDeviation="4" result="db" />
                 <feComposite in="SourceAlpha" in2="db" operator="out" result="drim" />
-                <feFlood flood-color="#3a2c18" flood-opacity="0.8" result="dc" />
+                <feFlood flood-color="#3a2c18" flood-opacity="0.78" result="dc" />
                 <feComposite in="dc" in2="drim" operator="in" result="dshadow" />
                 <feOffset in="SourceAlpha" dx="0" dy="-3.5" result="lo" />
                 <feGaussianBlur in="lo" stdDeviation="3" result="lb" />
@@ -101,8 +101,8 @@
         var KNOBS = [
             ['--spawn-y', 'spawn height', -45, -2, 1, -22, 'vh', 'How high above centre the speck first appears.'],
             ['--speck', 'speck size', 8, 44, 1, 20, 'px', 'Diameter of the starting speck.'],
-            ['--pop', 'spawn punch', 150, 1400, 10, 450, 'ms', 'Duration of the spawn punch (scale up, overshoot, settle).'],
-            ['--pop-overshoot', 'punch amount', 1, 1.6, 0.01, 1.4, '', 'How far past full size the speck punches before settling back (1.0 = no punch).'],
+            ['--pop', 'spawn punch', 150, 1400, 10, 500, 'ms', 'Duration of the spawn punch (scale up, overshoot, settle).'],
+            ['--pop-overshoot', 'punch amount', 1, 2, 0.01, 1.6, '', 'How far past full size the speck punches before settling back (1.0 = no punch).'],
             ['--hold', 'hold at spawn', 0, 1600, 20, 500, 'ms', 'Pause at the top after the punch, before it starts gliding down.'],
             ['--travel', 'travel (glide+grow)', 500, 3500, 20, 1700, 'ms', 'Total descent time. The glide runs this whole window; the growth fits inside it.'],
             ['--grow-delay', 'grow delay', 0, 2000, 20, 500, 'ms', 'Stay a dot this long into the glide before the size starts growing — bigger = holds longer, then snaps open harder.'],
@@ -110,7 +110,7 @@
             ['--word-delay', 'word start', 400, 4500, 20, 2600, 'ms', 'When A.Box begins to inset/fade in.'],
             ['--word-dur', 'word inset', 200, 2000, 20, 700, 'ms', 'How long the carved wordmark fades in.'],
             ['--dot-delay', 'dot opens', 400, 5500, 20, 3300, 'ms', 'When the purple cutout dot starts to open.'],
-            ['--dot-dur', 'dot open', 200, 1200, 10, 600, 'ms', 'How long the cutout aperture takes to open.']
+            ['--dot-dur', 'dot open', 200, 1400, 10, 950, 'ms', 'How long the cutout aperture takes to open (spawn·bump·hold·expand).']
         ];
         var EASES = [
             ['slow start', 'cubic-bezier(0.7, 0, 0.6, 1)'],

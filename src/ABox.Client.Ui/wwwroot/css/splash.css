@@ -36,8 +36,9 @@
     --word-ease: cubic-bezier(0.33, 0, 0.3, 1);
     --dot-delay: 3.3s;         /* when the cutout dot opens                    */
     --dot-dur: 0.95s;          /* spawn + bump + hold + expand (slow enough to read) */
-    /* exit choreography (cutout close + text out together → board melt); EXIT total ≈ 1.2s,
-       kept in sync with splash.js EXIT_MS. */
+    /* exit choreography (cutout close + text out together → board melt); the melt finishes ≈ 1.2s
+       after .splash--exit — splash.js reads that off the board's animationend (MELT_END is its
+       fallback), then holds the empty screen for EMPTY_HOLD. */
     --close-dur: 0.55s;        /* exit 1: cutout dot custom close (collapse, hold, shut)  */
     --text-out-delay: 0s;      /* exit 1: wordmark fades + scales out alongside the close */
     --text-out-dur: 0.45s;
