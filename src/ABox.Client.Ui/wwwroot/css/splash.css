@@ -42,7 +42,9 @@
     --text-out-delay: 0s;      /* exit 1: wordmark fades + scales out alongside the close */
     --text-out-dur: 0.45s;
     --melt-delay: 0.6s;        /* exit 2: board melts once the dot + text are gone        */
-    --melt-dur: 0.44s;         /* matches Morph raised exit (RaisedStyle ExitMs 440ms)    */
+    --melt-dur: 0.75s;         /* engine raise-out, slowed for this large hero surface so
+                                  the flatten reads (the 440ms RaisedStyle default is tuned
+                                  for normal-size cards and is too quick at this scale)      */
     --melt-ease: cubic-bezier(0.52, 0, 0.74, 0.25);  /* Morph raised ExitEase            */
 
     /* the settled board (the speck grows INTO these) */

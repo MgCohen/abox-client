@@ -32,9 +32,9 @@
     // logo, then run the staged exit. Reduced motion skips the intro, so a tiny flash-guard applies.
     var EXIT_AT = reduceMotion ? 400 : 5500;
     // Exit choreography (after .splash--exit): cutout close + text-out, then the board melt ends at
-    // --melt-delay (600) + --melt-dur (440) ≈ 1040ms; then hold a deliberate beat on the empty
+    // --melt-delay (600) + --melt-dur (750) ≈ 1350ms; then hold a deliberate beat on the empty
     // --bg screen before removing the node and handing over. Keep in sync with splash.css.
-    var MELT_END = 1040;
+    var MELT_END = 1350;
     var EMPTY_HOLD = 250;     // empty-screen beat after the melt, before handover (mirrors --lead-in)
     var EXIT_MS = MELT_END + EMPTY_HOLD;
     var FADE_MS = 700;        // > the 520ms opacity transition in splash.css (.splash--done)
