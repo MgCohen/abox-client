@@ -31,7 +31,7 @@
     // + --dot-dur (0.95s) ≈ 4.25s; hold ~1s on the settled logo, then run the staged exit.
     // Reduced motion skips the intro in CSS, so only a tiny flash-guard applies before the fade.
     var EXIT_AT = reduceMotion ? 400 : 5250;
-    var EXIT_MS = 1300;       // staged-exit total (close + text-out, then melt) — sync with splash.css
+    var EXIT_MS = 1150;       // staged-exit total (close + text-out, then melt) — sync with splash.css
     var FADE_MS = 700;        // > the 520ms opacity transition in splash.css (.splash--done)
     var HARD_TIMEOUT = 15000; // absolute cap — a boot this slow has failed; don't trap the user
 

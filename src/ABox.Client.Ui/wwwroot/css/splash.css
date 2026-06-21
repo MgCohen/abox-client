@@ -41,7 +41,8 @@
     --text-out-delay: 0s;      /* exit 1: wordmark fades + scales out alongside the close */
     --text-out-dur: 0.45s;
     --melt-delay: 0.6s;        /* exit 2: board melts once the dot + text are gone        */
-    --melt-dur: 0.6s;
+    --melt-dur: 0.44s;         /* matches Morph raised exit (RaisedStyle ExitMs 440ms)    */
+    --melt-ease: cubic-bezier(0.52, 0, 0.74, 0.25);  /* Morph raised ExitEase            */
 
     /* the settled board (the speck grows INTO these) */
     --board-w: min(88vw, 760px);
@@ -81,8 +82,10 @@
 /* Normal exit — a STAGED close that follows the Morph exit grammar (mirrors the entry):
      1. the cutout dot runs its custom CLOSE — collapse to a seed, hold, then shut (the mirror of
         its open: see cutout-close-ring in cutout.css) — WHILE the wordmark FADES + SCALES out;
-     2. then the board (the background surface) MELTS back to the empty --bg — it fades while
-        EXPANDING (width/height grow, so its corners + shadow keep their size — no transform scale).
+     2. then the board (the background surface) MELTS back to the empty --bg the way the Morph
+        engine's raise-out does — its depth FLATTENS into the surface (the box-shadow collapses to
+        zero, i.e. --lift → 0) while it fades. It also EXPANDS as it goes (width/height grow, so
+        the corner radius keeps its size — no transform scale). Morph's raised exit ease/duration.
    The #splash background stays --bg throughout, so what's left is the empty screen; splash.js then
    removes the node and the app (whose background is the same --bg) shows through seamlessly. */
 #splash.splash--exit .splash__dot {
@@ -94,7 +97,7 @@
 }
 
 #splash.splash--exit .splash__board {
-    animation: splash-melt var(--melt-dur) cubic-bezier(0.33, 0, 0.25, 1) var(--melt-delay) both;
+    animation: splash-melt var(--melt-dur) var(--melt-ease) var(--melt-delay) both;
 }
 
 /* Cutout close — the mirror of splash-dot-open: collapse from full to the seed, hold, then shut. */
@@ -110,11 +113,24 @@
     100% { opacity: 0; transform: scale(0.7); }
 }
 
-/* Expand by growing width/height (not transform: scale) so border-radius + box-shadow keep their
-   absolute size as the board blooms outward and fades. */
+/* Flatten + fade like Morph's raise-out (--lift → 0): the box-shadow collapses to zero offset/blur
+   so the board's depth sinks into the surface, opacity fades, and it grows via width/height (not
+   transform: scale) so the corner radius keeps its size as it blooms outward. */
 @keyframes splash-melt {
-    0%   { opacity: 1; width: var(--board-w); height: var(--board-h); }
-    100% { opacity: 0; width: calc(var(--board-w) * 1.1); height: calc(var(--board-h) * 1.1); }
+    0% {
+        opacity: 1;
+        width: var(--board-w); height: var(--board-h);
+        box-shadow: var(--board-shadow);
+    }
+    100% {
+        opacity: 0;
+        width: calc(var(--board-w) * 1.08); height: calc(var(--board-h) * 1.08);
+        box-shadow:
+            0 0 0 var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+            0 0 0 var(--shadow-light, rgba(255, 255, 255, 0.95)),
+            inset 0 0 0 rgba(255, 255, 255, 0.5),
+            inset 0 0 0 rgba(166, 143, 108, 0.18);
+    }
 }
 
 /* Off-DOM host for the engrave <filter>; never painted itself. */
