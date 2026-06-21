@@ -42,9 +42,8 @@
     --text-out-delay: 0s;      /* exit 1: wordmark fades + scales out alongside the close */
     --text-out-dur: 0.45s;
     --melt-delay: 0.6s;        /* exit 2: board melts once the dot + text are gone        */
-    --melt-dur: 0.75s;         /* engine raise-out, slowed for this large hero surface so
-                                  the flatten reads (the 440ms RaisedStyle default is tuned
-                                  for normal-size cards and is too quick at this scale)      */
+    --melt-dur: 0.6s;          /* engine raise-out, slowed from the 440ms RaisedStyle default so
+                                  the flatten reads at this large hero scale (but kept brisk)     */
     --melt-ease: cubic-bezier(0.52, 0, 0.74, 0.25);  /* Morph raised ExitEase            */
 
     /* the settled board (the speck grows INTO these) */
@@ -283,14 +282,15 @@
 
 /* Same shape as the engine's cutout open (cutout.css) — a seed point appears, holds, then opens —
    but as a solid purple disc that scales, so the purple reads from the seed: the dot SPAWNS,
-   BUMPS past its resting size and settles back, HOLDS a beat, then EXPANDS open (back-loaded
-   overshoot). Seed rests at 0.2 — the cutout's 8% would vanish on a ~0.5em period dot. */
+   BUMPS past its resting size and settles back, HOLDS a beat, then EXPANDS open past full
+   (OVERSHOOT) and settles. Seed rests at 0.2 — the cutout's 8% would vanish on a ~0.5em dot. */
 @keyframes splash-dot-open {
     0%   { transform: scale(0);    animation-timing-function: cubic-bezier(0.2, 0.85, 0.3, 1); }   /* spawn → bump */
     17%  { transform: scale(0.32); animation-timing-function: cubic-bezier(0.45, 0, 0.5, 1); }      /* bump peak → settle */
     32%  { transform: scale(0.2);  animation-timing-function: linear; }                             /* settled seed */
-    52%  { transform: scale(0.2);  animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }   /* hold, then expand */
-    100% { transform: scale(1); }
+    52%  { transform: scale(0.2);  animation-timing-function: cubic-bezier(0.32, 0.7, 0.4, 1); }    /* hold, then expand */
+    84%  { transform: scale(1.12); animation-timing-function: cubic-bezier(0.3, 0, 0.45, 1); }      /* overshoot past full */
+    100% { transform: scale(1); }                                                                  /* settle back */
 }
 
 /* Accessibility: honour the same no-motion contract the Morph engine does — skip the
