@@ -1,0 +1,300 @@
+# Morph sequence storyboard (`MorphSequence`)
+
+**Status:** 📋 proposed (2026-06-21) — design only, no code yet. Owner: —
+**Scope (planned):** `src/ABox.Morph` (new `Sequence/MorphSequence` component +
+`MorphTimeline` coordinator + a `Step` pass-through on `MorphShape` and the four
+style wrappers + ~2 selectors in `engine.css`) · `src/ABox.Morph.Demo` (a storyboard
+demo page). No JS, no phase-machine, no keyframe changes.
+
+This document is standalone. Read it cold and you should understand what the
+capability does, **why it needs almost no engine change** (it rides the existing
+`--morph-delay` lever), the exact authoring surface, and what to build with a
+done-when gate per phase.
+
+---
+
+## What this is
+
+Today a screen's entrance/exit is one *formula*: every `.morph-item` animates with
+`animation-delay: var(--morph-delay)`, and `--morph-delay` is computed in
+`engine.css:9-17` from the item's nesting **depth** plus a per-item **random**
+scatter — the "random depth morph." It is automatic and you author nothing.
+
+`MorphSequence` lets you, **on one specific screen**, replace that automatic cascade
+with a hand-authored **storyboard**:
+
+> load the background, *then* the header, *wait a second*, *then* this bunch of cards.
+
+It is purely opt-in and purely additive. A node you don't tag keeps today's
+random-depth behavior — you can mix scripted and default nodes on the same screen.
+
+## The core insight — it rides one variable
+
+The storyboard does **not** introduce a second appearance pipeline. The random
+cascade is just *one source* for `--morph-delay`; a storyboard is *another source*
+for the same variable. So the keyframes (`raise-in/out`, `inset-*`, `cutout-*`,
+`morph-content-*`), the JS, the `MorphStageBase` phase machine, the
+completion/generation kernel — **all unchanged**. The phase machine already awaits
+*every* animation in the subtree (`MorphStageBase.cs:48`), so a long scripted
+timeline with a 1-second gap simply extends the enter phase until everything
+settles. Nothing downstream needs to know the delays came from a script.
+
+The whole feature is therefore **an authoring layer that computes each tagged
+node's `--morph-delay`** — plus one small, elegant edit to `engine.css` (below) that
+makes the default formula the *fallback* of the scripted value.
+
+## What this is NOT (non-goals)
+
+- **Not the default.** Untagged screens and untagged nodes keep the random-depth
+  morph, byte-for-byte. The storyboard is something you reach for deliberately.
+- **Not a new keyframe/appearance system.** It only reschedules the *existing*
+  enter/exit keyframes. Durations, eases, content lead/trail still come from
+  `TransitionDefinition.Vars`.
+- **Not a JS timeline engine.** No `el.animate` orchestration, no per-frame JS. The
+  delays are CSS custom properties; the browser sequences them.
+- **Not per-frame keyframe authoring.** You order *when surfaces appear*, not custom
+  motion curves per element. (That's what `TransitionDefinition` eases are for.)
+- **Not for `MorphLayout`.** Layout reflow is concurrent per-element FLIP, a
+  different model; this is for a screen's enter/exit cascade (`MorphStage` /
+  `MorphRouteStage`). See `morph-layout-transition.md`.
+
+---
+
+## The authoring surface
+
+A `MorphSequence` wraps the screen's content, declares the timeline, and each style
+node opts in by naming the step it belongs to.
+
+```razor
+<MorphSequence Direction="MorphSequenceDirection.Enter" Steps="@_intro">
+    @* background extrudes first *@
+    <MorphSurface Step="bg" Style="MorphStyle.Inset">@background</MorphSurface>
+
+    @* then the header *@
+    <MorphSurface Step="header" Style="MorphStyle.Raised">@title</MorphSurface>
+
+    @* ...1s gap (declared in the timeline)... then the whole group, lightly scattered *@
+    @foreach (var c in cards)
+    {
+        <MorphSurface Step="cards" Style="MorphStyle.Raised">@c.Title</MorphSurface>
+    }
+
+    @* no Step → keeps the default random-depth morph *@
+    <MorphSurface>@footer</MorphSurface>
+</MorphSequence>
+
+@code {
+    private static readonly MorphStep[] _intro =
+    [
+        new("bg"),                      // auto-chains from t=0
+        new("header"),                  // auto-chains after bg's enter finishes
+        MorphStep.Wait(1000),           // the explicit "wait a second"
+        new("cards"),                   // a group; members scatter within the step via --rand
+    ];
+}
+```
+
+`Steps` is a typed `MorphStep[]`, not a string DSL — cleaner to build and to refactor
+(the `Step("…")` shorthand in earlier sketches is illustrative only).
+
+### Both timing models (decided: support both)
+
+Each `MorphStep` resolves a **start offset** in ms. A step's start is computed two
+ways, and an explicit offset always wins:
+
+- **Auto-chain (default).** `start(n) = start(n-1) + hold(n-1)`, where `hold`
+  defaults to the step's enter duration (so the next step begins as the previous
+  one *finishes*). `MorphStep.Wait(ms)` inserts an extra gap.
+- **Explicit offset (override).** `new("cards", at: 1500)` pins the start to
+  1500ms regardless of what came before — for when you want exact control or
+  overlap. Mixing is fine: most steps auto-chain, one pins an offset.
+
+> **Where `hold` comes from.** v1: an optional `hold:` on the step, else a default
+> cadence from `MorphOptions` (a new `SequenceStepMs`). Deriving `hold`
+> automatically from the *resolved enter-dur of the step's member surfaces* would be
+> nicer but needs a member→coordinator registration round-trip (see Risks); it's a
+> refinement, not v1.
+
+### Direction — override in, out, both, or both-as-reversal (decided)
+
+`MorphSequence.Direction` scopes which phases the script controls; everything it
+does **not** control falls back to the default formula:
+
+| `Direction` | Enter delay source | Exit delay source |
+|---|---|---|
+| `Enter` (default) | the storyboard | default random-depth melt |
+| `Exit` | default random-depth rise | the storyboard |
+| `Both` | storyboard (enter timeline) | storyboard (separate exit timeline) |
+| `Reverse` | storyboard | the **same** timeline played backward — last step out first |
+
+`Reverse` computes each step's exit offset as
+`totalDuration - (enterStart + hold)`, so the screen melts away in the reverse of
+how it arrived, from one declared timeline. `Both` takes a second `ExitSteps`
+timeline when enter and exit should differ.
+
+---
+
+## Architecture
+
+### The coordinator (C#)
+
+`MorphSequence` precomputes a `stepKey → offsetMs` map from the declared `Steps`
+(forward) and, for `Reverse`, the mirrored map. It cascades a small immutable
+coordinator down to the tagged shapes. No node registration is required — the
+timeline is fully known from its declaration, and a shape only *reads* its step's
+offset:
+
+```csharp
+public sealed class MorphTimeline
+{
+    private readonly IReadOnlyDictionary<string,int> _enter;   // "bg"->0, "header"->500, "cards"->1500
+    private readonly IReadOnlyDictionary<string,int>? _exit;   // null unless Both/Reverse
+
+    public int? EnterOffset(string step) => _enter.TryGetValue(step, out var v) ? v : null;
+    public int? ExitOffset (string step) => _exit?.TryGetValue(step, out var v) == true ? v : null;
+}
+```
+
+### The shape opt-in (C#)
+
+`MorphShape` gains an optional `Step` and reads the cascaded timeline. When its step
+is scripted it emits **scoped** delay vars; when not, it emits nothing and the
+default formula stands:
+
+```csharp
+[CascadingParameter] private MorphTimeline? Timeline { get; set; }
+[Parameter] public string? Step { get; set; }
+
+private string StyleString
+{
+    get
+    {
+        var s = $"{Vars};--depth:{Depth};--rand:{_rand}";
+        if (Step is not null && Timeline is { } t)
+        {
+            if (t.EnterOffset(Step) is { } e) s += $";--seq-enter:{e}ms";
+            if (t.ExitOffset(Step)  is { } x) s += $";--seq-exit:{x}ms";
+        }
+        return s;
+    }
+}
+```
+
+`Step` threads through `MorphRaised` / `MorphInset` / `MorphCutout` / `MorphSurface`
+as a plain pass-through parameter (mirrors the existing `Class` pass-through in
+`MorphRaised.razor:4`).
+
+### The one engine.css edit (the elegant part)
+
+Instead of a marker class or branching, make the **default formula the fallback
+value** of the scripted var. `engine.css:9-17` becomes:
+
+```css
+.morph-stage[data-phase="enter"] .morph-item,
+.morph-stage[data-phase="rise"]  .morph-item {
+    --morph-delay: var(--seq-enter,
+        calc(var(--depth, 0) * var(--depth-step, 0ms) + var(--rand, 0) * var(--scatter, 0ms)));
+}
+
+.morph-stage[data-phase="exit"]   .morph-item,
+.morph-stage[data-phase="flatten"] .morph-item {
+    --morph-delay: var(--seq-exit,
+        calc((var(--max-depth, 0) - var(--depth, 0)) * var(--depth-step, 0ms) + var(--rand, 0) * var(--scatter, 0ms)));
+}
+```
+
+Untagged item → `--seq-enter` unset → the `var(...)` falls back to **exactly today's
+formula**. Tagged item → its scripted offset wins. Default-is-morph is preserved
+structurally, not by a code path that could drift.
+
+### Group scatter, without registration
+
+"This bunch of cards" all share one step start. To avoid a hard simultaneous pop,
+have the scripted value reuse the engine's existing scatter vocabulary:
+
+```
+--seq-enter: calc({stepStartMs}ms + var(--rand) * var(--scatter))
+```
+
+So members of a group land in their step's slot but spread organically by the
+style's own `--scatter` — no per-member index, no registration. An author who wants
+exact per-item control inside a group can still drop to a raw per-node `Delay`
+(the Tier-3 lever, a sibling refinement).
+
+---
+
+## Build phases (each: warning-free build + green tests + browser-verified + one commit)
+
+### Phase 1 — timeline + direction model (pure C#, unit-tested)
+`MorphStep` record (`Key`, optional `At`, optional `Hold`, `Wait` factory),
+`MorphSequenceDirection` enum, and the offset solver that turns `MorphStep[]` +
+direction into enter/exit maps (auto-chain, `Wait`, explicit `At`, `Reverse`
+mirror). Add `MorphOptions.SequenceStepMs` default.
+**Done when:** `ABox.Morph.Tests` cover auto-chain, gaps, explicit-offset override,
+and reverse mirroring with exact ms expectations; slnx builds warning-free.
+
+### Phase 2 — `engine.css` fallback edit + `--seq-*` plumbing
+Rewrite the two `--morph-delay` rules to `var(--seq-*, <formula>)`. Verify on a
+static page that an item with `--seq-enter` set jumps to the scripted delay and an
+item without it animates identically to today.
+**Done when:** a before/after on the demo's existing screens shows the default morph
+is pixel-identical (no regression), and a hand-set `--seq-enter` reschedules one
+item.
+
+### Phase 3 — `MorphSequence` component + `Step` pass-through
+Build `Sequence/MorphSequence.razor` (cascades `MorphTimeline`), add `Step` to
+`MorphShape` and pass it through the four wrappers. Group scatter via the
+`--rand * --scatter` term.
+**Done when:** slnx builds warning-free; existing tests green; a demo screen plays
+"bg → header → wait → cards" in order, footer (untagged) still morphs by depth.
+
+### Phase 4 — direction coverage + demo + probe
+Demo page with a toggle across `Enter` / `Exit` / `Both` / `Reverse`. Extend the
+manual Playwright probe (`tests/ABox.Morph.Browser`) to sample `getAnimations()`
+delays across a scripted transition and assert the *order* of first-paint matches
+the declared timeline, untagged nodes fall back, and the screen settles clean (no
+stuck leavers, no console errors) — mirroring how `morph-layout.spec.mjs` asserts
+settle.
+**Done when:** probe is green for all four directions; reduced-motion still
+short-circuits (the storyboard is skipped, same as the default cascade).
+
+---
+
+## Risks / caveats (the honest part)
+
+- **`hold` from member duration needs registration.** Auto-chaining "after the
+  previous step *finishes*" wants each step's real animation length. v1 takes an
+  explicit/`MorphOptions` default; deriving it from the resolved `EnterMs` of a
+  step's member surfaces would require members to register their style with the
+  coordinator (a round-trip that complicates the clean read-only model). Ship the
+  simple cadence first; add member-derived holds only on a real need.
+- **Mixed styles in one step.** If a step holds both a 500ms `Raised` and a 1100ms
+  `Cutout`, "finishes" is ambiguous. Default `hold` (max, or the configured cadence)
+  is a deliberate simplification — flag it; an author can pin `hold:` explicitly.
+- **Long timelines extend the enter phase.** A 1s `Wait` means the screen isn't
+  "settled" for >1s; the phase machine handles this (it awaits all animations) but
+  `LoadTimeout`/interrupt UX should be sanity-checked against long storyboards.
+- **`Reverse` needs a stable total duration.** The mirror is
+  `total - (start + hold)`; if `hold` is a loose default, the reverse spacing
+  inherits that looseness. Acceptable for v1; exact reversal wants exact holds.
+- **Authoring/structure drift.** A `Step="cards"` with no matching timeline entry
+  silently falls back to default morph (the `var()` fallback). That's forgiving but
+  can hide a typo — consider a dev-time warning when a `Step` name has no timeline
+  entry.
+
+## Decisions taken (from review)
+
+- **Support both timing models** — auto-chain is the default, explicit `At:` offsets
+  override per step. (decided)
+- **Direction is selectable** — `Enter` (default) / `Exit` / `Both` (two timelines) /
+  `Reverse` (one timeline mirrored). Anything not scripted falls back to the default
+  formula. (decided)
+- **Default formula as the CSS `var()` fallback**, not a branch — preserves
+  default-is-morph structurally and keeps the engine edit to two selectors.
+- **No node registration in v1** — the timeline is fully declared; shapes only read.
+  Group spread reuses the existing `--scatter`. Registration (for member-derived
+  holds / per-member index) is a deferred refinement.
+- **Sequence is for screens, not layout** — `MorphSequence` wraps
+  `MorphStage`/`MorphRouteStage` content; `MorphLayout` keeps its own concurrent
+  model.
+```
