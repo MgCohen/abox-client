@@ -17,6 +17,11 @@ public sealed class MorphOptions
     public int LayoutMs { get; set; } = 440;
     public string LayoutEase { get; set; } = "cubic-bezier(0.4, 0, 0.2, 1)";
 
+    // MorphSequence: the default auto-chain cadence (ms) — how long a storyboard step "holds"
+    // before the next one starts, when the step sets no explicit Hold. Roughly a style's EnterMs,
+    // so "then" reads as "after the previous step has finished". Per-step Hold overrides it.
+    public int SequenceStepMs { get; set; } = 500;
+
     public TransitionDefinition Resolve(string name)
     {
         if (_transitions.TryGetValue(name, out var transition))
