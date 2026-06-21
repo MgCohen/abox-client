@@ -207,23 +207,33 @@ the order — *background first, then the header, a beat, then the cards* — wh
 you don't tag keeps the default morph. It rides the engine's existing per-item delay
 (`--morph-delay`), so it adds no new appearance, JS, or phase logic.
 
-Wrap it **inside** a `MorphStage` / `MorphRouteStage`, around the content you want to
-order, and tag each surface with the step it belongs to:
+Wrap it **inside** a `MorphStage` / `MorphRouteStage` (the host that drives the
+enter/exit phases — see *Composing stages*), around the content you want to order, and
+tag each surface with the step it belongs to:
 
 ```razor
-<MorphSequence Steps="@Intro">
-    <MorphSurface Step="bg"     Style="MorphStyle.Inset">@background</MorphSurface>
-    <MorphSurface Step="header" Style="MorphStyle.Raised">@title</MorphSurface>
+<button @onclick="Replay">Replay</button>
 
-    @foreach (var c in cards)   @* a group: all share one step, so they enter together *@
-    {
-        <MorphSurface Step="cards" Style="MorphStyle.Raised">@c.Title</MorphSurface>
-    }
+<MorphStage Screen="_screen">
+    <ChildContent Context="screen">
+        <MorphSequence Steps="@Intro">
+            <MorphSurface Step="bg"     Style="MorphStyle.Inset">@background</MorphSurface>
+            <MorphSurface Step="header" Style="MorphStyle.Raised">@title</MorphSurface>
 
-    <MorphSurface>@footer</MorphSurface>   @* no Step → default depth morph *@
-</MorphSequence>
+            @foreach (var c in cards)   @* a group: all share one step, so they enter together *@
+            {
+                <MorphSurface Step="cards" Style="MorphStyle.Raised">@c.Title</MorphSurface>
+            }
+
+            <MorphSurface>@footer</MorphSurface>   @* no Step → default depth morph *@
+        </MorphSequence>
+    </ChildContent>
+</MorphStage>
 
 @code {
+    int _screen;
+    void Replay() => _screen++;   // changing Screen re-runs the stage (exit → enter) so the storyboard plays
+
     static readonly MorphStep[] Intro =
     [
         new("bg"),              // starts at 0
@@ -234,6 +244,11 @@ order, and tag each surface with the step it belongs to:
 }
 ```
 
+**Playing the storyboard.** A sequence runs *during a stage transition*, not on first
+paint — it fires on the enter/exit phase, i.e. when `MorphStage.Screen` changes (bump
+`_screen`) or a `MorphRouteStage` navigates. Drop it into a page with a static `Screen`
+and you'll see the settled screen with nothing to play; change `Screen` to replay it.
+
 `Step` lives on `MorphSurface` and on each style component
 (`MorphRaised`/`MorphInset`/`MorphCutout`). A surface with no `Step`, or a name the
 timeline doesn't carry, falls back to the default morph — so scripted and unscripted
@@ -241,10 +256,11 @@ items mix freely on one screen.
 
 ### Timing — auto-chain, waits, explicit offsets
 
-Each step starts after the previous one finishes (auto-chain); `MorphStep.Wait(ms)`
-inserts a gap. The hold between steps defaults to `MorphOptions.SequenceStepMs` (≈ a
-style's enter duration, so "then" reads as "after the last one settled"); override it per
-step, or pin an absolute start:
+Each step auto-chains off the previous one; `MorphStep.Wait(ms)` inserts a gap. The hold
+between steps defaults to `MorphOptions.SequenceStepMs` (`500`ms — roughly one style's
+enter duration, so a step reads as following the one before it). `hold` is measured from
+when a step *starts*, not when its animation ends; override it per step, or pin an
+absolute start:
 
 ```csharp
 new("header", hold: 300)   // the NEXT step starts 300ms after this one begins
