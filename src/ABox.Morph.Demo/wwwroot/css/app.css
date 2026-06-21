@@ -453,3 +453,30 @@ h2 {
 #blazor-error-ui {
     display: none;
 }
+
+/* MorphSequence storyboard demo (/sequence) */
+.seq-stage {
+    max-width: 640px;
+}
+
+/* The items render under .morph-screen (the sequence cascades a timeline, adds no DOM node). */
+.seq-stage .morph-screen {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.seq-bg {
+    min-height: 80px;
+}
+
+.seq-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.swap.on {
+    outline: 3px solid var(--orange);
+    outline-offset: 2px;
+}

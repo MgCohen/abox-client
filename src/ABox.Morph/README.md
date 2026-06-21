@@ -13,6 +13,7 @@ Engine/   the phase machine (MorphStageBase + the two triggers), MorphShape,
 Surface/  MorphStyle (the closed enum) + MorphSurface (type-safe dispatch)
 Styles/   one folder per style: <X>/Morph<X>.razor + <X>Style.cs (values + AddX)
 Layout/   MorphLayout — the rearrange engine (FLIP + per-item appearance), beside the phase one
+Sequence/ MorphSequence + MorphTimeline — opt-in per-screen storyboard over the phase engine
 wwwroot/  theme.css + morph.css (engine) + one stylesheet per style
 ```
 
@@ -197,3 +198,93 @@ measure/play and just renders the new set.
 > movers for the transition, cleared at settle) rather than stamped by JS — so Blazor owns
 > z-index end to end and nothing leaks. Verified 10/10 by a headless probe (concurrent
 > move/enter/leave, scale path, exact settle, 7-interrupt stress, no leaks/console errors).
+
+## Sequencing a screen — `MorphSequence`
+
+`MorphStage` and `MorphLayout` choreograph *automatically* (the depth-staggered ripple,
+per-element FLIP). `MorphSequence` is the **opt-in override**: on one screen you script
+the order — *background first, then the header, a beat, then the cards* — while anything
+you don't tag keeps the default morph. It rides the engine's existing per-item delay
+(`--morph-delay`), so it adds no new appearance, JS, or phase logic.
+
+Wrap it **inside** a `MorphStage` / `MorphRouteStage` (the host that drives the
+enter/exit phases — see *Composing stages*), around the content you want to order, and
+tag each surface with the step it belongs to:
+
+```razor
+<button @onclick="Replay">Replay</button>
+
+<MorphStage Screen="_screen">
+    <ChildContent Context="screen">
+        <MorphSequence Steps="@Intro">
+            <MorphSurface Step="bg"     Style="MorphStyle.Inset">@background</MorphSurface>
+            <MorphSurface Step="header" Style="MorphStyle.Raised">@title</MorphSurface>
+
+            @foreach (var c in cards)   @* a group: all share one step, so they enter together *@
+            {
+                <MorphSurface Step="cards" Style="MorphStyle.Raised">@c.Title</MorphSurface>
+            }
+
+            <MorphSurface>@footer</MorphSurface>   @* no Step → default depth morph *@
+        </MorphSequence>
+    </ChildContent>
+</MorphStage>
+
+@code {
+    int _screen;
+    void Replay() => _screen++;   // changing Screen re-runs the stage (exit → enter) so the storyboard plays
+
+    static readonly MorphStep[] Intro =
+    [
+        new("bg"),              // starts at 0
+        new("header"),          // auto-chains after bg
+        MorphStep.Wait(800),    // a beat
+        new("cards"),           // then the group
+    ];
+}
+```
+
+**Playing the storyboard.** A sequence runs *during a stage transition*, not on first
+paint — it fires on the enter/exit phase, i.e. when `MorphStage.Screen` changes (bump
+`_screen`) or a `MorphRouteStage` navigates. Drop it into a page with a static `Screen`
+and you'll see the settled screen with nothing to play; change `Screen` to replay it.
+
+`Step` lives on `MorphSurface` and on each style component
+(`MorphRaised`/`MorphInset`/`MorphCutout`). A surface with no `Step`, or a name the
+timeline doesn't carry, falls back to the default morph — so scripted and unscripted
+items mix freely on one screen.
+
+### Timing — auto-chain, waits, explicit offsets
+
+Each step auto-chains off the previous one; `MorphStep.Wait(ms)` inserts a gap. The hold
+between steps defaults to `MorphOptions.SequenceStepMs` (`500`ms — roughly one style's
+enter duration, so a step reads as following the one before it). `hold` is measured from
+when a step *starts*, not when its animation ends; override it per step, or pin an
+absolute start:
+
+```csharp
+new("header", hold: 300)   // the NEXT step starts 300ms after this one begins
+new("cards",  at: 1500)    // pin this step to 1500ms regardless of the chain
+```
+
+### Direction — which side you script
+
+`Direction` chooses the phase(s) the storyboard controls; the rest keep the default morph:
+
+| `Direction`         | Enter        | Exit                                              |
+|---------------------|--------------|---------------------------------------------------|
+| `Enter` *(default)* | storyboard   | default melt                                      |
+| `Exit`              | default rise | storyboard (`Steps` describe the exit order)      |
+| `Both`              | `Steps`      | a second `ExitSteps` timeline                     |
+| `Reverse`           | `Steps`      | the same timeline mirrored (last in → first out)  |
+
+```razor
+<MorphSequence Direction="MorphSequenceDirection.Reverse" Steps="@Intro">…</MorphSequence>
+```
+
+Notes: a group (many surfaces sharing one `Step`) enters as a single beat — v1 has no
+intra-group scatter. `MorphSequence` schedules a screen's enter/exit phases, so it belongs
+to `MorphStage` / `MorphRouteStage`, **not** `MorphLayout` (a reflow has no enter/exit
+phase to schedule — there it's a silent no-op). The `/sequence` page in `ABox.Morph.Demo`
+is a live example; full design + rationale in
+`docs/morph/morph-sequence-storyboard.md`.
