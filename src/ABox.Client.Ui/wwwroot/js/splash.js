@@ -27,15 +27,15 @@
 
     var reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Keep timing in sync with splash.css: the cutout dot finishes opening at --dot-delay (3.3s)
-    // + --dot-dur (0.95s) ≈ 4.25s; hold ~1s on the settled logo, then run the staged exit.
-    // Reduced motion skips the intro in CSS, so only a tiny flash-guard applies before the fade.
-    var EXIT_AT = reduceMotion ? 400 : 5250;
+    // Keep timing in sync with splash.css: a --lead-in (0.25s) empty beat, then the cutout dot
+    // finishes opening at --dot-delay (3.3s) + --dot-dur (0.95s) → ~4.5s; hold ~1s on the settled
+    // logo, then run the staged exit. Reduced motion skips the intro, so a tiny flash-guard applies.
+    var EXIT_AT = reduceMotion ? 400 : 5500;
     // Exit choreography (after .splash--exit): cutout close + text-out, then the board melt ends at
     // --melt-delay (600) + --melt-dur (440) ≈ 1040ms; then hold a deliberate beat on the empty
     // --bg screen before removing the node and handing over. Keep in sync with splash.css.
     var MELT_END = 1040;
-    var EMPTY_HOLD = 500;     // stale beat on the empty screen after the melt, before handover
+    var EMPTY_HOLD = 250;     // empty-screen beat after the melt, before handover (mirrors --lead-in)
     var EXIT_MS = MELT_END + EMPTY_HOLD;
     var FADE_MS = 700;        // > the 520ms opacity transition in splash.css (.splash--done)
     var HARD_TIMEOUT = 15000; // absolute cap — a boot this slow has failed; don't trap the user
