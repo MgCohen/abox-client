@@ -14,6 +14,15 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!-- The parser harness lives in verify/ (a console Exe). Keep its sources out of this WASM
+       project's default globs so it isn't compiled into the browser build. -->
+  <ItemGroup>
+    <Compile Remove="verify\**" />
+    <Content Remove="verify\**" />
+    <None Remove="verify\**" />
+    <EmbeddedResource Remove="verify\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.7" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.7" PrivateAssets="all" />

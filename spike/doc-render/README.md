@@ -2,7 +2,7 @@
 
 **Throwaway spike.** Proves the render model for the server's block-based document engine. Not in
 `ABox.Client.slnx`; never builds with the real client. **To revert: delete this whole folder**
-(and its sibling `spike/doc-render-verify`).
+(the parser harness lives inside it, under `verify/`).
 
 ## The model it proves
 
@@ -52,12 +52,13 @@ dotnet run --project spike/doc-render --urls http://localhost:5280   # then open
 
 ## Verify
 
-`spike/doc-render-verify` is a console harness that links the parser sources and prints the parsed
-tree for all three docs, asserting block/member/attr facts (phase statuses, open-question leans,
-quotation sources) and that every block resolves to a registered render:
+`verify/` is a console harness (a child folder, excluded from this WASM project's globs) that links
+the parser sources and prints the parsed tree for all three docs, asserting block/member/attr facts
+(phase statuses, open-question leans, quotation sources) and that every block resolves to a
+registered render:
 
 ```
-dotnet run --project spike/doc-render-verify
+dotnet run --project spike/doc-render/verify
 ```
 
 The render itself was checked live (Playwright over the running app): all three docs compose with
