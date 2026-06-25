@@ -1,0 +1,12 @@
+@namespace DocRender.Rendering
+@using DocRender.Parsing
+
+@* Dispatches one parsed block to its registered render via DynamicComponent. Every block render
+   accepts a single [Parameter] DocBlock Block. *@
+<DynamicComponent Type="BlockRegistry.Resolve(Block.Type)" Parameters="Params" />
+
+@code {
+    [Parameter] public DocBlock Block { get; set; } = default!;
+
+    private IDictionary<string, object> Params => new Dictionary<string, object> { ["Block"] = Block };
+}

@@ -1,0 +1,7 @@
+@namespace DocRender.Blocks
+@inherits BlockBase
+
+@* open-question — unresolved decisions; each item carries a recommended `lean` (OpenQuestionItem). *@
+<CollectionLayout Title="@Block.Title" Label="@Block.Type">
+    @foreach (var m in Block.Members) { <OpenQuestionItem Member="m" /> }
+</CollectionLayout>

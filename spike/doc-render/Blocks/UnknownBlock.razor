@@ -1,0 +1,19 @@
+@namespace DocRender.Blocks
+
+@* Fallback render: a document used a block type this build has no render for (the catalog
+   advanced past us). Degrade — show the raw body rather than crashing the whole view. *@
+<BlockShell Title="@Block.Title" Label="@($"unknown · {Block.Type}")" ExtraClass="unknown">
+    <p class="muted">No render registered for this block type — showing raw body.</p>
+    <MarkdownView Markdown="@Block.Body" />
+    @foreach (var m in Block.Members)
+    {
+        <MorphCard Class="block-member">
+            <Header><h3 class="member-title">@m.Title</h3></Header>
+            <ChildContent><MarkdownView Markdown="@m.Body" /></ChildContent>
+        </MorphCard>
+    }
+</BlockShell>
+
+@code {
+    [Parameter] public DocBlock Block { get; set; } = default!;
+}

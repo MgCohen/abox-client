@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!-- THROWAWAY spike — block-based document renderer. NOT in ABox.Client.slnx, never builds
+       with the real client. Reads the server's doc-catalog (build-time spec, like the vendored
+       contract DLLs) and renders documents received at runtime by dispatching each block to a
+       hand-authored render. Delete this whole folder to revert. -->
+
+  <PropertyGroup>
+    <RootNamespace>DocRender</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The root Directory.Build.props pins a singular TFM + warnings-as-errors for the real
+         build; this spike opts out of that strictness so it stays low-friction and disposable. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- The parser harness lives in verify/ (a console Exe). Keep its sources out of this WASM
+       project's default globs so it isn't compiled into the browser build. -->
+  <ItemGroup>
+    <Compile Remove="verify\**" />
+    <Content Remove="verify\**" />
+    <None Remove="verify\**" />
+    <EmbeddedResource Remove="verify\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.7" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.7" PrivateAssets="all" />
+    <PackageReference Include="Markdig" Version="0.37.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Morph primitives (MorphCard/MorphChip/...) for free visuals. Stable library, no
+         client/server coupling. We do NOT reference ABox.Client.Ui — the spike stays isolated. -->
+    <ProjectReference Include="..\..\src\ABox.Morph\ABox.Morph.csproj" />
+  </ItemGroup>
+
+</Project>

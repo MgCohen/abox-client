@@ -1,0 +1,7 @@
+@namespace DocRender.Blocks
+@inherits BlockBase
+
+@* phase — ordered build steps; each item carries a status chip and optional caveat (PhaseItem). *@
+<CollectionLayout Title="@Block.Title" Label="@Block.Type">
+    @foreach (var m in Block.Members) { <PhaseItem Member="m" /> }
+</CollectionLayout>

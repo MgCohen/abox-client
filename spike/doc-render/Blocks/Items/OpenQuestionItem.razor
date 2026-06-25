@@ -1,0 +1,18 @@
+@namespace DocRender.Blocks.Items
+@using DocRender.Parsing
+
+@* One open-question member — an unresolved decision with a recommended `lean` callout. *@
+<MorphCard Class="block-member">
+    <Header><h3 class="member-title">@Member.Title</h3></Header>
+    <ChildContent>
+        <MarkdownView Markdown="@Member.Body" />
+        @if (Member.Attr("lean") is { } lean)
+        {
+            <p class="lean"><strong>lean ·</strong> @lean</p>
+        }
+    </ChildContent>
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public DocBlock Member { get; set; } = default!;
+}

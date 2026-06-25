@@ -1,0 +1,14 @@
+@namespace DocRender.Blocks.Layouts
+
+@* Shared markup for the singular markdown blocks. The 1:1 prose components (SummaryBlock,
+   ContextBlock, …) all delegate here — same chrome (BlockShell) + markdown body, differing only
+   in the label they pass. Splitting the components but sharing this layout keeps them DRY. *@
+<BlockShell Title="@Title" Label="@Label">
+    <MarkdownView Markdown="@Body" />
+</BlockShell>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Body { get; set; }
+}

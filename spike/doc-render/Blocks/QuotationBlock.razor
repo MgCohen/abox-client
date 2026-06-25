@@ -1,0 +1,7 @@
+@namespace DocRender.Blocks
+@inherits BlockBase
+
+@* quotation — cited excerpts; each item attributed via `source` (QuotationItem). *@
+<CollectionLayout Title="@Block.Title" Label="@Block.Type">
+    @foreach (var m in Block.Members) { <QuotationItem Member="m" /> }
+</CollectionLayout>

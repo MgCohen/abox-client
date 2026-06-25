@@ -1,0 +1,14 @@
+@namespace DocRender.Blocks
+
+@* Renders a block's markdown body to HTML via Markdig. Block *structure* is resolved by the
+   parser/renders; only the leaf body content stays markdown, and that is this component's job. *@
+@if (!string.IsNullOrWhiteSpace(Markdown))
+{
+    <div class="md">@((MarkupString)Html)</div>
+}
+
+@code {
+    [Parameter] public string? Markdown { get; set; }
+
+    private string Html => Markdig.Markdown.ToHtml(Markdown ?? "");
+}
