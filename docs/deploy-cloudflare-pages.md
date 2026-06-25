@@ -57,15 +57,19 @@ with its own stable URL — this is how you ship a branch to test before merging
 | Path | What it is |
 | --- | --- |
 | `scripts/deploy-cloudflare-pages.sh` | The single deploy primitive. Builds one app and uploads it. Generic — takes `<project-path> <pages-project-name> [branch]`, no repo-specific values baked in. |
-| `.github/workflows/deploy-pages.yml` | CI wiring. Runs the script on push to `main`, on PRs, and on manual dispatch. One job per app. |
+| `.github/workflows/deploy-pages.yml` | **Reusable engine.** All the CI build/deploy boilerplate, once. Has no triggers of its own (`on: workflow_call`) — it runs only when a caller invokes it, with the app passed as inputs (`project_path`, `pages_project`). |
+| `.github/workflows/deploy-demo.yml` | **Caller** for the demo. Holds the triggers (push to `main`, PRs, manual dispatch) and its `paths:` filter; calls the engine with the demo's two values. |
+| `.github/workflows/deploy-app.yml` | **Caller** for the main client. Same shape, the client's values + `paths:`. |
 | `docs/deploy-cloudflare-pages.md` | This document. |
+
+The split is deliberate: the **engine** owns *how* to build+deploy (one place to fix or improve); each **caller** owns *when* and *which app* (~12 lines). Adding an app never edits the engine — see §5.
 
 Apps wired up today:
 
-| App | Project path | Pages project | Needs backend? |
-| --- | --- | --- | --- |
-| Morph demo / sandbox | `src/ABox.Morph.Demo` | `abox-demo` | No — fully self-contained |
-| Main client | `src/ABox.Client.Web` | `abox-app` *(not wired yet)* | Yes — needs the API reachable (see §7) |
+| App | Project path | Pages project | Caller | Needs backend? |
+| --- | --- | --- | --- | --- |
+| Morph demo / sandbox | `src/ABox.Morph.Demo` | `abox-demo` | `deploy-demo.yml` | No — fully self-contained |
+| Main client | `src/ABox.Client.Web` | `abox-app` | `deploy-app.yml` | Yes — loads with empty data until the API is reachable (see §7) |
 
 ---
 
@@ -133,8 +137,8 @@ Just use git. The workflow handles the rest:
 - **Open / update a PR** → preview deploy; the preview URL appears in the
   Actions run log (and the Cloudflare dashboard under the project's
   deployments).
-- **Actions tab → "Deploy to Cloudflare Pages" → Run workflow** → manual deploy
-  of the current ref.
+- **Actions tab → pick the app's workflow ("Deploy demo app" / "Deploy main
+  client") → Run workflow** → manual deploy of the current ref.
 
 ### Deploy manually from your machine
 
@@ -157,41 +161,55 @@ The script prints the deployed URL at the end.
 
 ## 5. Add another app *in this repo*
 
-Everything is parametrized, so this is a copy-paste:
+You never touch the engine (`deploy-pages.yml`). Copy an existing **caller** and
+change three things:
 
-1. In `.github/workflows/deploy-pages.yml`, duplicate the `deploy-demo` job,
-   rename it (e.g. `deploy-client`), and change the final line's two arguments:
+1. Copy `.github/workflows/deploy-app.yml` to `.github/workflows/deploy-<name>.yml`.
+2. In the copy, set the two `with:` values to the new app:
 
    ```yaml
-   run: bash scripts/deploy-cloudflare-pages.sh src/ABox.Client.Web abox-app "${{ steps.branch.outputs.name }}"
+   jobs:
+     deploy:
+       uses: ./.github/workflows/deploy-pages.yml
+       with:
+         project_path: src/My.New.App
+         pages_project: my-new-app
+       secrets: inherit
    ```
 
-2. Add that app's source folder(s) to the `paths:` filters so a change to it
-   triggers the workflow.
-3. One-time: `wrangler pages project create abox-app --production-branch=main`.
+3. Update its `paths:` filters (in both `push` and `pull_request`) to the new
+   app's source folder(s) — and point the self-reference at the new filename
+   (`.github/workflows/deploy-<name>.yml`).
+4. One-time: `wrangler pages project create my-new-app --production-branch=main`.
 
-That's it — the script itself needs no changes.
+That's it — the engine and the deploy script are untouched.
 
 ---
 
 ## 6. Replicate the whole setup on a *new* repo
 
 For another **static front-end** repo (the deploy primitive assumes a
-`dotnet publish` that yields `wwwroot/`):
+`dotnet publish` that yields `wwwroot/`), copy the *pattern*: engine + one
+caller per app + the deploy script + this doc.
 
-1. Copy `scripts/deploy-cloudflare-pages.sh` and
-   `.github/workflows/deploy-pages.yml` into the new repo.
-2. In the workflow, update the `paths:` filters and the deploy line's two
-   arguments (project path + Pages project name).
-3. Add `publish/` to the new repo's `.gitignore`.
+1. Copy `scripts/deploy-cloudflare-pages.sh`, the engine
+   `.github/workflows/deploy-pages.yml`, and one caller (e.g.
+   `deploy-app.yml`) into the new repo.
+2. In the caller, set the two `with:` values (project path + Pages project) and
+   the `paths:` filters. The engine needs no edits.
+3. Add `publish/` (and `.wrangler/`) to the new repo's `.gitignore`, and pin
+   `*.sh` to LF in `.gitattributes` (CI runs them on Linux).
 4. Do the one-time setup in §3 (token + secrets reuse across repos in the same
    Cloudflare account; create a new Pages project per app).
 5. Copy this doc and update the app table in §2.
 
 > **Not every repo is a Pages app.** Cloudflare Pages only hosts *static* output.
 > The **ABox.Server** backend is a running .NET service, not static files, so it
-> can **not** use this template — it needs real hosting or a tunnel (see §7).
-> Reuse this template for client/UI/demo repos; give services their own deploy.
+> can **not** use this *Pages* engine. Reuse the **same shape** — a reusable
+> engine + thin per-app callers + the secrets + a deploy script + this doc — but
+> give it its own engine whose deploy step ships a service (container/host)
+> instead of uploading a folder to Pages. Static front-ends (`app`, `demo`,
+> `otherApp`) share the Pages engine; a backend gets its own.
 
 ---
 
@@ -201,10 +219,12 @@ The Morph demo is self-contained, so its Pages URL works for anyone immediately.
 The **main client** (`abox-app`) calls a backend (`ABox.Server`, `GET /projects`)
 whose address is read at runtime from `wwwroot/appsettings.json`
 (`HostBaseAddress`). For a remote visitor that backend must be **publicly
-reachable** — `localhost` won't do. Until the backend has a stable public URL
-(e.g. a Cloudflare **named tunnel**), the main client will load but show no data.
-That work is tracked separately; deploying `abox-app` is only useful once it
-points at a reachable API.
+reachable** — `localhost` won't do. `abox-app` is deployed and loads its shell
+for anyone, but until the backend has a stable public URL (e.g. a Cloudflare
+**named tunnel**) it shows **empty data** — the accepted state for now. When the
+server repo provides a public URL, change that one `HostBaseAddress` value (no
+rebuild logic needed) and the client shows real data. That work is tracked
+separately.
 
 ---
 
@@ -239,5 +259,6 @@ points at a reachable API.
 - Cloudflare Pages — Direct Upload: <https://developers.cloudflare.com/pages/get-started/direct-upload/>
 - Wrangler `pages deploy`: <https://developers.cloudflare.com/workers/wrangler/commands/pages/>
 - `cloudflare/wrangler-action`: <https://github.com/cloudflare/wrangler-action>
+- GitHub Actions — reusable workflows (`workflow_call`): <https://docs.github.com/actions/using-workflows/reusing-workflows>
 - Pages limits: <https://developers.cloudflare.com/pages/platform/limits/>
 - Branch build controls (production/preview): <https://developers.cloudflare.com/pages/configuration/branch-build-controls/>
