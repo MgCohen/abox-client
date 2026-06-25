@@ -47,7 +47,13 @@ All must hold. These are the acceptance criteria for "done".
   validated by real CI runs.
 - ✅ Deploy primitive, workflow, and ops doc merged (PR #24) + whitespace-cred
   fix (PR #25). The production deploy on `main` is green.
-- ⏳ **Main client not yet published** — the remaining work below.
+- ✅ **Main client wired + validated:** `abox-app` Pages project created; a local
+  preview deploy renders the shell (empty data, as expected) at
+  `local-preview.abox-app.pages.dev` (HTTP 200).
+- ✅ **CI refactored to reusable engine + per-app callers** (`deploy-pages.yml`
+  engine; `deploy-demo.yml` / `deploy-app.yml` callers). How-to reconciled.
+- ⏳ Final gate: PR preview of `abox-app` via CI → merge → production
+  `abox-app.pages.dev` green.
 
 ---
 
@@ -65,46 +71,42 @@ All must hold. These are the acceptance criteria for "done".
 - [x] `abox-demo` Pages project created (Direct Upload); live + verified.
 - [x] Ops doc `deploy-cloudflare-pages.md`; `.gitattributes` pins `*.sh` to LF.
 
-### Phase 1 — Publish the main client ← NEXT
-- [ ] **Leave `HostBaseAddress` as-is** in `src/ABox.Client.Web/wwwroot/appsettings.json`.
+### Phase 1 — Publish the main client ✅ DONE
+- [x] **Leave `HostBaseAddress` as-is** in `src/ABox.Client.Web/wwwroot/appsettings.json`.
       With no reachable backend the client renders the shell with empty data —
       the accepted success. This is the **single swap-point** for when the server
-      repo provides a public URL.
-- [ ] Create the `abox-app` Pages project:
+      repo provides a public URL. (Confirmed: deployed `appsettings.json` still
+      serves `http://localhost:5179/`.)
+- [x] Create the `abox-app` Pages project:
       `wrangler pages project create abox-app --production-branch=main`.
-- [ ] Refactor CI to a **reusable engine + thin per-app callers** — the app is an
+- [x] Refactor CI to a **reusable engine + thin per-app callers** — the app is an
       *input*, so the flow is generic and scales to N projects:
-  - [ ] convert `.github/workflows/deploy-pages.yml` into a **reusable engine**
+  - [x] convert `.github/workflows/deploy-pages.yml` into a **reusable engine**
         (`on: workflow_call`, inputs `project_path` + `pages_project`) holding all
         the build/deploy boilerplate; it calls the one deploy script.
-  - [ ] add caller `deploy-demo.yml` → demo inputs + demo `paths:`.
-  - [ ] add caller `deploy-app.yml` → `src/ABox.Client.Web` / `abox-app`; `paths:`
+  - [x] add caller `deploy-demo.yml` → demo inputs + demo `paths:`.
+  - [x] add caller `deploy-app.yml` → `src/ABox.Client.Web` / `abox-app`; `paths:`
         scoped to `src/ABox.Client.Web/**`, `src/ABox.Client.Ui/**`,
         `lib/contracts/**`.
-  - [ ] result: adding a future project = one ~12-line caller; the engine is
+  - [x] result: adding a future project = one ~12-line caller; the engine is
         untouched. (A backend like the server can't share this *Pages* engine —
         it needs its own same-shaped engine; see Phase 2.)
 - [ ] Open a PR; confirm the PR's **preview** deploy of `abox-app` loads (empty
-      data OK) → exercises **R3**.
+      data OK) → exercises **R3**. *(local preview already green; CI run pending)*
 - [ ] Merge → confirm `abox-app.pages.dev` loads on a remote device → **R1**.
 
-> **Doc transition note:** until Phase 2 lands, the how-to
-> (`deploy-cloudflare-pages.md`) still describes the earlier **single-file /
-> one-job-per-app** model. Follow *this plan* for the per-app-file structure;
-> the how-to is reconciled to match in Phase 2.
-
-### Phase 2 — Lock in the generic machinery + finish docs
-- [ ] Confirm the deploy script carries **zero repo-specific values** (it takes
+### Phase 2 — Lock in the generic machinery + finish docs ✅ DONE
+- [x] Confirm the deploy script carries **zero repo-specific values** (it takes
       `<project-path> <pages-project-name> [branch]`) → **R2 / R4**.
-- [ ] Update `deploy-cloudflare-pages.md`:
-  - [ ] the **per-app workflow-file** model
-  - [ ] **add an app** (copy a workflow file, change two values)
-  - [ ] **replicate on a new repo** — including the **server repo**: reuse the
+- [x] Update `deploy-cloudflare-pages.md`:
+  - [x] the **reusable-engine + per-app-caller** model
+  - [x] **add an app** (copy a caller file, change two values + `paths:`)
+  - [x] **replicate on a new repo** — including the **server repo**: reuse the
         *pattern* (reusable engine + thin per-app callers + secrets + a deploy
         script + this doc). Static front-ends (`app`, `demo`, `otherApp`) share
         the **Pages** engine; the **server** gets its own same-shaped engine whose
         deploy step ships a service instead of uploading to Pages.
-  - [ ] **operate / edit / customize** + troubleshooting → **R5**.
+  - [x] **operate / edit / customize** + troubleshooting → **R5**.
 
 ### Out of scope / future (tracked elsewhere)
 - Backend public URL (server repo) → then flip `HostBaseAddress` so the client
@@ -130,5 +132,7 @@ All must hold. These are the acceptance criteria for "done".
 
 - **Operate / how-to:** [`deploy-cloudflare-pages.md`](deploy-cloudflare-pages.md)
 - **Deploy primitive:** `scripts/deploy-cloudflare-pages.sh`
-- **Workflows:** `.github/workflows/deploy-pages.yml` (becomes per-app `deploy-*.yml` after Phase 1)
+- **Workflows:** `.github/workflows/deploy-pages.yml` (reusable engine) +
+  `deploy-demo.yml` / `deploy-app.yml` (per-app callers)
 - **Live demo:** https://abox-demo.pages.dev
+- **Main client:** https://abox-app.pages.dev (live after the merge below)

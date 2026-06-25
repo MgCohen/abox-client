@@ -1,48 +1,43 @@
-name: Deploy to Cloudflare Pages
+name: Deploy to Cloudflare Pages (engine)
 
 # ---------------------------------------------------------------------------
-# GitHub Actions + Wrangler (Direct Upload) deployment for the Blazor WASM apps.
+# REUSABLE ENGINE — builds one Blazor WASM app and uploads it to Cloudflare
+# Pages via Wrangler (Direct Upload). It holds ALL the build/deploy boilerplate
+# exactly once; per-app workflows just *call* it (see deploy-demo.yml /
+# deploy-app.yml) and pass the app as inputs.
 #
-# WHO DOES WHAT (see docs/deploy-cloudflare-pages.md for the full picture):
-#   - GitHub watches the repo and runs this workflow (NOT Cloudflare's native
-#     git integration). We build here and push finished files to Pages.
-#   - push to main      -> PRODUCTION deploy   (https://<project>.pages.dev)
-#   - pull_request      -> PREVIEW deploy      (https://<branch>.<project>.pages.dev)
-#   - manual dispatch   -> deploy current ref on demand
+# This file has no triggers of its own (only `workflow_call`), so it never runs
+# on its own — a caller decides WHEN (push / PR / manual) and WHICH app.
 #
-# TO ADD ANOTHER APP IN THIS REPO: copy the `deploy-demo` job, rename it, and
-# change the two arguments to the deploy script (project path + Pages project
-# name) plus the `paths:` filter. That is the only per-app surface.
+# ADD AN APP: don't touch this file. Copy a caller (deploy-*.yml), change its
+# two `with:` values and its `paths:` filter. See docs/deploy-cloudflare-pages.md.
 #
-# REQUIRED REPO SECRETS (Settings -> Secrets and variables -> Actions):
+# REQUIRED REPO SECRETS (passed down by callers via `secrets: inherit`):
 #   CLOUDFLARE_API_TOKEN   - token with the "Cloudflare Pages: Edit" permission
 #   CLOUDFLARE_ACCOUNT_ID  - your Cloudflare account id
 # ---------------------------------------------------------------------------
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/ABox.Morph.Demo/**'
-      - 'src/ABox.Morph/**'
-      - 'scripts/deploy-cloudflare-pages.sh'
-      - '.github/workflows/deploy-pages.yml'
-  pull_request:
-    paths:
-      - 'src/ABox.Morph.Demo/**'
-      - 'src/ABox.Morph/**'
-      - 'scripts/deploy-cloudflare-pages.sh'
-      - '.github/workflows/deploy-pages.yml'
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      project_path:
+        description: 'Path to the Blazor WASM project to publish (e.g. src/ABox.Morph.Demo)'
+        required: true
+        type: string
+      pages_project:
+        description: 'Cloudflare Pages project name to deploy to (e.g. abox-demo)'
+        required: true
+        type: string
 
-# Don't let two deploys of the same ref race; newer wins.
+# Don't let two deploys of the same app + ref race; newer wins. github.workflow
+# resolves to the *caller's* name, so demo and app never cancel each other.
 concurrency:
-  group: pages-${{ github.workflow }}-${{ github.ref }}
+  group: pages-${{ github.workflow }}-${{ inputs.pages_project }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  deploy-demo:
-    name: Deploy demo app
+  deploy:
+    name: Build & deploy ${{ inputs.pages_project }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -70,9 +65,10 @@ jobs:
 
       # On a pull_request, github.ref_name is the PR's merge ref; we want the
       # source branch (github.head_ref) so the preview alias is named after it.
+      # The github context here reflects the CALLER's triggering event.
       - name: Resolve deploy branch
         id: branch
         run: echo "name=${{ github.head_ref || github.ref_name }}" >> "$GITHUB_OUTPUT"
 
       - name: Build & deploy to Cloudflare Pages
-        run: bash scripts/deploy-cloudflare-pages.sh src/ABox.Morph.Demo abox-demo "${{ steps.branch.outputs.name }}"
+        run: bash scripts/deploy-cloudflare-pages.sh "${{ inputs.project_path }}" "${{ inputs.pages_project }}" "${{ steps.branch.outputs.name }}"
