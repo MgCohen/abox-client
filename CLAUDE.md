@@ -8,6 +8,9 @@ Sibling repo: the backend lives at `C:\Unity\A.Box-server` (the **ABox.Server**)
 the source of live data and the origin of some shared tooling (e.g. the
 `thermo-nuclear-code-quality-review` skill).
 
+Deploying the front-end apps to public Cloudflare Pages URLs (GitHub Actions +
+Wrangler, with branch previews): `docs/deploy-cloudflare-pages.md`.
+
 ## Build & test
 
 ```
