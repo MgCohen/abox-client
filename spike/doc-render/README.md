@@ -1,0 +1,58 @@
+# spike/doc-render — block-based document renderer
+
+**Throwaway spike.** Proves the render model for the server's block-based document engine. Not in
+`ABox.Client.slnx`; never builds with the real client. **To revert: delete this whole folder**
+(and its sibling `spike/doc-render-verify`).
+
+## The model it proves
+
+The catalog (`doc-catalog.json`) is a **build-time spec, like the vendored contract DLLs** — we
+read it *now* and hand-write a render per block type. It is **not** shipped to the client to be
+deserialized at runtime. At runtime the only input is a document; we identify its block types and
+dispatch each to the render we already wrote.
+
+```
+build time (us, reading the catalog)        runtime (a document arrives)
+  one render component per block type          DocParser  : markdown → neutral block tree
+  a static type → component registry           BlockView  : DynamicComponent → registered render
+                                               DocView    : compose a fresh view from our renders
+```
+
+## Layout
+
+| Path | Role |
+|------|------|
+| `Catalog/BlockCatalog.cs` | The catalog knowledge the parser needs (group→type, singular types), hand-transcribed from `doc-catalog.json`. |
+| `Parsing/DocModel.cs` | `DocInstance` / `DocBlock` — the neutral tree the renders consume. |
+| `Parsing/DocParser.cs` | Markdown instance → block tree (front matter, `##`/`###`, `<!-- id -->`, attr lines, body; skips the generated INDEX). |
+| `Blocks/*.razor` | One render per block type (`ProseBlock`, `PhaseBlock`, `OpenQuestionBlock`, `QuotationBlock`, `CollectionBlock`) + `UnknownBlock` fallback, on Morph primitives. Bodies render via Markdig. |
+| `Rendering/BlockRegistry.cs` | The static `type → component` map — the crux. Unknown type → `UnknownBlock`. |
+| `Rendering/{BlockView,DocView}.razor` | Dispatch one block / compose the whole document. |
+| `Pages/DocsPage.razor` | The spike page — fetches a bundled instance (server stand-in) and composes it. |
+| `wwwroot/sample-docs/` | The catalog + 3 real instances (2 `feature-plan`, 1 `research`). |
+
+## Run
+
+```
+dotnet run --project spike/doc-render --urls http://localhost:5280   # then open the URL
+```
+
+## Verify
+
+`spike/doc-render-verify` is a console harness that links the parser sources and prints the parsed
+tree for all three docs, asserting block/member/attr facts (phase statuses, open-question leans,
+quotation sources) and that every block resolves to a registered render:
+
+```
+dotnet run --project spike/doc-render-verify
+```
+
+The render itself was checked live (Playwright over the running app): all three docs compose with
+correct block/member counts, zero unknown blocks, and no console errors.
+
+## What graduates (and what the server should decide first)
+
+If this model is adopted, the keepers are the **registry + per-type renders + the compose view**.
+The open server-side question is **parse-where**: the spike parses the markdown instance client-side,
+but the server defines that format and should ideally return a structured block tree (JSON) instead,
+so the client never re-implements the grammar. See the parse-where note handed to the server team.

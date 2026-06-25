@@ -1,0 +1,23 @@
+@namespace DocRender.Blocks
+
+@* Render for the open-question collection: each member is an unresolved decision with its body
+   and a recommended `lean` callout (the catalog attr). *@
+<BlockShell Title="@Block.Title" Label="open-question">
+    @foreach (var m in Block.Members)
+    {
+        <MorphCard Class="block-member">
+            <Header><h3 class="member-title">@m.Title</h3></Header>
+            <ChildContent>
+                <MarkdownView Markdown="@m.Body" />
+                @if (m.Attr("lean") is { } lean)
+                {
+                    <p class="lean"><strong>lean ·</strong> @lean</p>
+                }
+            </ChildContent>
+        </MorphCard>
+    }
+</BlockShell>
+
+@code {
+    [Parameter] public DocBlock Block { get; set; } = default!;
+}

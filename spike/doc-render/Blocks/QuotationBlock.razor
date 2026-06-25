@@ -1,0 +1,22 @@
+@namespace DocRender.Blocks
+
+@* Render for the quotation collection: each member is a cited excerpt attributed via `source`. *@
+<BlockShell Title="@Block.Title" Label="quotation">
+    @foreach (var m in Block.Members)
+    {
+        <MorphCard Class="block-member quote">
+            <Header><h3 class="member-title">@m.Title</h3></Header>
+            <ChildContent>
+                <MarkdownView Markdown="@m.Body" />
+                @if (m.Attr("source") is { } source)
+                {
+                    <p class="muted">— @source</p>
+                }
+            </ChildContent>
+        </MorphCard>
+    }
+</BlockShell>
+
+@code {
+    [Parameter] public DocBlock Block { get; set; } = default!;
+}

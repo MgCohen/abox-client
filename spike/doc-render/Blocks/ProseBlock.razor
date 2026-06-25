@@ -1,0 +1,12 @@
+@namespace DocRender.Blocks
+
+@* Render for the singular markdown blocks (summary, context, expected-result, analysis, outcome,
+   verification). They share one render deliberately — all are "titled section + markdown body",
+   distinguished only by which doctype composes them. *@
+<BlockShell Title="@Block.Title" Label="@Block.Type">
+    <MarkdownView Markdown="@Block.Body" />
+</BlockShell>
+
+@code {
+    [Parameter] public DocBlock Block { get; set; } = default!;
+}

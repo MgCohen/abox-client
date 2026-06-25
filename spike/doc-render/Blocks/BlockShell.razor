@@ -1,0 +1,21 @@
+@namespace DocRender.Blocks
+
+@* Shared chrome for every block render: a small type label (shows which render fired — useful
+   for the spike) and the block's human title, then the render's content. *@
+<section class="block @ExtraClass">
+    <div class="attr-row">
+        <h2 class="block-title">@Title</h2>
+        @if (Label is not null)
+        {
+            <span class="block-label">@Label</span>
+        }
+    </div>
+    @ChildContent
+</section>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? ExtraClass { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

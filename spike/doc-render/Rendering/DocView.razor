@@ -1,0 +1,26 @@
+@namespace DocRender.Rendering
+@using DocRender.Parsing
+
+@* The compose view: given a document received at runtime, render a fresh view by dispatching each
+   of its blocks to our renders — instead of showing the document as received. *@
+<article class="doc">
+    <div class="doc-front">
+        <span>docType · <strong>@Doc.DocType</strong></span>
+        @foreach (var (key, value) in Doc.FrontMatter)
+        {
+            if (!string.Equals(key, "docType", StringComparison.OrdinalIgnoreCase))
+            {
+                <span>@key · @value</span>
+            }
+        }
+    </div>
+
+    @foreach (var block in Doc.Blocks)
+    {
+        <BlockView Block="block" />
+    }
+</article>
+
+@code {
+    [Parameter] public DocInstance Doc { get; set; } = default!;
+}

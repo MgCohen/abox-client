@@ -1,0 +1,101 @@
+@page "/gallery"
+@namespace DocRender.Pages
+@using DocRender.Parsing
+@using DocRender.Rendering
+
+@* Render library: every block type in the catalog, each driven through the live registry
+   (DynamicComponent → the registered render) with representative sample content. The caption
+   shows the type → component mapping so this doubles as the dispatch reference. *@
+<h1 class="gallery-h1">Render library</h1>
+<p class="muted">Every catalog block type, rendered through the live <code>BlockRegistry</code> dispatch.
+    The caption is the <code>type → component</code> mapping.</p>
+
+<h2 class="gallery-section">Singular blocks</h2>
+@foreach (var b in Singular)
+{
+    <div class="gallery-item">
+        <p class="gallery-cap">@b.Type <span>→ @BlockRegistry.Resolve(b.Type).Name</span></p>
+        <BlockView Block="b" />
+    </div>
+}
+
+<h2 class="gallery-section">Collection blocks</h2>
+@foreach (var b in Collections)
+{
+    <div class="gallery-item">
+        <p class="gallery-cap">@b.Type <span>→ @BlockRegistry.Resolve(b.Type).Name</span></p>
+        <BlockView Block="b" />
+    </div>
+}
+
+<h2 class="gallery-section">Fallback</h2>
+<div class="gallery-item">
+    <p class="gallery-cap">flowchart <span>→ @BlockRegistry.Resolve("flowchart").Name (unregistered)</span></p>
+    <BlockView Block="@Unknown" />
+</div>
+
+@code {
+    private static readonly IReadOnlyDictionary<string, string> NoAttrs =
+        new Dictionary<string, string>();
+
+    private static DocBlock Prose(string type, string title, string body) =>
+        new(type, null, title, NoAttrs, body, []);
+
+    private static DocBlock Member(string title, string body, params (string key, string val)[] attrs) =>
+        new("", null, title, attrs.ToDictionary(a => a.key, a => a.val), body, []);
+
+    private static DocBlock Collection(string type, string title, params DocBlock[] members) =>
+        new(type, null, title, NoAttrs, "", members);
+
+    private static readonly DocBlock[] Singular =
+    [
+        Prose("summary", "Summary",
+            "One-paragraph **what-and-why** at the very top — outcome-first, standalone, real prose. " +
+            "It binds to `ProseBlock`, the shared render for the markdown-only block types."),
+        Prose("context", "Context",
+            "What exists today and where the gap is. Cite the real files/types: `Domain/Git/Git.cs` runs " +
+            "local working-copy ops, while `Features/Git/` is the stubbed PR slice."),
+        Prose("expected-result", "Expected Result",
+            "The hypothesis — what we expected to find before looking. One short block, not a place for analysis."),
+        Prose("analysis", "Analysis",
+            "The main investigation. Supports lists:\n\n- evidence walked to the outcome\n- leaning on real sources\n- concrete specifics, not vague claims"),
+        Prose("outcome", "Outcome",
+            "What was actually found — the conclusion. Answers the questions and says whether the result matched the expectation."),
+        Prose("verification", "Verification",
+            "How *done* is proven: warning-free build, green tests, and at least one behaviour run end-to-end."),
+    ];
+
+    private static readonly DocBlock[] Collections =
+    [
+        Collection("scope", "Scope",
+            Member("In scope", "- Branch + PR CRUD\n- Base retarget\n- Two-level merge"),
+            Member("Out of scope", "- Approve-as-owner identity → S5\n- Orchestrator graph → B1/B2")),
+
+        Collection("decision", "Decisions",
+            Member("Merge-commit for Level-1", "Use a merge commit for L1 stacked merges — a clean merge keeps the parent an ancestor, so descendants only retarget."),
+            Member("Never key state on a SHA", "Stable identity is the PR number or branch name — never a commit SHA, which moves under rebases.")),
+
+        Collection("question", "Questions",
+            Member("Should we borrow the provider abstraction?", "Both projects abstract over multiple model backends. Does their shape beat our CLI-substrate seam?"),
+            Member("Anything in their agent loop to copy?", "They own a tool-dispatch loop; we delegate the turn. Do the loop mechanics carry over?")),
+
+        Collection("phase", "Phases",
+            Member("Spikes: retire the unknowns", "Prove the choreography before building the real adapter.", ("status", "done")),
+            Member("Real GitHub adapter", "Replace the stub with a real reader behind the seam.", ("status", "doing")),
+            Member("Stack system (IStackHost)", "Build the stack primitives the Box consumes.", ("status", "todo")),
+            Member("Owner-blocked port", "Awaiting CODEOWNERS review on protected files.", ("status", "blocked"), ("caveat", "pending owner review"))),
+
+        Collection("open-question", "Open Questions",
+            Member("GitHub client library", "Octokit.NET (typed, official) vs raw HttpClient vs shelling `gh`.", ("lean", "Octokit.NET")),
+            Member("Level-2 merge method", "Squash vs merge-commit for the box → main final merge.", ("lean", "defer to S2.3/B2"))),
+
+        Collection("quotation", "Quotations",
+            Member("Completion is model-declared, not timed", "\"The agent declares when the job is done… Never trail off mid-task.\"", ("source", "src/agent_loop.py")),
+            Member("Tools execute immediately upon detection", "\"There is no approval step — the loop is autonomous-only.\"", ("source", "Odysseus README"))),
+    ];
+
+    // A block type with no registered render → exercises the UnknownBlock fallback.
+    private static readonly DocBlock Unknown =
+        new("flowchart", null, "Flowchart", NoAttrs,
+            "A future block type our build predates. The view degrades to the raw body instead of crashing.", []);
+}
