@@ -27,3 +27,12 @@ public sealed record DocBlock(
 
     public string? Attr(string key) => Attrs.TryGetValue(key, out var v) ? v : null;
 }
+
+/// <summary>
+/// A <b>group</b> (segment): a labelled run of blocks of any types bundled together — distinct from
+/// a collection, whose members are all one type. NOTE: this is a <i>proposed</i> shape — the server
+/// owns the group feature and the catalog/sample docs we have don't yet emit it, so nothing in the
+/// parser produces a <see cref="DocGroup"/>; the gallery renders one from fabricated data to show
+/// the render. Wire format (how groups appear in the markdown instance) is a server hand-off item.
+/// </summary>
+public sealed record DocGroup(string? Label, IReadOnlyList<DocBlock> Blocks);

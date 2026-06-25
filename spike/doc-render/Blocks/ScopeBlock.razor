@@ -2,4 +2,6 @@
 @inherits BlockBase
 
 @* scope — a bounded in/out list (titled-member collection). *@
-<CollectionLayout Title="@Block.Title" Label="@Block.Type" Members="Block.Members" />
+<CollectionLayout Title="@Block.Title" Label="@Block.Type">
+    @foreach (var m in Block.Members) { <PlainItem Member="m" /> }
+</CollectionLayout>

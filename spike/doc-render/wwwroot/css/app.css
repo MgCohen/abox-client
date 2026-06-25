@@ -27,13 +27,47 @@ body {
 /* Render library */
 .gallery-h1 { margin: 0 0 .25rem; font-size: 1.4rem; }
 .gallery-section {
-    margin: 2rem 0 .5rem; font-size: .8rem; text-transform: uppercase;
-    letter-spacing: .1em; opacity: .5; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
-    padding-bottom: .35rem;
+    margin: 3rem 0 1rem; font-size: 1rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; opacity: .85;
+    border-bottom: 2px solid var(--morph-accent, #6c5ce7); padding-bottom: .4rem;
 }
-.gallery-item { margin: 1.4rem 0; }
-.gallery-cap { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; margin: 0 0 .5rem; opacity: .75; }
+.gallery-section .section-note {
+    font-size: .75rem; font-weight: 400; text-transform: none; letter-spacing: 0; opacity: .55;
+}
+/* Each entry is a bounded panel, so block boundaries are obvious. */
+.gallery-item {
+    margin: 1rem 0; padding: 1rem 1.1rem;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 12px;
+    background: color-mix(in srgb, var(--morph-bg, #ecebf0) 55%, transparent);
+}
+.gallery-cap {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .76rem;
+    margin: 0 0 .7rem; padding-bottom: .5rem; opacity: .8;
+    border-bottom: 1px dashed color-mix(in srgb, currentColor 14%, transparent);
+}
 .gallery-cap span { opacity: .55; }
+
+/* Collection group: a bounded container so the group reads as one unit, distinct from a loose item. */
+.block.collection { border-left: 3px solid color-mix(in srgb, var(--morph-accent, #6c5ce7) 55%, transparent); padding-left: .85rem; }
+.collection-body { display: flex; flex-direction: column; gap: .6rem; margin-top: .4rem; }
+
+/* Group / segment: gathers blocks of different types under one labelled band. */
+.group {
+    border: 1.5px solid color-mix(in srgb, var(--morph-accent, #6c5ce7) 45%, transparent);
+    border-radius: 12px; overflow: hidden;
+}
+.group-head {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .55rem .9rem; font-weight: 600;
+    background: color-mix(in srgb, var(--morph-accent, #6c5ce7) 16%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--morph-accent, #6c5ce7) 30%, transparent);
+}
+.group-tag {
+    font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 700;
+    padding: .1rem .45rem; border-radius: 999px; color: white;
+    background: var(--morph-accent, #6c5ce7);
+}
+.group-body { display: flex; flex-direction: column; gap: 1.1rem; padding: 1rem; }
 
 .content { display: block; }
 

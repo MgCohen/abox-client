@@ -1,0 +1,18 @@
+@namespace DocRender.Blocks.Items
+@using DocRender.Parsing
+
+@* One quotation member — a cited excerpt attributed via `source`. *@
+<MorphCard Class="block-member quote">
+    <Header><h3 class="member-title">@Member.Title</h3></Header>
+    <ChildContent>
+        <MarkdownView Markdown="@Member.Body" />
+        @if (Member.Attr("source") is { } source)
+        {
+            <p class="muted">— @source</p>
+        }
+    </ChildContent>
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public DocBlock Member { get; set; } = default!;
+}

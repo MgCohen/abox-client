@@ -1,0 +1,13 @@
+@namespace DocRender.Blocks.Items
+@using DocRender.Parsing
+
+@* One member of a plain collection (scope/decision/question) — a titled markdown card. Split out
+   from the group render so a single item can stand alone (gallery) as well as inside its group. *@
+<MorphCard Class="block-member">
+    <Header><h3 class="member-title">@Member.Title</h3></Header>
+    <ChildContent><MarkdownView Markdown="@Member.Body" /></ChildContent>
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public DocBlock Member { get; set; } = default!;
+}

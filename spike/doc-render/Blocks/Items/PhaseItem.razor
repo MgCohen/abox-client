@@ -1,0 +1,24 @@
+@namespace DocRender.Blocks.Items
+@using DocRender.Parsing
+
+@* One phase member — an ordered build step with a status chip (catalog enum, default todo) and an
+   optional caveat. Standalone-capable; used by PhaseBlock's group render and the gallery. *@
+<MorphCard Class="block-member">
+    <Header>
+        <div class="attr-row">
+            <h3 class="member-title">@Member.Title</h3>
+            <MorphChip Class="@($"status status-{Status}")">@Status</MorphChip>
+        </div>
+        @if (Member.Attr("caveat") is { } caveat)
+        {
+            <p class="muted">caveat · @caveat</p>
+        }
+    </Header>
+    <ChildContent><MarkdownView Markdown="@Member.Body" /></ChildContent>
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public DocBlock Member { get; set; } = default!;
+
+    private string Status => Member.Attr("status") ?? "todo";
+}
