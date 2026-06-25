@@ -1,0 +1,78 @@
+name: Deploy to Cloudflare Pages
+
+# ---------------------------------------------------------------------------
+# GitHub Actions + Wrangler (Direct Upload) deployment for the Blazor WASM apps.
+#
+# WHO DOES WHAT (see docs/deploy-cloudflare-pages.md for the full picture):
+#   - GitHub watches the repo and runs this workflow (NOT Cloudflare's native
+#     git integration). We build here and push finished files to Pages.
+#   - push to main      -> PRODUCTION deploy   (https://<project>.pages.dev)
+#   - pull_request      -> PREVIEW deploy      (https://<branch>.<project>.pages.dev)
+#   - manual dispatch   -> deploy current ref on demand
+#
+# TO ADD ANOTHER APP IN THIS REPO: copy the `deploy-demo` job, rename it, and
+# change the two arguments to the deploy script (project path + Pages project
+# name) plus the `paths:` filter. That is the only per-app surface.
+#
+# REQUIRED REPO SECRETS (Settings -> Secrets and variables -> Actions):
+#   CLOUDFLARE_API_TOKEN   - token with the "Cloudflare Pages: Edit" permission
+#   CLOUDFLARE_ACCOUNT_ID  - your Cloudflare account id
+# ---------------------------------------------------------------------------
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/ABox.Morph.Demo/**'
+      - 'src/ABox.Morph/**'
+      - 'scripts/deploy-cloudflare-pages.sh'
+      - '.github/workflows/deploy-pages.yml'
+  pull_request:
+    paths:
+      - 'src/ABox.Morph.Demo/**'
+      - 'src/ABox.Morph/**'
+      - 'scripts/deploy-cloudflare-pages.sh'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+# Don't let two deploys of the same ref race; newer wins.
+concurrency:
+  group: pages-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-demo:
+    name: Deploy demo app
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history so --commit-hash metadata is meaningful
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.*.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Install Wrangler
+        run: npm install -g wrangler
+
+      # On a pull_request, github.ref_name is the PR's merge ref; we want the
+      # source branch (github.head_ref) so the preview alias is named after it.
+      - name: Resolve deploy branch
+        id: branch
+        run: echo "name=${{ github.head_ref || github.ref_name }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build & deploy to Cloudflare Pages
+        run: bash scripts/deploy-cloudflare-pages.sh src/ABox.Morph.Demo abox-demo "${{ steps.branch.outputs.name }}"
