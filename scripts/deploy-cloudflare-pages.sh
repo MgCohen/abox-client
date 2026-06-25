@@ -46,6 +46,17 @@ echo "==> Publishing ${PROJECT_PATH} (Release) -> ${OUT_DIR}"
 rm -rf "${OUT_DIR}"
 dotnet publish "${PROJECT_PATH}" -c Release -o "${OUT_DIR}"
 
+# Defensive: a secret pasted with a trailing newline/space would corrupt the
+# /accounts/<id>/ API route (Cloudflare error 7003 "object identifier is
+# invalid"). Strip stray whitespace from the credentials Wrangler reads from
+# the environment. (Harmless locally where these are usually unset.)
+if [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+  export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')"
+fi
+if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
+  export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+fi
+
 echo "==> Deploying '${PAGES_PROJECT}' (branch: ${BRANCH}) from ${OUT_DIR}/wwwroot"
 deploy_args=(
   "${OUT_DIR}/wwwroot"
