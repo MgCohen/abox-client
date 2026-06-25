@@ -33,3 +33,6 @@ test-results/
 playwright-report/
 blob-report/
 .last-run.json
+
+# Ephemeral preview prints — written for local click-to-preview, never committed
+.prints/

@@ -11,6 +11,25 @@ the source of live data and the origin of some shared tooling (e.g. the
 Deploying the front-end apps to public Cloudflare Pages URLs (GitHub Actions +
 Wrangler, with branch previews): `docs/deploy-cloudflare-pages.md`.
 
+## Sending the user content & files (screenshots, prints, video)
+
+Check whether the session is **cloud or local** first, then:
+
+- **Cloud / remote** (web, iOS, Dispatch): send with `SendUserFile` — it renders inline in
+  the chat.
+- **Local** (Claude Code Desktop / Code tab): `SendUserFile` only shows a dead file chip.
+  Instead, write the file to **`.prints/`** (gitignored scratch dir at the repo root) and
+  post a **repo-relative, forward-slash** link — e.g. `[grid.png](.prints/grid.png)` — which
+  the user clicks to open in the preview pane.
+
+Local do / don't:
+
+- ✅ Always put content under **`.prints/`** (create it if missing) — one place, no scattering.
+- ✅ Paths **inside the repo**, **forward slashes** only.
+- ❌ No absolute paths, backslashes, or paths outside the repo (incl. OS temp) — the preview
+  pane won't open them.
+- ❌ Don't commit prints, don't pop Explorer.
+
 ## Build & test
 
 ```

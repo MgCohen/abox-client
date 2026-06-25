@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- THROWAWAY parser harness for the doc-render spike. Lives in the spike's own verify/ subfolder;
+       the parent WASM project excludes verify/** from its globs (see doc-render.csproj) so this
+       console Exe isn't swept into the browser build. Links the parser sources from the parent
+       (which can't be run as a console) and prints the parsed block tree, so the parsing logic —
+       the riskiest custom piece — is verified deterministically without a browser. -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>DocRender.Verify</RootNamespace>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Parsing\DocModel.cs" Link="Parsing\DocModel.cs" />
+    <Compile Include="..\Parsing\DocParser.cs" Link="Parsing\DocParser.cs" />
+    <Compile Include="..\Catalog\BlockCatalog.cs" Link="Catalog\BlockCatalog.cs" />
+  </ItemGroup>
+
+</Project>

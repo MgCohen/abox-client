@@ -1,0 +1,72 @@
+# spike/doc-render — block-based document renderer
+
+**Throwaway spike.** Proves the render model for the server's block-based document engine. Not in
+`ABox.Client.slnx`; never builds with the real client. **To revert: delete this whole folder**
+(the parser harness lives inside it, under `verify/`).
+
+## The model it proves
+
+The catalog (`doc-catalog.json`) is a **build-time spec, like the vendored contract DLLs** — we
+read it *now* and hand-write a render per block type. It is **not** shipped to the client to be
+deserialized at runtime. At runtime the only input is a document; we identify its block types and
+dispatch each to the render we already wrote.
+
+```
+build time (us, reading the catalog)        runtime (a document arrives)
+  one render per block type (1:1)              DocParser  : markdown → neutral block tree
+  one envelope per doctype (1:1)               DocView    : doctype → envelope (DynamicComponent)
+  two static registries:                       BlockView  : block type → render (DynamicComponent)
+    docType → envelope, block type → render    → a fresh view composed from our renders
+```
+
+Two tiers, both **1:1** registries: the doctype **envelope** draws doc-level chrome (kind, status
+badge, front-matter, a completeness check against the catalog's `required` set) and wraps the block
+body; each **block** dispatches to its own render. Shared markup lives in `*/Layouts/*` and shared
+logic in `BlockBase` / `DocEnvelopeBase`, so a 1:1 component is a thin file that can change without
+touching its siblings.
+
+## Layout
+
+| Path | Role |
+|------|------|
+| `Catalog/BlockCatalog.cs` | Catalog knowledge the parser needs (group→type, singular types), hand-transcribed from `doc-catalog.json`. |
+| `Catalog/DoctypeCatalog.cs` | Per-doctype knowledge the envelopes need: `required` set + doc-level `status` enum/default. |
+| `Parsing/DocModel.cs` | `DocInstance` / `DocBlock` — the neutral tree the renders consume. |
+| `Parsing/DocParser.cs` | Markdown instance → block tree (front matter, `##`/`###`, `<!-- id -->`, attr lines, body; skips the generated INDEX). |
+| `Blocks/*.razor` | **One render per block type** (12 1:1 components) + `UnknownBlock` fallback, on Morph primitives. Bodies render via Markdig. |
+| `Blocks/BlockBase.cs`, `Blocks/Layouts/*.razor` | Shared logic (the `Block` param + attr helpers) and shared markup (`ProseLayout`, group-wrapper `CollectionLayout`) the 1:1 block renders delegate to. |
+| `Blocks/Items/*.razor` | Per-type item renders (`PlainItem`, `PhaseItem`, `OpenQuestionItem`, `QuotationItem`) — one member of a collection, split out so an item can stand alone (gallery) as well as inside its group. |
+| `Rendering/GroupView.razor` | Renders a **group** (segment): a labelled container bundling blocks of *different* types. `DocGroup` is a proposed shape — the server owns the group feature; the catalog/sample docs we have don't emit it, so the gallery renders one from fabricated data. |
+| `Envelopes/*.razor` | **One envelope per doctype** (`FeaturePlanDoc`, `ResearchDoc`) + `GenericDoc` fallback; `DocEnvelopeBase` + `Layouts/EnvelopeLayout` are the shared seam. |
+| `Rendering/BlockRegistry.cs` | The static `type → render` map (1:1). Unknown type → `UnknownBlock`. |
+| `Rendering/DoctypeRegistry.cs` | The static `docType → envelope` map (1:1). Unknown doctype → `GenericDoc`. |
+| `Rendering/{BlockView,DocView}.razor` | Dispatch one block / wrap the composed body in its doctype envelope. |
+| `Pages/DocsPage.razor` | The spike page — fetches a bundled instance (server stand-in) and composes it. |
+| `wwwroot/sample-docs/` | The catalog + 3 real instances (2 `feature-plan`, 1 `research`). |
+
+## Run
+
+```
+dotnet run --project spike/doc-render --urls http://localhost:5280   # then open the URL
+```
+
+## Verify
+
+`verify/` is a console harness (a child folder, excluded from this WASM project's globs) that links
+the parser sources and prints the parsed tree for all three docs, asserting block/member/attr facts
+(phase statuses, open-question leans, quotation sources) and that every block resolves to a
+registered render:
+
+```
+dotnet run --project spike/doc-render/verify
+```
+
+The render itself was checked live (Playwright over the running app): all three docs compose with
+correct block/member counts, zero unknown blocks, and no console errors.
+
+## What graduates (and what the server should decide first)
+
+If this model is adopted, the keepers are the **registry + per-type renders + the compose view**.
+The open server-side question is **parse-where**: the spike parses the markdown instance client-side,
+but the server defines that format and should ideally return a structured block tree (JSON) instead,
+so the client never re-implements the grammar. See the parse-where note handed to the server team.

@@ -1,0 +1,119 @@
+/* Throwaway spike chrome. Morph ships its own component CSS; this is just page scaffolding. */
+:root { color-scheme: light dark; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--morph-bg, #ecebf0);
+    color: var(--morph-ink, #2a2a33);
+}
+
+.boot { padding: 2rem; opacity: .6; }
+
+.shell { max-width: 920px; margin: 0 auto; padding: 1.5rem 1.25rem 5rem; }
+
+.topbar { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.brand { font-size: 1.05rem; }
+.muted { opacity: .6; font-size: .85rem; }
+
+.nav { display: flex; gap: .25rem; }
+.nav-link {
+    text-decoration: none; color: inherit; opacity: .65;
+    padding: .25rem .7rem; border-radius: 999px; font-size: .85rem;
+}
+.nav-link:hover { opacity: 1; }
+.nav-link.active { opacity: 1; background: var(--morph-accent, #6c5ce7); color: white; }
+
+/* Render library */
+.gallery-h1 { margin: 0 0 .25rem; font-size: 1.4rem; }
+.gallery-section {
+    margin: 3rem 0 1rem; font-size: 1rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; opacity: .85;
+    border-bottom: 2px solid var(--morph-accent, #6c5ce7); padding-bottom: .4rem;
+}
+.gallery-section .section-note {
+    font-size: .75rem; font-weight: 400; text-transform: none; letter-spacing: 0; opacity: .55;
+}
+/* Each entry is a bounded panel, so block boundaries are obvious. */
+.gallery-item {
+    margin: 1rem 0; padding: 1rem 1.1rem;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 12px;
+    background: color-mix(in srgb, var(--morph-bg, #ecebf0) 55%, transparent);
+}
+.gallery-cap {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .76rem;
+    margin: 0 0 .7rem; padding-bottom: .5rem; opacity: .8;
+    border-bottom: 1px dashed color-mix(in srgb, currentColor 14%, transparent);
+}
+.gallery-cap span { opacity: .55; }
+
+/* Collection group: a bounded container so the group reads as one unit, distinct from a loose item. */
+.block.collection { border-left: 3px solid color-mix(in srgb, var(--morph-accent, #6c5ce7) 55%, transparent); padding-left: .85rem; }
+.collection-body { display: flex; flex-direction: column; gap: .6rem; margin-top: .4rem; }
+
+/* Group / segment: gathers blocks of different types under one labelled band. */
+.group {
+    border: 1.5px solid color-mix(in srgb, var(--morph-accent, #6c5ce7) 45%, transparent);
+    border-radius: 12px; overflow: hidden;
+}
+.group-head {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .55rem .9rem; font-weight: 600;
+    background: color-mix(in srgb, var(--morph-accent, #6c5ce7) 16%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--morph-accent, #6c5ce7) 30%, transparent);
+}
+.group-tag {
+    font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 700;
+    padding: .1rem .45rem; border-radius: 999px; color: white;
+    background: var(--morph-accent, #6c5ce7);
+}
+.group-body { display: flex; flex-direction: column; gap: 1.1rem; padding: 1rem; }
+
+.content { display: block; }
+
+/* Document picker */
+.doc-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 1.5rem; }
+.doc-tab {
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    background: transparent; color: inherit; cursor: pointer;
+    padding: .35rem .8rem; border-radius: 999px; font-size: .85rem;
+}
+.doc-tab.on { background: var(--morph-accent, #6c5ce7); color: white; border-color: transparent; }
+
+/* Block rhythm */
+.doc { display: flex; flex-direction: column; gap: 1.1rem; }
+
+/* Doctype envelope header */
+.doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.doc-kind { font-size: 1.05rem; font-weight: 600; }
+.doc-source { font-size: .78rem; opacity: .55; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.status-badge {
+    font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600;
+    padding: .12rem .5rem; border-radius: 999px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.status-badge.st-approved, .status-badge.st-final { background: var(--morph-accent, #6c5ce7); color: white; }
+.doc-warn {
+    margin: 0; font-size: .82rem; color: #c0392b;
+    border: 1px dashed #c0392b; border-radius: 8px; padding: .5rem .7rem;
+}
+.block { }
+.block-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; margin: 0 0 .3rem; }
+.block-title { margin: 0 0 .4rem; font-size: 1.15rem; }
+.member-title { margin: 0 0 .3rem; font-size: 1rem; }
+.attr-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .2rem 0 .5rem; }
+
+/* Markdown body */
+.md :first-child { margin-top: 0; }
+.md :last-child { margin-bottom: 0; }
+.md p { margin: .5rem 0; line-height: 1.5; }
+.md ul, .md ol { margin: .5rem 0; padding-left: 1.4rem; }
+.md li { margin: .2rem 0; line-height: 1.45; }
+.md code { background: color-mix(in srgb, currentColor 10%, transparent); padding: .1em .35em; border-radius: 4px; font-size: .9em; }
+.md a { color: var(--morph-accent, #6c5ce7); }
+
+.lean { font-size: .85rem; }
+.lean strong { opacity: .65; font-weight: 600; }
+
+.unknown { border: 1px dashed #c0392b; border-radius: 8px; padding: .6rem .8rem; }
+.unknown .block-label { color: #c0392b; opacity: 1; }

@@ -1,0 +1,22 @@
+@namespace DocRender.Rendering
+@using DocRender.Parsing
+
+@* Renders a group (segment): a labelled, clearly-bounded container wrapping a run of blocks of any
+   types, each dispatched through the normal BlockView. This is the "group" feature visualised — a
+   way to segment a document across block types. (Pending the server's group wire format; see DocGroup.) *@
+<section class="group">
+    @if (!string.IsNullOrEmpty(Group.Label))
+    {
+        <header class="group-head"><span class="group-tag">group</span> @Group.Label</header>
+    }
+    <div class="group-body">
+        @foreach (var block in Group.Blocks)
+        {
+            <BlockView Block="block" />
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public DocGroup Group { get; set; } = default!;
+}
