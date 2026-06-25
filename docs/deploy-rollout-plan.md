@@ -72,12 +72,18 @@ All must hold. These are the acceptance criteria for "done".
       repo provides a public URL.
 - [ ] Create the `abox-app` Pages project:
       `wrangler pages project create abox-app --production-branch=main`.
-- [ ] Generalize the workflow to **one file per app** (clean per-app triggering;
-      one self-contained file is also the unit you copy when replicating):
-  - [ ] rename `.github/workflows/deploy-pages.yml` → `deploy-demo.yml`
-  - [ ] add `.github/workflows/deploy-app.yml` → runs the same script for
-        `src/ABox.Client.Web` as project `abox-app`; `paths:` scoped to
-        `src/ABox.Client.Web/**`, `src/ABox.Client.Ui/**`, `lib/contracts/**`.
+- [ ] Refactor CI to a **reusable engine + thin per-app callers** — the app is an
+      *input*, so the flow is generic and scales to N projects:
+  - [ ] convert `.github/workflows/deploy-pages.yml` into a **reusable engine**
+        (`on: workflow_call`, inputs `project_path` + `pages_project`) holding all
+        the build/deploy boilerplate; it calls the one deploy script.
+  - [ ] add caller `deploy-demo.yml` → demo inputs + demo `paths:`.
+  - [ ] add caller `deploy-app.yml` → `src/ABox.Client.Web` / `abox-app`; `paths:`
+        scoped to `src/ABox.Client.Web/**`, `src/ABox.Client.Ui/**`,
+        `lib/contracts/**`.
+  - [ ] result: adding a future project = one ~12-line caller; the engine is
+        untouched. (A backend like the server can't share this *Pages* engine —
+        it needs its own same-shaped engine; see Phase 2.)
 - [ ] Open a PR; confirm the PR's **preview** deploy of `abox-app` loads (empty
       data OK) → exercises **R3**.
 - [ ] Merge → confirm `abox-app.pages.dev` loads on a remote device → **R1**.
@@ -94,8 +100,10 @@ All must hold. These are the acceptance criteria for "done".
   - [ ] the **per-app workflow-file** model
   - [ ] **add an app** (copy a workflow file, change two values)
   - [ ] **replicate on a new repo** — including the **server repo**: reuse the
-        *pattern* (Actions + secrets + a deploy script + this doc); only the
-        deploy *step* differs, because a running service is **not** static Pages.
+        *pattern* (reusable engine + thin per-app callers + secrets + a deploy
+        script + this doc). Static front-ends (`app`, `demo`, `otherApp`) share
+        the **Pages** engine; the **server** gets its own same-shaped engine whose
+        deploy step ships a service instead of uploading to Pages.
   - [ ] **operate / edit / customize** + troubleshooting → **R5**.
 
 ### Out of scope / future (tracked elsewhere)
