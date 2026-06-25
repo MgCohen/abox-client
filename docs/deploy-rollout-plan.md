@@ -54,10 +54,11 @@ All must hold. These are the acceptance criteria for "done".
 ## Steps
 
 ### Phase 0 — Demo app + reusable pipeline ✅ DONE
-- [x] Confirmed both heads are Blazor WASM (static) → publishable to Pages.
-- [x] Chose **GitHub Actions + Wrangler Direct Upload** (no .NET on CF's build
-      image; Direct Upload skips the 500-builds/month quota; same script runs
-      locally and in CI).
+- [x] Confirmed both deployable front-ends ("heads" — the Morph **demo** and the
+      **main client**) are Blazor WASM (static) → publishable to Pages.
+- [x] Chose **GitHub Actions + Wrangler Direct Upload** — CI builds, Wrangler
+      uploads the finished static files (no .NET on CF's build image; this also
+      skips the 500-builds/month quota; same script runs locally and in CI).
 - [x] `scripts/deploy-cloudflare-pages.sh` — the single deploy primitive.
 - [x] Workflow: push → prod, PR → preview, manual dispatch.
 - [x] Repo secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`.
@@ -80,6 +81,11 @@ All must hold. These are the acceptance criteria for "done".
 - [ ] Open a PR; confirm the PR's **preview** deploy of `abox-app` loads (empty
       data OK) → exercises **R3**.
 - [ ] Merge → confirm `abox-app.pages.dev` loads on a remote device → **R1**.
+
+> **Doc transition note:** until Phase 2 lands, the how-to
+> (`deploy-cloudflare-pages.md`) still describes the earlier **single-file /
+> one-job-per-app** model. Follow *this plan* for the per-app-file structure;
+> the how-to is reconciled to match in Phase 2.
 
 ### Phase 2 — Lock in the generic machinery + finish docs
 - [ ] Confirm the deploy script carries **zero repo-specific values** (it takes
@@ -107,7 +113,7 @@ All must hold. These are the acceptance criteria for "done".
 | **R1** | Open `https://abox-app.pages.dev` on a phone → shell renders (HTTP 200). |
 | **R2** | `bash scripts/deploy-cloudflare-pages.sh src/ABox.Client.Web abox-app <branch>` locally produces the same deploy as CI. |
 | **R3** | Open a PR → a `https://<branch>.abox-app.pages.dev` preview appears and loads. |
-| **R4** | The only per-app surface is a workflow file's two values (project path + project name) + its `paths:`. |
+| **R4** | The only per-app surface is a workflow file's two deploy-script arguments (project path + project name) plus its `paths:` filter. |
 | **R5** | Someone new can follow `deploy-cloudflare-pages.md` to add an app or stand up a new repo unaided. |
 
 ---
@@ -116,5 +122,5 @@ All must hold. These are the acceptance criteria for "done".
 
 - **Operate / how-to:** [`deploy-cloudflare-pages.md`](deploy-cloudflare-pages.md)
 - **Deploy primitive:** `scripts/deploy-cloudflare-pages.sh`
-- **Workflows:** `.github/workflows/deploy-*.yml`
+- **Workflows:** `.github/workflows/deploy-pages.yml` (becomes per-app `deploy-*.yml` after Phase 1)
 - **Live demo:** https://abox-demo.pages.dev
