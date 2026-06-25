@@ -21,23 +21,29 @@ shareable URLs. This is the **plan**; the **how-to** lives in
 
 ## Definition of done (expected results)
 
-All must hold. These are the acceptance criteria for "done".
+All must hold. These are the acceptance criteria for "done". **All met (2026-06-25).**
 
-- [ ] **R1 — Client runs properly.** The main client (`abox-app`) loads its shell
+- [x] **R1 — Client runs properly.** The main client (`abox-app`) loads its shell
   on a public `*.pages.dev` URL from any device. Empty/fake data is acceptable
-  (no reachable backend yet).
-- [ ] **R2 — Single upload flow.** Exactly one deploy primitive
+  (no reachable backend yet). → `https://abox-app.pages.dev` HTTP 200,
+  `<title>A.Box</title>`; `HostBaseAddress` still `localhost:5179` so data is empty.
+- [x] **R2 — Single upload flow.** Exactly one deploy primitive
   (`scripts/deploy-cloudflare-pages.sh`), invoked two ways from the same script:
-  automatically by **GitHub Actions**, or **manually** by a person locally.
-- [ ] **R3 — Branch deploys without merging.** Pushing a branch / opening a PR
+  automatically by **GitHub Actions**, or **manually** by a person locally. → CI
+  callers and the local preview both shell out to the same script.
+- [x] **R3 — Branch deploys without merging.** Pushing a branch / opening a PR
   produces a working **preview URL** (`<branch>.<project>.pages.dev`) without
-  touching production.
-- [ ] **R4 — Generic & replicable.** The machinery (script + workflow + doc) is
+  touching production. → PR #27 preview
+  `https://feat-publish-main-client.abox-app.pages.dev` HTTP 200, production untouched.
+- [x] **R4 — Generic & replicable.** The machinery (script + workflow + doc) is
   parametrized and self-contained enough to copy to the **server repo** or any
-  other repo by changing a small, documented config surface.
-- [ ] **R5 — Documented.** A cold-readable doc explains how to **operate, edit,
+  other repo by changing a small, documented config surface. → reusable engine
+  (`deploy-pages.yml`) + ~12-line callers; the only per-app surface is two
+  `with:` values + a `paths:` filter.
+- [x] **R5 — Documented.** A cold-readable doc explains how to **operate, edit,
   and customize** the pipeline (add an app, replicate on a new repo,
-  troubleshoot).
+  troubleshoot). → `deploy-cloudflare-pages.md` reconciled to the engine+callers
+  model (§5 add an app, §6 replicate incl. server caveat, §9 troubleshooting).
 
 ---
 
@@ -52,8 +58,10 @@ All must hold. These are the acceptance criteria for "done".
   `local-preview.abox-app.pages.dev` (HTTP 200).
 - ✅ **CI refactored to reusable engine + per-app callers** (`deploy-pages.yml`
   engine; `deploy-demo.yml` / `deploy-app.yml` callers). How-to reconciled.
-- ⏳ Final gate: PR preview of `abox-app` via CI → merge → production
-  `abox-app.pages.dev` green.
+- ✅ **Main client LIVE in production:** PR #27 merged; both production deploys
+  green; `https://abox-app.pages.dev` HTTP 200 (A.Box shell, empty data as
+  expected). Demo unaffected by the refactor (`abox-demo.pages.dev` HTTP 200).
+- ✅ **All Definition-of-Done criteria (R1–R5) met.**
 
 ---
 
@@ -91,9 +99,11 @@ All must hold. These are the acceptance criteria for "done".
   - [x] result: adding a future project = one ~12-line caller; the engine is
         untouched. (A backend like the server can't share this *Pages* engine —
         it needs its own same-shaped engine; see Phase 2.)
-- [ ] Open a PR; confirm the PR's **preview** deploy of `abox-app` loads (empty
-      data OK) → exercises **R3**. *(local preview already green; CI run pending)*
-- [ ] Merge → confirm `abox-app.pages.dev` loads on a remote device → **R1**.
+- [x] Open a PR; confirm the PR's **preview** deploy of `abox-app` loads (empty
+      data OK) → exercises **R3**. (PR #27; CI preview
+      `feat-publish-main-client.abox-app.pages.dev` → HTTP 200, A.Box shell.)
+- [x] Merge → confirm `abox-app.pages.dev` loads on a remote device → **R1**.
+      (Merged; production CI deploy green; `abox-app.pages.dev` → HTTP 200.)
 
 ### Phase 2 — Lock in the generic machinery + finish docs ✅ DONE
 - [x] Confirm the deploy script carries **zero repo-specific values** (it takes
