@@ -1,26 +1,25 @@
 @namespace DocRender.Rendering
 @using DocRender.Parsing
 
-@* The compose view: given a document received at runtime, render a fresh view by dispatching each
-   of its blocks to our renders — instead of showing the document as received. *@
-<article class="doc">
-    <div class="doc-front">
-        <span>docType · <strong>@Doc.DocType</strong></span>
-        @foreach (var (key, value) in Doc.FrontMatter)
-        {
-            if (!string.Equals(key, "docType", StringComparison.OrdinalIgnoreCase))
-            {
-                <span>@key · @value</span>
-            }
-        }
-    </div>
-
-    @foreach (var block in Doc.Blocks)
-    {
-        <BlockView Block="block" />
-    }
-</article>
+@* The compose view: given a document received at runtime, render a fresh view by dispatching it
+   to its doctype envelope (doc-level chrome + completeness check) with the composed block body as
+   ChildContent — each block in turn dispatched to its own render. Two tiers, both 1:1 registries. *@
+<DynamicComponent Type="DoctypeRegistry.Resolve(Doc.DocType)" Parameters="EnvelopeParams" />
 
 @code {
     [Parameter] public DocInstance Doc { get; set; } = default!;
+
+    private IDictionary<string, object> EnvelopeParams => new Dictionary<string, object>
+    {
+        ["Doc"] = Doc,
+        ["ChildContent"] = (RenderFragment)(builder =>
+        {
+            foreach (var block in Doc.Blocks)
+            {
+                builder.OpenComponent<BlockView>(0);
+                builder.AddAttribute(1, "Block", block);
+                builder.CloseComponent();
+            }
+        }),
+    };
 }

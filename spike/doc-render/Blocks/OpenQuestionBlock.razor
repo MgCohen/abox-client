@@ -1,4 +1,5 @@
 @namespace DocRender.Blocks
+@inherits BlockBase
 
 @* Render for the open-question collection: each member is an unresolved decision with its body
    and a recommended `lean` callout (the catalog attr). *@
@@ -18,6 +19,3 @@
     }
 </BlockShell>
 
-@code {
-    [Parameter] public DocBlock Block { get; set; } = default!;
-}

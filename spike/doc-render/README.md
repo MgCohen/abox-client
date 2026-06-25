@@ -13,21 +13,32 @@ dispatch each to the render we already wrote.
 
 ```
 build time (us, reading the catalog)        runtime (a document arrives)
-  one render component per block type          DocParser  : markdown → neutral block tree
-  a static type → component registry           BlockView  : DynamicComponent → registered render
-                                               DocView    : compose a fresh view from our renders
+  one render per block type (1:1)              DocParser  : markdown → neutral block tree
+  one envelope per doctype (1:1)               DocView    : doctype → envelope (DynamicComponent)
+  two static registries:                       BlockView  : block type → render (DynamicComponent)
+    docType → envelope, block type → render    → a fresh view composed from our renders
 ```
+
+Two tiers, both **1:1** registries: the doctype **envelope** draws doc-level chrome (kind, status
+badge, front-matter, a completeness check against the catalog's `required` set) and wraps the block
+body; each **block** dispatches to its own render. Shared markup lives in `*/Layouts/*` and shared
+logic in `BlockBase` / `DocEnvelopeBase`, so a 1:1 component is a thin file that can change without
+touching its siblings.
 
 ## Layout
 
 | Path | Role |
 |------|------|
-| `Catalog/BlockCatalog.cs` | The catalog knowledge the parser needs (group→type, singular types), hand-transcribed from `doc-catalog.json`. |
+| `Catalog/BlockCatalog.cs` | Catalog knowledge the parser needs (group→type, singular types), hand-transcribed from `doc-catalog.json`. |
+| `Catalog/DoctypeCatalog.cs` | Per-doctype knowledge the envelopes need: `required` set + doc-level `status` enum/default. |
 | `Parsing/DocModel.cs` | `DocInstance` / `DocBlock` — the neutral tree the renders consume. |
 | `Parsing/DocParser.cs` | Markdown instance → block tree (front matter, `##`/`###`, `<!-- id -->`, attr lines, body; skips the generated INDEX). |
-| `Blocks/*.razor` | One render per block type (`ProseBlock`, `PhaseBlock`, `OpenQuestionBlock`, `QuotationBlock`, `CollectionBlock`) + `UnknownBlock` fallback, on Morph primitives. Bodies render via Markdig. |
-| `Rendering/BlockRegistry.cs` | The static `type → component` map — the crux. Unknown type → `UnknownBlock`. |
-| `Rendering/{BlockView,DocView}.razor` | Dispatch one block / compose the whole document. |
+| `Blocks/*.razor` | **One render per block type** (12 1:1 components) + `UnknownBlock` fallback, on Morph primitives. Bodies render via Markdig. |
+| `Blocks/BlockBase.cs`, `Blocks/Layouts/*.razor` | Shared logic (the `Block` param + attr helpers) and shared markup (`ProseLayout`, `CollectionLayout`) the 1:1 block renders delegate to. |
+| `Envelopes/*.razor` | **One envelope per doctype** (`FeaturePlanDoc`, `ResearchDoc`) + `GenericDoc` fallback; `DocEnvelopeBase` + `Layouts/EnvelopeLayout` are the shared seam. |
+| `Rendering/BlockRegistry.cs` | The static `type → render` map (1:1). Unknown type → `UnknownBlock`. |
+| `Rendering/DoctypeRegistry.cs` | The static `docType → envelope` map (1:1). Unknown doctype → `GenericDoc`. |
+| `Rendering/{BlockView,DocView}.razor` | Dispatch one block / wrap the composed body in its doctype envelope. |
 | `Pages/DocsPage.razor` | The spike page — fetches a bundled instance (server stand-in) and composes it. |
 | `wwwroot/sample-docs/` | The catalog + 3 real instances (2 `feature-plan`, 1 `research`). |
 

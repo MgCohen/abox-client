@@ -48,7 +48,21 @@ body {
 
 /* Block rhythm */
 .doc { display: flex; flex-direction: column; gap: 1.1rem; }
-.doc-front { font-size: .8rem; opacity: .6; display: flex; flex-wrap: wrap; gap: .75rem; }
+
+/* Doctype envelope header */
+.doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.doc-kind { font-size: 1.05rem; font-weight: 600; }
+.doc-source { font-size: .78rem; opacity: .55; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.status-badge {
+    font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600;
+    padding: .12rem .5rem; border-radius: 999px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.status-badge.st-approved, .status-badge.st-final { background: var(--morph-accent, #6c5ce7); color: white; }
+.doc-warn {
+    margin: 0; font-size: .82rem; color: #c0392b;
+    border: 1px dashed #c0392b; border-radius: 8px; padding: .5rem .7rem;
+}
 .block { }
 .block-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .5; margin: 0 0 .3rem; }
 .block-title { margin: 0 0 .4rem; font-size: 1.15rem; }

@@ -1,0 +1,11 @@
+@namespace DocRender.Envelopes
+@inherits DocEnvelopeBase
+
+@* Envelope for feature-plan documents. *@
+<EnvelopeLayout Kind="Feature Plan" Status="@Status" Source="@Source" Missing="Missing">
+    @ChildContent
+</EnvelopeLayout>
+
+@code {
+    protected override DoctypeSpec Spec => DoctypeCatalog.FeaturePlan;
+}

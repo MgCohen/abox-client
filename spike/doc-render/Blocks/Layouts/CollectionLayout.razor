@@ -1,0 +1,21 @@
+@namespace DocRender.Blocks.Layouts
+@using DocRender.Parsing
+
+@* Shared markup for the plain titled-member collections (scope, decision, question): a group
+   section whose members are titled markdown cards. The attr-carrying collections
+   (phase/open-question/quotation) render their own member markup and don't use this. *@
+<BlockShell Title="@Title" Label="@Label">
+    @foreach (var m in Members)
+    {
+        <MorphCard Class="block-member">
+            <Header><h3 class="member-title">@m.Title</h3></Header>
+            <ChildContent><MarkdownView Markdown="@m.Body" /></ChildContent>
+        </MorphCard>
+    }
+</BlockShell>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public IReadOnlyList<DocBlock> Members { get; set; } = [];
+}

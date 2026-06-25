@@ -1,0 +1,33 @@
+@namespace DocRender.Envelopes.Layouts
+
+@* Shared markup for the doctype envelopes: a doc header (kind + status badge + source) and an
+   optional missing-required warning, then the composed block body. The 1:1 doctype components
+   (FeaturePlanDoc, ResearchDoc) delegate here, differing only in the values they pass. *@
+<article class="doc">
+    <header class="doc-head">
+        <span class="doc-kind">@Kind</span>
+        @if (!string.IsNullOrEmpty(Status))
+        {
+            <span class="status-badge st-@Status">@Status</span>
+        }
+        @if (!string.IsNullOrEmpty(Source))
+        {
+            <span class="doc-source">@Source</span>
+        }
+    </header>
+
+    @if (Missing.Count > 0)
+    {
+        <p class="doc-warn">⚠ missing required block@(Missing.Count > 1 ? "s" : ""): @string.Join(", ", Missing)</p>
+    }
+
+    @ChildContent
+</article>
+
+@code {
+    [Parameter] public string Kind { get; set; } = "";
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public string? Source { get; set; }
+    [Parameter] public IReadOnlyList<string> Missing { get; set; } = [];
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

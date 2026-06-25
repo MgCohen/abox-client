@@ -1,4 +1,5 @@
 @namespace DocRender.Blocks
+@inherits BlockBase
 
 @* Render for the phase collection: each member is an ordered build step with a status chip
    (catalog enum todo/doing/done/blocked) and an optional caveat. *@
@@ -22,8 +23,6 @@
 </BlockShell>
 
 @code {
-    [Parameter] public DocBlock Block { get; set; } = default!;
-
     // Catalog default for phase.status is "todo".
     private static string Status(DocBlock m) => m.Attr("status") ?? "todo";
 }

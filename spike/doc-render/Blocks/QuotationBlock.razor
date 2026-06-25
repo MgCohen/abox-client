@@ -1,4 +1,5 @@
 @namespace DocRender.Blocks
+@inherits BlockBase
 
 @* Render for the quotation collection: each member is a cited excerpt attributed via `source`. *@
 <BlockShell Title="@Block.Title" Label="quotation">
@@ -17,6 +18,3 @@
     }
 </BlockShell>
 
-@code {
-    [Parameter] public DocBlock Block { get; set; } = default!;
-}
