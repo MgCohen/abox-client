@@ -1,0 +1,120 @@
+# Deploy rollout plan — public client on Cloudflare Pages
+
+Status + acceptance tracker for getting the ABox front-end apps onto public,
+shareable URLs. This is the **plan**; the **how-to** lives in
+[`deploy-cloudflare-pages.md`](deploy-cloudflare-pages.md).
+
+---
+
+## Goal & scope
+
+- **Goal:** the **main client** reachable on a public link — testable on other
+  devices, shareable with friends.
+- **In scope (this repo):** the **client apps** + the **generic deploy
+  machinery** that other repos can reuse.
+- **Out of scope:** **backend hosting** — owned by the server repo. The deployed
+  client may show **empty / fake data**, and that is an accepted success here.
+- **Deferred:** friends-only access gating (see `auth-access-plan.md` when it
+  lands), custom domain, Aspire local control panel.
+
+---
+
+## Definition of done (expected results)
+
+All must hold. These are the acceptance criteria for "done".
+
+- [ ] **R1 — Client runs properly.** The main client (`abox-app`) loads its shell
+  on a public `*.pages.dev` URL from any device. Empty/fake data is acceptable
+  (no reachable backend yet).
+- [ ] **R2 — Single upload flow.** Exactly one deploy primitive
+  (`scripts/deploy-cloudflare-pages.sh`), invoked two ways from the same script:
+  automatically by **GitHub Actions**, or **manually** by a person locally.
+- [ ] **R3 — Branch deploys without merging.** Pushing a branch / opening a PR
+  produces a working **preview URL** (`<branch>.<project>.pages.dev`) without
+  touching production.
+- [ ] **R4 — Generic & replicable.** The machinery (script + workflow + doc) is
+  parametrized and self-contained enough to copy to the **server repo** or any
+  other repo by changing a small, documented config surface.
+- [ ] **R5 — Documented.** A cold-readable doc explains how to **operate, edit,
+  and customize** the pipeline (add an app, replicate on a new repo,
+  troubleshoot).
+
+---
+
+## Status snapshot (2026-06-25)
+
+- ✅ **Demo app live:** `abox-demo.pages.dev` (push → prod, PR → preview),
+  validated by real CI runs.
+- ✅ Deploy primitive, workflow, and ops doc merged (PR #24) + whitespace-cred
+  fix (PR #25). The production deploy on `main` is green.
+- ⏳ **Main client not yet published** — the remaining work below.
+
+---
+
+## Steps
+
+### Phase 0 — Demo app + reusable pipeline ✅ DONE
+- [x] Confirmed both heads are Blazor WASM (static) → publishable to Pages.
+- [x] Chose **GitHub Actions + Wrangler Direct Upload** (no .NET on CF's build
+      image; Direct Upload skips the 500-builds/month quota; same script runs
+      locally and in CI).
+- [x] `scripts/deploy-cloudflare-pages.sh` — the single deploy primitive.
+- [x] Workflow: push → prod, PR → preview, manual dispatch.
+- [x] Repo secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`.
+- [x] `abox-demo` Pages project created (Direct Upload); live + verified.
+- [x] Ops doc `deploy-cloudflare-pages.md`; `.gitattributes` pins `*.sh` to LF.
+
+### Phase 1 — Publish the main client ← NEXT
+- [ ] **Leave `HostBaseAddress` as-is** in `src/ABox.Client.Web/wwwroot/appsettings.json`.
+      With no reachable backend the client renders the shell with empty data —
+      the accepted success. This is the **single swap-point** for when the server
+      repo provides a public URL.
+- [ ] Create the `abox-app` Pages project:
+      `wrangler pages project create abox-app --production-branch=main`.
+- [ ] Generalize the workflow to **one file per app** (clean per-app triggering;
+      one self-contained file is also the unit you copy when replicating):
+  - [ ] rename `.github/workflows/deploy-pages.yml` → `deploy-demo.yml`
+  - [ ] add `.github/workflows/deploy-app.yml` → runs the same script for
+        `src/ABox.Client.Web` as project `abox-app`; `paths:` scoped to
+        `src/ABox.Client.Web/**`, `src/ABox.Client.Ui/**`, `lib/contracts/**`.
+- [ ] Open a PR; confirm the PR's **preview** deploy of `abox-app` loads (empty
+      data OK) → exercises **R3**.
+- [ ] Merge → confirm `abox-app.pages.dev` loads on a remote device → **R1**.
+
+### Phase 2 — Lock in the generic machinery + finish docs
+- [ ] Confirm the deploy script carries **zero repo-specific values** (it takes
+      `<project-path> <pages-project-name> [branch]`) → **R2 / R4**.
+- [ ] Update `deploy-cloudflare-pages.md`:
+  - [ ] the **per-app workflow-file** model
+  - [ ] **add an app** (copy a workflow file, change two values)
+  - [ ] **replicate on a new repo** — including the **server repo**: reuse the
+        *pattern* (Actions + secrets + a deploy script + this doc); only the
+        deploy *step* differs, because a running service is **not** static Pages.
+  - [ ] **operate / edit / customize** + troubleshooting → **R5**.
+
+### Out of scope / future (tracked elsewhere)
+- Backend public URL (server repo) → then flip `HostBaseAddress` so the client
+  shows real data.
+- Friends-only gating (`auth-access-plan.md`), custom domain, Aspire control
+  panel.
+
+---
+
+## How we verify (acceptance tests)
+
+| Result | Check |
+| --- | --- |
+| **R1** | Open `https://abox-app.pages.dev` on a phone → shell renders (HTTP 200). |
+| **R2** | `bash scripts/deploy-cloudflare-pages.sh src/ABox.Client.Web abox-app <branch>` locally produces the same deploy as CI. |
+| **R3** | Open a PR → a `https://<branch>.abox-app.pages.dev` preview appears and loads. |
+| **R4** | The only per-app surface is a workflow file's two values (project path + project name) + its `paths:`. |
+| **R5** | Someone new can follow `deploy-cloudflare-pages.md` to add an app or stand up a new repo unaided. |
+
+---
+
+## Pointers
+
+- **Operate / how-to:** [`deploy-cloudflare-pages.md`](deploy-cloudflare-pages.md)
+- **Deploy primitive:** `scripts/deploy-cloudflare-pages.sh`
+- **Workflows:** `.github/workflows/deploy-*.yml`
+- **Live demo:** https://abox-demo.pages.dev
