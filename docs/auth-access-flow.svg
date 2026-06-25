@@ -1,0 +1,132 @@
+<svg viewBox="0 0 910 985" xmlns="http://www.w3.org/2000/svg" role="img" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <title>Cloudflare Access auth flow</title>
+  <desc>Boot and login on the left. The public Pages site serves the app and splash. A first check asks whether this load is a return from the login redirect: if yes, the splash is skipped and the app is entered directly; if no, the splash plays and a silent auth probe decides whether to flow straight in (session cached) or reveal a Login button. Clicking Login sets a return flag, redirects to Cloudflare Access, checks the allowlist, sets a cookie and reloads. Authenticated requests on the right: each API call is validated at the Cloudflare edge and again by the backend validating the JWT before returning user-scoped data.</desc>
+
+  <defs>
+    <marker id="ar-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8a8a8a"/>
+    </marker>
+  </defs>
+
+  <style>
+    .lbl{fill:#6b6b6b;font-size:11px}
+    .sec{fill:#9a9a9a;font-size:12px;font-weight:700;letter-spacing:.08em}
+    .t{font-size:12.5px;font-weight:600}
+    .s{font-size:10.5px}
+    .edge{stroke:#8a8a8a;stroke-width:1.5;fill:none}
+    .public rect,.public path{fill:#e8f5e9;stroke:#43a047}
+    .gated rect,.gated path{fill:#fff3e0;stroke:#fb8c00}
+    .deny rect,.deny path{fill:#ffebee;stroke:#e53935}
+    .neutral rect,.neutral path{fill:#eef1f4;stroke:#b0b8c1}
+    .public .t{fill:#1b5e20}.gated .t{fill:#e65100}.deny .t{fill:#b71c1c}.neutral .t{fill:#374151}
+    .public .s{fill:#388e3c}.gated .s{fill:#ef6c00}.neutral .s{fill:#5b6470}
+    rect,path{stroke-width:1.5}
+  </style>
+
+  <!-- section headers + divider -->
+  <text x="235" y="20" text-anchor="middle" class="sec">BOOT &amp; LOGIN</text>
+  <text x="660" y="20" text-anchor="middle" class="sec">AUTHENTICATED REQUESTS</text>
+  <line x1="450" y1="34" x2="450" y2="940" stroke="#d7d7d7" stroke-width="1" stroke-dasharray="4 5"/>
+
+  <!-- ===== COLUMN A ===== -->
+  <g class="neutral"><rect x="145" y="26" width="180" height="40" rx="20"/><text x="235" y="51" text-anchor="middle" class="t">User opens app URL</text></g>
+
+  <g class="public"><rect x="130" y="95" width="210" height="50" rx="9"/><text x="235" y="116" text-anchor="middle" class="t">Pages serves app + splash</text><text x="235" y="133" text-anchor="middle" class="s">PUBLIC · no Access policy</text></g>
+
+  <!-- D0 returning? -->
+  <g class="neutral"><path d="M235 174 L330 212 L235 250 L140 212 Z"/><text x="235" y="208" text-anchor="middle" class="t">Returning from</text><text x="235" y="223" text-anchor="middle" class="s">login redirect?</text></g>
+
+  <g class="public"><rect x="130" y="284" width="210" height="44" rx="9"/><text x="235" y="311" text-anchor="middle" class="t">Splash animation starts</text></g>
+
+  <!-- D1 probe -->
+  <g class="neutral"><path d="M235 362 L330 400 L235 438 L140 400 Z"/><text x="235" y="396" text-anchor="middle" class="t">Silent auth probe</text><text x="235" y="411" text-anchor="middle" class="s">GET /api/me</text></g>
+
+  <g class="public"><rect x="130" y="478" width="210" height="48" rx="9"/><text x="235" y="499" text-anchor="middle" class="t">Finish splash</text><text x="235" y="515" text-anchor="middle" class="s">reveal Login button</text></g>
+
+  <g class="neutral"><rect x="145" y="556" width="180" height="40" rx="20"/><text x="235" y="581" text-anchor="middle" class="t">Click Login · set flag</text></g>
+
+  <g class="gated"><rect x="130" y="626" width="210" height="44" rx="9"/><text x="235" y="653" text-anchor="middle" class="t">Redirect → Access login</text></g>
+
+  <g class="gated"><rect x="130" y="698" width="210" height="48" rx="9"/><text x="235" y="719" text-anchor="middle" class="t">Authenticate</text><text x="235" y="735" text-anchor="middle" class="s">one-time PIN / Google</text></g>
+
+  <!-- D2 allowlist -->
+  <g class="neutral"><path d="M235 780 L330 818 L235 856 L140 818 Z"/><text x="235" y="822" text-anchor="middle" class="t">On allowlist?</text></g>
+
+  <g class="deny"><rect x="24" y="796" width="100" height="44" rx="9"/><text x="74" y="823" text-anchor="middle" class="t">Blocked</text></g>
+
+  <g class="gated"><rect x="130" y="886" width="210" height="48" rx="9"/><text x="235" y="907" text-anchor="middle" class="t">Set CF_Authorization cookie</text><text x="235" y="923" text-anchor="middle" class="s">redirect back · reload</text></g>
+
+  <!-- ===== COLUMN B ===== -->
+  <g class="public"><rect x="555" y="376" width="210" height="48" rx="9"/><text x="660" y="397" text-anchor="middle" class="t">Play splash fully</text><text x="660" y="413" text-anchor="middle" class="s">don't hang at the end</text></g>
+
+  <g class="public"><rect x="555" y="464" width="210" height="44" rx="9"/><text x="660" y="491" text-anchor="middle" class="t">Enter app</text></g>
+
+  <g class="neutral"><rect x="555" y="538" width="210" height="44" rx="9"/><text x="660" y="565" text-anchor="middle" class="t">Data request → /api/...</text></g>
+
+  <g class="gated"><rect x="555" y="611" width="210" height="50" rx="9"/><text x="660" y="632" text-anchor="middle" class="t">Cloudflare Access (edge)</text><text x="660" y="648" text-anchor="middle" class="s">validate cookie · inject JWT</text></g>
+
+  <!-- D3 validate -->
+  <g class="neutral"><path d="M660 692 L755 730 L660 768 L565 730 Z"/><text x="660" y="726" text-anchor="middle" class="t">Backend validates</text><text x="660" y="741" text-anchor="middle" class="s">JWT · sig/aud/exp</text></g>
+
+  <g class="gated"><rect x="555" y="802" width="210" height="48" rx="9"/><text x="660" y="823" text-anchor="middle" class="t">Return user-scoped data</text><text x="660" y="839" text-anchor="middle" class="s">keyed by verified email</text></g>
+
+  <g class="deny"><rect x="792" y="708" width="70" height="44" rx="9"/><text x="827" y="735" text-anchor="middle" class="t">401</text></g>
+
+  <!-- ===== EDGES ===== -->
+  <path class="edge" d="M235 66 L235 95" marker-end="url(#ar-n)"/>
+  <path class="edge" d="M235 145 L235 174" marker-end="url(#ar-n)"/>
+  <!-- D0 No -> splash -->
+  <path class="edge" d="M235 250 L235 284" marker-end="url(#ar-n)"/>
+  <text x="246" y="270" class="lbl">no</text>
+  <!-- D0 Yes -> Enter app (skip splash) -->
+  <path class="edge" d="M330 212 L470 212 L470 486 L555 486" marker-end="url(#ar-n)"/>
+  <text x="356" y="204" class="lbl">yes · skip splash</text>
+  <!-- splash -> probe -->
+  <path class="edge" d="M235 328 L235 362" marker-end="url(#ar-n)"/>
+  <!-- D1 401 -> finish splash -->
+  <path class="edge" d="M235 438 L235 478" marker-end="url(#ar-n)"/>
+  <text x="246" y="462" class="lbl">401 · no session</text>
+  <!-- D1 cached -> play splash fully -->
+  <path class="edge" d="M330 400 L555 400" marker-end="url(#ar-n)"/>
+  <text x="384" y="391" class="lbl">200 · cached</text>
+  <!-- login chain -->
+  <path class="edge" d="M235 526 L235 556" marker-end="url(#ar-n)"/>
+  <path class="edge" d="M235 596 L235 626" marker-end="url(#ar-n)"/>
+  <path class="edge" d="M235 670 L235 698" marker-end="url(#ar-n)"/>
+  <path class="edge" d="M235 746 L235 780" marker-end="url(#ar-n)"/>
+  <!-- D2 No -> blocked -->
+  <path class="edge" d="M140 818 L124 818" marker-end="url(#ar-n)"/>
+  <text x="128" y="809" class="lbl">No</text>
+  <!-- D2 Yes -> set cookie -->
+  <path class="edge" d="M235 856 L235 886" marker-end="url(#ar-n)"/>
+  <text x="246" y="875" class="lbl">Yes</text>
+  <!-- set cookie loop -> top -->
+  <path class="edge" d="M130 910 L40 910 L40 120 L130 120" marker-end="url(#ar-n)"/>
+  <text x="46" y="540" class="lbl" transform="rotate(-90 46 540)">reload → re-check (skips splash)</text>
+
+  <!-- column B spine -->
+  <path class="edge" d="M660 424 L660 464" marker-end="url(#ar-n)"/>
+  <path class="edge" d="M660 508 L660 538" marker-end="url(#ar-n)"/>
+  <path class="edge" d="M660 582 L660 611" marker-end="url(#ar-n)"/>
+  <path class="edge" d="M660 661 L660 692" marker-end="url(#ar-n)"/>
+  <!-- D3 valid -> data -->
+  <path class="edge" d="M660 768 L660 802" marker-end="url(#ar-n)"/>
+  <text x="672" y="790" class="lbl">valid</text>
+  <!-- D3 invalid -> 401 -->
+  <path class="edge" d="M755 730 L792 730" marker-end="url(#ar-n)"/>
+  <text x="752" y="702" class="lbl">invalid /</text>
+  <text x="752" y="714" class="lbl">bypass</text>
+  <!-- data loop -> enter app -->
+  <path class="edge" d="M765 826 L885 826 L885 486 L765 486" marker-end="url(#ar-n)"/>
+  <text x="891" y="670" class="lbl" transform="rotate(-90 891 670)">next request</text>
+
+  <!-- legend -->
+  <g transform="translate(150 968)">
+    <rect x="0" y="-11" width="14" height="14" rx="3" fill="#e8f5e9" stroke="#43a047"/>
+    <text x="20" y="0" class="lbl" font-size="11.5">public (anyone)</text>
+    <rect x="150" y="-11" width="14" height="14" rx="3" fill="#fff3e0" stroke="#fb8c00"/>
+    <text x="170" y="0" class="lbl" font-size="11.5">gated (the real boundary)</text>
+    <rect x="360" y="-11" width="14" height="14" rx="3" fill="#ffebee" stroke="#e53935"/>
+    <text x="380" y="0" class="lbl" font-size="11.5">denied</text>
+  </g>
+</svg>
