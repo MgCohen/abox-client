@@ -36,3 +36,6 @@ blob-report/
 
 # Ephemeral preview prints — written for local click-to-preview, never committed
 .prints/
+
+# Wrangler local cache/state — never commit
+.wrangler/
