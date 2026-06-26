@@ -5,6 +5,13 @@
 }
 
 :root {
+    /* Tell the UA we own both schemes so it skins native bits (scrollbars, form controls) to match
+       AND, crucially on mobile, so its algorithmic "auto dark / force dark" pass (Samsung Internet,
+       Chrome Android) backs off — that pass darkens our surface to a muddy brown and mangles the
+       neumorphic bevels. Light is the default; the dark mode (theme.dark.css) flips it to dark so the
+       UA chrome tracks data-theme rather than the OS. */
+    color-scheme: light;
+
     --bg: #e7ddcd;
     --surface: #ece3d5;
     --text: #4d4434;

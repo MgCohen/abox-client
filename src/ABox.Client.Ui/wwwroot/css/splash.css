@@ -184,8 +184,13 @@
 }
 
 @keyframes splash-grow {
+    /* Hold the board radius CONSTANT (not 50%) through the grow. The board is far taller than it is
+       wide on a portrait phone, and a 50% radius on a non-square box renders as an ELLIPSE — the
+       "weird oval" mid-animation. A fixed px radius reads as a rounded rectangle the whole way; while
+       the element is still speck-sized it exceeds half the box so it clamps to a circle anyway, so the
+       handoff from the round speck (splash-pop) stays seamless. */
     0% {
-        width: var(--speck); height: var(--speck); border-radius: 50%;
+        width: var(--speck); height: var(--speck); border-radius: var(--board-r);
         box-shadow: var(--speck-shadow);
     }
     100% {
