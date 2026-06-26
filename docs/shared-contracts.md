@@ -1,110 +1,57 @@
 # Shared contracts: server → client (how-to)
 
-The client consumes the **ABox.Server**'s wire DTOs (`ProjectDto`, etc.) as
-**vendored DLLs** committed under [`lib/contracts/`](../lib/contracts/). This means
-the client builds with no server checkout, and refreshing the contracts is one command.
+The client consumes the **ABox.Server**'s wire DTOs (`ProjectDto`, the Inbox records, etc.)
+from the **`ABox.Api` NuGet package**, published from the server repo to GitHub Packages. The
+package is the single source of truth; the client takes one `PackageReference` and binds the
+server namespaces directly.
 
-- **Server:** `C:\Unity\A.Box-server` — each shareable contract is its own
-  zero-dependency project named `*.Contracts.csproj` under `src/Features/<Feature>/Contracts/`.
-- **Sync tool:** [`tools/sync-contracts.ps1`](../tools/sync-contracts.ps1)
-- **Wiring:** `ABox.Client.Ui.csproj` references `lib/contracts/*.dll` via a **glob**, so
-  new contract assemblies are picked up automatically — no project edits.
-
----
+> Replaced the old vendored-DLL approach (`lib/contracts/*.dll` + `tools/sync-contracts.ps1`),
+> which had no versioning and was synced by hand.
 
 ## TL;DR
 
-```pwsh
-pwsh tools/sync-contracts.ps1     # rebuild + re-vendor the server contracts, then verify
-git add lib/contracts/ && git commit
-```
+- **Reference:** `ABox.Client.Ui.csproj` → `<PackageReference Include="ABox.Api" Version="x.y.z" />`
+- **Namespaces:** `ABox.Features.Projects.Api`, `ABox.Features.Inbox.Api`, …
+- **Feed:** `github-abox` (`https://nuget.pkg.github.com/MgCohen/index.json`), declared in
+  [`nuget.config`](../nuget.config). `ABox.*` is source-mapped to it; everything else → nuget.org.
+- **Updates:** server publishes a new version → Dependabot opens a PR here → review + merge.
 
-Whenever the server's contracts change, **re-sync and commit `lib/contracts/`.** A stale
-vendored DLL surfaces as a *runtime* JSON mismatch, not a compile error — this is the only
-sharp edge, and the re-sync ritual is the guard.
+## One-time auth (every dev machine)
 
----
+GitHub Packages requires a token to restore **even for public packages**. `nuget.config` reads
+it from the `GH_TOKEN` environment variable — nothing is committed.
 
-## What the sync script does
+- If you use the `gh` CLI, you likely already have it: `gh auth status` should list
+  `read:packages`. `GH_TOKEN` from that login is enough.
+- Otherwise, set `GH_TOKEN` to a PAT with `read:packages`, or register the source explicitly:
 
-`pwsh tools/sync-contracts.ps1` runs the whole flow:
+  ```powershell
+  dotnet nuget add source "https://nuget.pkg.github.com/MgCohen/index.json" `
+    --name github-abox --username <you> --password <PAT-with-read:packages> --store-password-in-clear-text
+  ```
 
-1. **Discovers** every `*.Contracts.csproj` under the server's `src/` (by convention — no
-   hardcoded list).
-2. **Builds** each in Release.
-3. **Syncs** the resulting `*.dll` into `lib/contracts/` (true sync — a contract removed on
-   the server is removed here too).
-4. **Stamps** `lib/contracts/manifest.json` with each assembly's version and the server
-   commit it was built from (for drift audits).
-5. **Verifies** with a client build, so it returns green/red.
+Then `dotnet restore` / `dotnet build` work as normal.
 
-Flags:
+## CI / Dependabot secrets
 
-| Flag | Effect |
-|------|--------|
-| `-ServerPath <path>` | Point at a server checkout other than `C:\Unity\A.Box-server`. |
-| `-SkipBuild` | Don't rebuild the server; vendor whatever is already in its `artifacts/`. |
-| `-NoVerify` | Skip the final client build. |
+- **Actions:** the deploy engine sets `GH_TOKEN` from the `GH_PACKAGES_TOKEN` **Actions** secret.
+  Only the main client's build needs it; the demo never queries the feed (source-mapping).
+- **Dependabot:** add the same PAT as a **Dependabot** secret named `GH_PACKAGES_TOKEN`
+  (Settings → Secrets and variables → Dependabot). Dependabot can't see Actions secrets.
 
----
+## Bumping the contract version
 
-## Case 1 — An existing contract changed
+1. Server tags a release (`vX.Y.Z`) → its CI publishes `ABox.Api` `X.Y.Z`.
+2. Dependabot ([`.github/dependabot.yml`](../.github/dependabot.yml)) opens a PR here bumping the
+   `PackageReference` and the lockfile.
+3. Review the DTO diff, let CI build, merge. A **major** bump = breaking shape change; check
+   bindings. (No compile-time safety across the wire — mismatches are runtime JSON errors.)
 
-*e.g. the server adds a field to `ProjectDto`.*
+To bump manually: edit the `Version` on the `ABox.Api` `PackageReference`, then
+`dotnet restore` (refreshes `packages.lock.json`).
 
-1. **Sync:** `pwsh tools/sync-contracts.ps1`
-2. **Fix any compile errors.** If your client code uses the changed shape, the verify build
-   points at the exact spots. Edit as normal.
-3. **Commit** `lib/contracts/` (+ any code you touched) and open a PR.
+## Adding a new contract feature
 
-No csproj or wiring changes — ever — for a shape change.
-
----
-
-## Case 2 — The server adds a brand-new feature
-
-*e.g. a new `ABox.Widgets.Contracts` with `WidgetDto`, and the client needs it.*
-
-1. **Sync:** `pwsh tools/sync-contracts.ps1`
-   The script **auto-discovers** the new `*.Contracts.csproj`, builds it, and drops
-   `ABox.Widgets.Contracts.dll` into `lib/contracts/`. The glob reference picks it up — **no
-   csproj edit.** The DLL is now referenced and present, but nothing uses it yet.
-2. **Write the client code that consumes it** (the only manual part — ordinary coding):
-   - Add a typed client in the feature's slice, e.g.
-     [`src/ABox.Client.Ui/Features/Widgets/WidgetsApiClient.cs`](../src/ABox.Client.Ui/Features/Widgets/WidgetsApiClient.cs)
-     with a `GetWidgetsAsync()` (see [`docs/client-architecture.md`](client-architecture.md)
-     for the feature-slice layout).
-   - Add `using ABox.Features.Widgets.Contracts;` in any C# file that names `WidgetDto`
-     (or `@using ABox.Features.Widgets.Contracts` in
-     [`src/ABox.Client.Ui/_Imports.razor`](../src/ABox.Client.Ui/_Imports.razor) if a
-     `.razor` page uses it).
-   - Build the page/component you need.
-3. **Verify:** `dotnet build ABox.Client.slnx` (or just re-run the script — its last step is
-   the verify build).
-4. **Commit** `lib/contracts/` (new DLL + updated manifest) **and** your new client code, then
-   open a PR.
-
----
-
-## Mental model
-
-- **Plumbing is done once and never repeats.** Script + glob reference mean a new feature DLL
-  needs *no* infrastructure change — it just appears after a sync.
-- **The only per-feature work is using the new type** — a `using` and the code that calls it,
-  same as adding any class anywhere.
-- **Runtime is automatic.** `<Private>true</Private>` on the glob reference copies each
-  vendored DLL into every head's output (Web, MAUI-Windows, MAUI-Android); a WASM client
-  loads it in-browser.
-
-## Conventions & gotchas
-
-- **Namespaces are the server's.** Client code binds to `ABox.Features.<Feature>.Contracts`,
-  not a local namespace. There is no local DTO mirror to keep in sync.
-- **Heads stay thin.** Only the shared UI (`ABox.Client.Ui`, the RCL) authors
-  contract-typed components, so only it imports the contract namespaces. The heads
-  (`ABox.Client.Web`, `ABox.Client.Maui`) reference the DLL at runtime but don't import it —
-  a bare assembly reference doesn't flow transitively at compile time, and that's fine here.
-- **`.dll` is committed, `.pdb` is gitignored.** The contracts are trivial POCOs, so debug
-  symbols add churn without value.
-- **`manifest.json`** records the server commit each DLL was built from — check it if you
-  suspect the client is built against stale contracts.
+When the server adds a `Features/<F>/Api/*.Api.csproj` leaf, it's bundled into `ABox.Api`
+automatically (server-side wildcard). On the client: bump `ABox.Api`, then
+`using ABox.Features.<F>.Api;` where you need the new DTOs. No new package, no csproj plumbing.

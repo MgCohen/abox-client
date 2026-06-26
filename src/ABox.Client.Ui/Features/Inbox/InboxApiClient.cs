@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using ABox.Client.Ui.Core.Data;
+using ABox.Features.Inbox.Api;
 
 namespace ABox.Client.Ui.Features.Inbox;
 

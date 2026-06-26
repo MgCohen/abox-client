@@ -4,7 +4,7 @@ namespace ABox.Client.Ui.Features.Agents;
 
 // Reads through ApiQuery exactly as production will. SWAP TO REAL: add `HttpClient http` and
 // repoint the fetch to http.GetFromJsonAsync<AgentDto[]>($"projects/{projectId}/agents", c)!,
-// then delete AgentDto.cs + AgentsStubData.cs and bind the vendored contract.
+// then delete AgentDto.cs + AgentsStubData.cs and bind the ABox.Api contract.
 public sealed class AgentsApiClient(ApiQuery query)
 {
     public Task<AgentDto[]> GetAsync(Guid projectId) =>
