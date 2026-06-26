@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.JSInterop;
 using ABox.Morph;
 using ABox.Client.Ui;
 using ABox.Client.Web;
@@ -11,11 +12,24 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 // In dev the WASM DevServer is a different origin than the ABox server, so HostBaseAddress
 // (from appsettings.json) points at the Host. If the Host ever serves this bundle itself,
 // drop the override and same-origin BaseAddress takes over.
-var hostBase = builder.Configuration["HostBaseAddress"]
-               ?? builder.HostEnvironment.BaseAddress;
+var configBase = builder.Configuration["HostBaseAddress"]
+                 ?? builder.HostEnvironment.BaseAddress;
 
-builder.Services.AddAboxClientUi(new Uri(hostBase));
+// Resolved lazily: the localStorage override (read post-build, below) lands before the
+// HttpClient is first constructed, so the provider sees the final value.
+var resolvedBase = new Uri(configBase);
+builder.Services.AddAboxClientUi(() => resolvedBase);
 
 var host = builder.Build();
+
+// Optional runtime override of the backend address, for pointing at a temporary tunnel
+// without re-publishing the client: set localStorage["aboxApiBase"] in devtools, reload.
+// localStorage ONLY by design — a URL/query-param override would let a crafted link repoint
+// this trusted client at a hostile backend. Falls back to the baked appsettings.json value.
+var js = (IJSInProcessRuntime)host.Services.GetRequiredService<IJSRuntime>();
+var overrideBase = js.Invoke<string?>("localStorage.getItem", "aboxApiBase");
+if (!string.IsNullOrWhiteSpace(overrideBase) && Uri.TryCreate(overrideBase, UriKind.Absolute, out var parsed))
+    resolvedBase = parsed;
+
 await host.Services.DetectReducedMotionAsync();
 await host.RunAsync();
