@@ -5,7 +5,6 @@
        Inherits net10.0 / nullable / warnings-as-errors / artifacts from the root props. -->
   <PropertyGroup>
     <RootNamespace>ABox.Client.Web</RootNamespace>
-    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
   </PropertyGroup>
 
   <ItemGroup>

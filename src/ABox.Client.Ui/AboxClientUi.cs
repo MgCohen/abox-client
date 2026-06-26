@@ -21,8 +21,18 @@ namespace ABox.Client.Ui;
 public static class AboxClientUi
 {
     public static IServiceCollection AddAboxClientUi(this IServiceCollection services, Uri hostBaseAddress)
+        => services.AddAboxClientUi(() => hostBaseAddress);
+
+    /// <summary>
+    /// As <see cref="AddAboxClientUi(IServiceCollection, Uri)"/>, but the base address is
+    /// resolved when the <see cref="HttpClient"/> is first constructed rather than captured up
+    /// front. Lets a head decide the address after the host is built (e.g. the web head reading a
+    /// localStorage override), while the simple <see cref="Uri"/> overload stays available for the
+    /// heads that know it statically.
+    /// </summary>
+    public static IServiceCollection AddAboxClientUi(this IServiceCollection services, Func<Uri> hostBaseAddressProvider)
     {
-        services.AddScoped(_ => new HttpClient { BaseAddress = hostBaseAddress });
+        services.AddScoped(_ => new HttpClient { BaseAddress = hostBaseAddressProvider() });
 
         // The shared server-read cache (keyed, deduped, stale-while-revalidate). Singleton so
         // every feature/widget shares one cache + one in-flight request per key.
