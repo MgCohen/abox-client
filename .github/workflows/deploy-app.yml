@@ -13,7 +13,7 @@ on:
     paths:
       - 'src/ABox.Client.Web/**'
       - 'src/ABox.Client.Ui/**'
-      - 'lib/contracts/**'
+      - 'nuget.config'
       - 'scripts/deploy-cloudflare-pages.sh'
       - '.github/workflows/deploy-pages.yml'
       - '.github/workflows/deploy-app.yml'
@@ -21,7 +21,7 @@ on:
     paths:
       - 'src/ABox.Client.Web/**'
       - 'src/ABox.Client.Ui/**'
-      - 'lib/contracts/**'
+      - 'nuget.config'
       - 'scripts/deploy-cloudflare-pages.sh'
       - '.github/workflows/deploy-pages.yml'
       - '.github/workflows/deploy-app.yml'

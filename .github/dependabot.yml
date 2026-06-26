@@ -1,0 +1,28 @@
+version: 2
+
+# Watches the shared contract package (ABox.Api) on the private github-abox feed and opens a
+# PR here whenever the ABox.Server repo publishes a new version. This is the client end of the
+# contract-sync loop: server tags a release -> package publishes -> Dependabot PR -> we merge.
+#
+# Requires a Dependabot secret named GH_PACKAGES_TOKEN (a PAT with read:packages) in
+# repo Settings -> Secrets and variables -> Dependabot. Actions secrets are separate; Dependabot
+# does not see them.
+registries:
+  github-abox:
+    type: nuget-feed
+    url: https://nuget.pkg.github.com/MgCohen/index.json
+    username: ABox-Agent
+    token: ${{secrets.GH_PACKAGES_TOKEN}}
+
+updates:
+  - package-ecosystem: nuget
+    directory: "/"
+    registries:
+      - github-abox
+    schedule:
+      interval: daily
+    commit-message:
+      prefix: "deps"
+    # Only the shared contract — keep PRs focused on contract sync, not framework bumps.
+    allow:
+      - dependency-name: "ABox.Api"

@@ -10,6 +10,12 @@
     <SupportedPlatform Include="browser" />
   </ItemGroup>
 
+  <!-- Lockfile pins the exact resolved ABox.Api (and all) versions for reproducible restore;
+       CI restores in locked mode. Commit packages.lock.json. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.7" />
     <ProjectReference Include="..\ABox.Morph\ABox.Morph.csproj" />
@@ -19,13 +25,12 @@
     <InternalsVisibleTo Include="ABox.Client.Ui.Tests" />
   </ItemGroup>
 
-  <!-- Vendored server contracts (../../lib/contracts), synced by tools/sync-contracts.ps1.
-       Globbed and batched per-DLL so a newly-synced contract assembly is referenced with
-       no edit here — drop the DLL in the folder and it flows into this and every head. -->
+  <!-- Shared server wire DTOs (ABox.Features.*.Api), pulled from the ABox.Api NuGet package
+       published by the ABox.Server repo — the single source of truth for the contract. Restored
+       from the github-abox source (see ../../nuget.config); Dependabot raises a PR when a new
+       version publishes. Replaces the old vendored lib/contracts DLLs + sync-contracts.ps1. -->
   <ItemGroup>
-    <Reference Include="$(MSBuildThisFileDirectory)..\..\lib\contracts\*.dll">
-      <Private>true</Private>
-    </Reference>
+    <PackageReference Include="ABox.Api" Version="0.0.1" />
   </ItemGroup>
 
 </Project>

@@ -15,6 +15,10 @@ name: Deploy to Cloudflare Pages (engine)
 # REQUIRED REPO SECRETS (passed down by callers via `secrets: inherit`):
 #   CLOUDFLARE_API_TOKEN   - token with the "Cloudflare Pages: Edit" permission
 #   CLOUDFLARE_ACCOUNT_ID  - your Cloudflare account id
+#   GH_PACKAGES_TOKEN      - PAT with read:packages, so restore can pull the ABox.Api
+#                            contract package from GitHub Packages. Only the MAIN CLIENT
+#                            needs it (it references ABox.Api); the demo never queries that
+#                            feed (nuget.config source-mapping), so demo deploys fine without it.
 # ---------------------------------------------------------------------------
 
 on:
@@ -41,9 +45,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Auth for the github-abox NuGet source (nuget.config reads %GH_TOKEN%). Needed only
+      # by the main client's restore (ABox.Api); empty/unused for the demo.
+      GH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:

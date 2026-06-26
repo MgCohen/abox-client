@@ -44,26 +44,27 @@ build it; the real client is `ABox.Client.*`.
 
 ## Shared contracts (server → client)
 
-The server's wire DTOs (`ProjectDto`, etc.) are **vendored** into `lib/contracts/` as
-committed DLLs — the client builds without an ABox.Server checkout. To refresh after the
-server's contracts change:
+The server's wire DTOs (`ProjectDto`, the Inbox records, etc.) come from the **`ABox.Api`
+NuGet package**, published from the ABox.Server repo to GitHub Packages — the single source of
+truth. `ABox.Client.Ui.csproj` has one `<PackageReference Include="ABox.Api" />`; client code
+binds the server namespaces directly (e.g. `ABox.Features.Projects.Api`,
+`ABox.Features.Inbox.Api`). The heads are thin hosts and author no contract-typed components,
+so only the shared UI (RCL) imports them.
 
-```
-pwsh tools/sync-contracts.ps1            # -ServerPath / -SkipBuild / -NoVerify available
-```
+- **Restore needs auth.** GitHub Packages requires a token even for public packages. The feed
+  (`github-abox`) is declared in [`nuget.config`](nuget.config) with credentials read from the
+  `GH_TOKEN` env var (a token with `read:packages`) — never committed. Locally `GH_TOKEN` is the
+  `gh` login (`ABox-Agent`); CI/Dependabot use the `GH_PACKAGES_TOKEN` secret.
+- **Source-mapped:** `ABox.*` resolves only from `github-abox`, everything else from nuget.org
+  (dependency-confusion guard). Lockfile (`packages.lock.json`) pins the resolved version.
+- **Updates are automated:** the server tags a release → publishes a new `ABox.Api` version →
+  Dependabot opens a PR here (`.github/dependabot.yml`) → review the DTO diff and merge.
+- **No compile-time safety across the wire:** a shape mismatch surfaces as a runtime JSON error.
+  A major (breaking) version bump from the server is the signal to check client bindings.
 
-It discovers every `*.Contracts.csproj` on the server (by convention — no hardcoded list),
-builds them in Release, syncs the DLLs into `lib/contracts/`, stamps `manifest.json` (with
-the server commit), and runs a client build to prove they compile. `ABox.Client.Ui.csproj`
-references `lib/contracts/*.dll` via a **glob**, so a new contract assembly needs no csproj
-edit — it's picked up automatically and flows into every head's output at runtime. Client
-code binds to the server namespaces directly (e.g. `ABox.Features.Projects.Contracts`); the
-heads are thin hosts and author no contract-typed components, so only the shared UI (RCL)
-imports them. Note: a vendored binary has no version negotiation — if the server's DTO
-shape changes, re-run the sync (and commit `lib/contracts/`) or you'll get runtime JSON
-mismatches rather than compile errors.
-
-Step-by-step how-to (refresh a contract, add a new feature): `docs/shared-contracts.md`.
+How-to (consume the package, add auth, what Dependabot does): `docs/shared-contracts.md`. (The
+old vendored-DLL mechanism — `lib/contracts/` + `tools/sync-contracts.ps1` — was retired in
+favor of the package.)
 
 ## The client app (`ABox.Client.*`)
 

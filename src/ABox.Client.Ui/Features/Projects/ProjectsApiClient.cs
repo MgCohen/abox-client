@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
 using ABox.Client.Ui.Core.Data;
-using ABox.Features.Projects.Contracts;
+using ABox.Features.Projects.Api;
 
 namespace ABox.Client.Ui.Features.Projects;
 
