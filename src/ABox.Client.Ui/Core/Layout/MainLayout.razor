@@ -1,4 +1,5 @@
 @namespace ABox.Client.Ui.Core.Layout
+@using ABox.Client.Ui.Core.Auth
 @using ABox.Client.Ui.Core.Theme
 @inherits LayoutComponentBase
 
@@ -13,5 +14,6 @@
             <ThemeToggle />
         </div>
     </header>
+    <LoginGate />
     <MorphRouteStage Body="@Body" />
 </div>

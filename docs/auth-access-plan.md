@@ -1,5 +1,9 @@
 # Auth plan — Cloudflare Access (gating + identity)
 
+> **Status:** phase 1 (gating) in progress — see the runbook
+> [auth-phase1-gating.md](auth-phase1-gating.md) for the concrete Cloudflare + client steps.
+> Note: the named tunnel exposes the API but does **not** gate it; Access is still being applied.
+
 Design only; not built yet (decided 2026-06-25). Goal: a shared, reachable client where
 **(1)** only allowlisted people can use it, and **(2)** the app knows who the user is so it can
 show user-specific data (profiles). The client is **Blazor WASM (static, no server)** — that
