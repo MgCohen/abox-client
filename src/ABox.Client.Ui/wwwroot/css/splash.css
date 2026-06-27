@@ -47,9 +47,12 @@
                                   the flatten reads at this large hero scale (but kept brisk)     */
     --melt-ease: cubic-bezier(0.52, 0, 0.74, 0.25);  /* Morph raised ExitEase            */
 
-    /* the settled board (the speck grows INTO these) */
-    --board-w: min(88vw, 760px);
-    --board-h: min(84vh, 600px);
+    /* the settled board (the speck grows INTO these) — a SQUARE (it's "A.Box", a box), sized to the
+       smaller viewport axis so it scales uniformly and never stretches vertically into a tall
+       rectangle on a portrait phone. The circle speck grows into a rounded square. */
+    --board-size: min(86vw, 80vh, 720px);
+    --board-w: var(--board-size);
+    --board-h: var(--board-size);
     --board-r: clamp(26px, 5vmin, 44px);
     --speck-shadow:
         3px 3px 7px var(--shadow-dark, rgba(166, 143, 108, 0.72)),
