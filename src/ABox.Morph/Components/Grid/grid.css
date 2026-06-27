@@ -4,3 +4,18 @@
     grid-template-columns: repeat(var(--morph-grid-cols, 2), minmax(0, 1fr));
     gap: var(--morph-grid-gap, 18px);
 }
+
+/* Responsive: the authored column count is a desktop intent — on narrow viewports those tracks get
+   too tight to hold their content, so step down (tablet caps at 2, phone collapses to 1). Overrides
+   grid-template-columns directly, so it wins over the inline --morph-grid-cols regardless of N. */
+@media (max-width: 960px) {
+    .morph-grid {
+        grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 2), minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .morph-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -7,16 +7,23 @@
     gap: 4px;
 }
 
+/* Long, unbroken values (a project name, a raw GUID subtitle) must wrap inside the cell rather than
+   spill past the card edge — overflow-wrap: anywhere lets the break land mid-token when there's no
+   space to break on. min-width:0 lets the card shrink below its content's intrinsic width in a grid. */
 .morph-card-title {
     margin: 0;
     font-size: 20px;
     color: var(--text);
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .morph-card-sub {
     margin: 0;
     color: var(--text-muted);
     font-size: 13px;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .morph-card-body {
