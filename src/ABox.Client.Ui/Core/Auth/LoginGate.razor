@@ -1,0 +1,26 @@
+@namespace ABox.Client.Ui.Core.Auth
+@inject IAccessAuth Auth
+
+@* Phase-1 gating UI (docs/auth-phase1-gating.md). Silently probes the gated API once on mount;
+   if the user isn't authenticated (no Access session), reveals a sign-in banner. Inert until the
+   API is actually behind Cloudflare Access — until then the probe succeeds and nothing shows. *@
+@if (_checked && !_authenticated)
+{
+    <div class="login-gate" role="alert">
+        <span class="login-gate__msg">Sign in to load your data.</span>
+        <button class="login-gate__btn" @onclick="SignInAsync">Sign in</button>
+    </div>
+}
+
+@code {
+    private bool _checked;
+    private bool _authenticated;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _authenticated = await Auth.IsAuthenticatedAsync();
+        _checked = true;
+    }
+
+    private Task SignInAsync() => Auth.SignInAsync();
+}

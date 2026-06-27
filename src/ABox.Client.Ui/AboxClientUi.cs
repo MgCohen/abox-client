@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ABox.Morph;
+using ABox.Client.Ui.Core.Auth;
 using ABox.Client.Ui.Core.Data;
 using ABox.Client.Ui.Core.Theme;
 using ABox.Client.Ui.Features.Agents;
@@ -30,9 +32,29 @@ public static class AboxClientUi
     /// localStorage override), while the simple <see cref="Uri"/> overload stays available for the
     /// heads that know it statically.
     /// </summary>
-    public static IServiceCollection AddAboxClientUi(this IServiceCollection services, Func<Uri> hostBaseAddressProvider)
+    /// <param name="messageHandlerFactory">
+    /// Optional per-head <see cref="HttpMessageHandler"/> for the server <see cref="HttpClient"/>.
+    /// The web head supplies one that opts API calls into credentialed cross-origin requests so the
+    /// Cloudflare Access cookie rides along (gating — <c>docs/auth-phase1-gating.md</c>); other
+    /// heads pass none and get the default handler.
+    /// </param>
+    public static IServiceCollection AddAboxClientUi(
+        this IServiceCollection services,
+        Func<Uri> hostBaseAddressProvider,
+        Func<HttpMessageHandler>? messageHandlerFactory = null)
     {
-        services.AddScoped(_ => new HttpClient { BaseAddress = hostBaseAddressProvider() });
+        services.AddScoped(_ =>
+        {
+            var http = messageHandlerFactory is null
+                ? new HttpClient()
+                : new HttpClient(messageHandlerFactory());
+            http.BaseAddress = hostBaseAddressProvider();
+            return http;
+        });
+
+        // Gating seam (docs/auth-phase1-gating.md): default to "no gate" so heads without
+        // browser-cookie auth show no login UI. The web head replaces this before this call.
+        services.TryAddScoped<IAccessAuth, AlwaysAuthenticated>();
 
         // The shared server-read cache (keyed, deduped, stale-while-revalidate). Singleton so
         // every feature/widget shares one cache + one in-flight request per key.

@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using ABox.Morph;
 using ABox.Client.Ui;
+using ABox.Client.Ui.Core.Auth;
 using ABox.Client.Web;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
@@ -18,7 +20,14 @@ var configBase = builder.Configuration["HostBaseAddress"]
 // Resolved lazily: the localStorage override (read post-build, below) lands before the
 // HttpClient is first constructed, so the provider sees the final value.
 var resolvedBase = new Uri(configBase);
-builder.Services.AddAboxClientUi(() => resolvedBase);
+
+// Gating (docs/auth-phase1-gating.md): send API calls as credentialed cross-origin requests so
+// the Cloudflare Access cookie flows, and probe/redirect for login via the browser. Registered
+// before AddAboxClientUi so it wins over the shared no-op default.
+builder.Services.AddScoped<IAccessAuth, BrowserAccessAuth>();
+builder.Services.AddAboxClientUi(
+    () => resolvedBase,
+    () => new BrowserCredentialsHandler { InnerHandler = new HttpClientHandler() });
 
 var host = builder.Build();
 
