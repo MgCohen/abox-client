@@ -79,26 +79,22 @@ feeds the real token to `dotnet` via `GH_TOKEN`, exported only inside its own pr
 session's `GH_TOKEN` sentinel is never disturbed. Because the project list comes from the solution,
 new or renamed projects are picked up automatically.
 
-There are two ways to trigger it in-session; use either or both:
+Two triggers are wired, and they reinforce each other:
 
-- **Agent-driven (default, no extra setup).** `CLAUDE.md` instructs the agent to run
-  `bash scripts/cloud-restore.sh` before its first cloud build. This needs nothing beyond the env
-  var above and works in any cloud session.
-- **SessionStart hook (fully automatic).** A repo `.claude/settings.json` `SessionStart` hook can
-  run the restore at session start so it's done before the agent acts. This is the most hands-off
-  option, but adding/committing `.claude/settings.json` is an *agent-self-modification* action that
-  Claude Code's auto mode blocks without explicit operator approval — so it must be added by a human
-  (or with auto mode off). The hook is a one-liner that calls the same script:
+- **SessionStart hook (committed, fully automatic).** [`.claude/settings.json`](../.claude/settings.json)
+  registers a `SessionStart` hook → [`.claude/hooks/session-start.sh`](../.claude/hooks/session-start.sh),
+  which runs the restore at session start *before the agent acts*. It is **cloud-guarded**
+  (`[ "$CLAUDE_CODE_REMOTE" = "true" ]`) so local sessions — which already have a real token via
+  `gh` — no-op. Verbose restore output goes to `~/cloud-restore.log`; the hook prints a one-line
+  summary so it doesn't flood the session context.
 
-  ```jsonc
-  // .claude/settings.json
-  { "hooks": { "SessionStart": [ { "hooks": [
-    { "type": "command", "command": "bash scripts/cloud-restore.sh" }
-  ] } ] } }
-  ```
+  > Note: committing `.claude/settings.json` is an *agent-self-modification* action that Claude
+  > Code's auto mode blocks by default — it was added with operator approval. Editing the hook
+  > later needs the same.
 
-  Guard it to cloud only if you like (`[ "$CLAUDE_CODE_REMOTE" = "true" ]`); local sessions already
-  have a real token via `gh` and don't need it.
+- **Agent-driven (belt-and-suspenders).** `CLAUDE.md` also tells the agent to run
+  `bash scripts/cloud-restore.sh` before its first cloud build, so the restore still happens even
+  in a context where the hook didn't (e.g. a checkout predating this change).
 
 ## Verifying
 
