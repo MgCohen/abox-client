@@ -35,10 +35,36 @@ var host = builder.Build();
 // without re-publishing the client: set localStorage["aboxApiBase"] in devtools, reload.
 // localStorage ONLY by design — a URL/query-param override would let a crafted link repoint
 // this trusted client at a hostile backend. Falls back to the baked appsettings.json value.
+//
+// And only honored if it points at a TRUSTED host (the named tunnel domain, temp Cloudflare
+// tunnels, or localhost). Because every API call is credentialed (BrowserCredentialsHandler),
+// a tampered localStorage value must not be able to repoint this client at an arbitrary backend
+// and send credentials there — so an off-allowlist override is ignored and the baked value stands.
 var js = (IJSInProcessRuntime)host.Services.GetRequiredService<IJSRuntime>();
 var overrideBase = js.Invoke<string?>("localStorage.getItem", "aboxApiBase");
-if (!string.IsNullOrWhiteSpace(overrideBase) && Uri.TryCreate(overrideBase, UriKind.Absolute, out var parsed))
+if (!string.IsNullOrWhiteSpace(overrideBase)
+    && Uri.TryCreate(overrideBase, UriKind.Absolute, out var parsed)
+    && IsTrustedApiBase(parsed))
+{
     resolvedBase = parsed;
+}
+
+// Allowlist for the override above: known API hosts only. https required, except http on localhost.
+static bool IsTrustedApiBase(Uri uri)
+{
+    var host = uri.Host;
+    var hostAllowed =
+        host is "localhost" or "127.0.0.1"
+        || host.Equals("duckduckweasel.com", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".duckduckweasel.com", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".trycloudflare.com", StringComparison.OrdinalIgnoreCase);
+
+    var schemeAllowed =
+        uri.Scheme == Uri.UriSchemeHttps
+        || (uri.Scheme == Uri.UriSchemeHttp && host is "localhost" or "127.0.0.1");
+
+    return hostAllowed && schemeAllowed;
+}
 
 await host.Services.DetectReducedMotionAsync();
 await host.RunAsync();
