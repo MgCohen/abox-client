@@ -12,63 +12,101 @@ swaps it for the real token on git / GitHub-MCP flows, but **not** on NuGet's Ba
 registry). So restore returns `401` and no client build/test is possible. Local machines and CI are
 unaffected — they have a real token. See [shared-contracts.md](shared-contracts.md).
 
-## The fix — two things in the cloud environment settings
+## Why the restore can't live in the dashboard *setup script*
 
-Both live in the environment settings dialog at **claude.ai/code** (cloud icon → select your
-environment → settings/gear). There is **no dedicated secrets store yet**: environment variables
-*and* the setup script are visible to anyone who can edit the environment — so use a **minimal-scope
-token**, not a broad PAT.
+The obvious place — the environment's **Setup script** field — does **not** work for this restore,
+and we verified it empirically. A boot-time probe (the setup script writing what it sees to a file
+that survives into the session) reported:
 
-### 1. Environment variable
+```
+pwd=/home/user                 # setup runs OUTSIDE the repo checkout (repo is /home/user/abox-client)
+GH_PACKAGES_TOKEN_len=0        # environment variables are NOT injected into the setup-script phase
+script_present=NO              # so scripts/cloud-restore.sh isn't even reachable there
+```
 
-In the **Environment variables** field (`.env` format, **one per line, no quotes** — quotes are
+Two independent blockers, neither fixable from the dashboard:
+
+1. **No token at setup time.** Environment variables are injected into the *interactive session*
+   (where `GH_PACKAGES_TOKEN` is present), **not** into the setup-script process. So even if the
+   script found the repo, `dotnet restore` would `401`.
+2. **No repo at the setup cwd.** The setup script runs from `/home/user`, not the repo root.
+
+This matches the official guidance: a *setup script* is for installing things the cloud lacks but
+your laptop has (a language runtime, a CLI tool); **repo-dependent dependency restore** (their
+example is `npm install`) belongs **in-session**, after the repo is checked out and the env vars
+exist.
+
+## The fix — two pieces
+
+### 1. Environment variable (dashboard)
+
+In the environment settings dialog at **claude.ai/code** (cloud icon → select your environment →
+gear), **Environment variables** field (`.env` format, **one per line, no quotes** — quotes are
 stored literally):
 
 ```
 GH_PACKAGES_TOKEN=<a fine-grained token with read:packages only>
 ```
 
-`read:packages` is all that's needed; keep the scope minimal and rotate freely.
+`read:packages` is all that's needed. There is **no dedicated secrets store yet** — this value is
+visible to anyone who can edit the environment — so use a **minimal-scope** token, never a broad
+PAT, and rotate freely.
 
-### 2. Setup script
+### 2. Setup script (dashboard) — SDK + git only, **not** the restore
 
-In the **Setup script** field, delegate to the version-controlled script (so the logic evolves
-through PRs, and the dashboard holds only a stable one-liner):
+Keep the setup script for what it *can* do at boot without the repo or a token:
 
 ```bash
-bash scripts/cloud-restore.sh || true
+#!/bin/bash
+export DEBIAN_FRONTEND=noninteractive
+SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
+$SUDO apt-get update || true
+$SUDO apt-get install -y dotnet-sdk-10.0 git-lfs
+dotnet --version
+git config --global user.name  "ABox-Agent"
+git config --global user.email "294015314+ABox-Agent@users.noreply.github.com"
 ```
 
-`|| true` matters: a non-zero setup script **fails the whole session start**, so a transient
-restore hiccup must not block the session.
+The SDK install is cached via the environment snapshot, so it's paid once. **Do not** add
+`bash scripts/cloud-restore.sh` here — per the section above it silently no-ops (no repo, no token).
 
-## What the script does
+### 3. The restore — run it *in-session*
 
-[`scripts/cloud-restore.sh`](../scripts/cloud-restore.sh) restores every project **listed in the
-solution** (`dotnet sln ABox.Client.slnx list`), skipping the **MAUI native head** (it needs the
-maui/android workloads, which aren't installed in cloud — detected by `<UseMaui>`, not a hardcoded
-path). It feeds the real token to `dotnet` via `GH_TOKEN`, exported only inside the script's own
-process so the session's `GH_TOKEN` sentinel is never disturbed.
+The restore has to happen after the session starts. [`scripts/cloud-restore.sh`](../scripts/cloud-restore.sh)
+does the work: it enumerates the solution's projects (`dotnet sln ABox.Client.slnx list`), skips the
+**MAUI native head** (needs workloads absent in cloud — detected by `<UseMaui>`, not a path), and
+feeds the real token to `dotnet` via `GH_TOKEN`, exported only inside its own process so the
+session's `GH_TOKEN` sentinel is never disturbed. Because the project list comes from the solution,
+new or renamed projects are picked up automatically.
 
-Because the project list comes from the solution, **new or renamed projects are picked up
-automatically** — no edits to the script or the dashboard when the solution grows.
+Two triggers are wired, and they reinforce each other:
 
-## Caching & lifecycle
+- **SessionStart hook (committed, fully automatic).** [`.claude/settings.json`](../.claude/settings.json)
+  registers a `SessionStart` hook → [`.claude/hooks/session-start.sh`](../.claude/hooks/session-start.sh),
+  which runs the restore at session start *before the agent acts*. It is **cloud-guarded**
+  (`[ "$CLAUDE_CODE_REMOTE" = "true" ]`) so local sessions — which already have a real token via
+  `gh` — no-op. Verbose restore output goes to `~/cloud-restore.log`; the hook prints a one-line
+  summary so it doesn't flood the session context.
 
-- The setup script runs on the **first** session in an environment; the filesystem (including the
-  restored `~/.nuget/packages`) is then **snapshotted and reused**, so later sessions start
-  restore-ready without re-running it.
-- It **re-runs** when you change the setup script or the environment's allowed hosts, or after the
-  cache expires (~7 days). Resuming an existing session never re-runs it.
-- After restore, build/test specific projects with `--no-restore` (e.g.
-  `dotnet build src/ABox.Client.Web --no-restore`); avoid the `.slnx`, which pulls in the MAUI head.
+  > Note: committing `.claude/settings.json` is an *agent-self-modification* action that Claude
+  > Code's auto mode blocks by default — it was added with operator approval. Editing the hook
+  > later needs the same.
+
+- **Agent-driven (belt-and-suspenders).** `CLAUDE.md` also tells the agent to run
+  `bash scripts/cloud-restore.sh` before its first cloud build, so the restore still happens even
+  in a context where the hook didn't (e.g. a checkout predating this change).
 
 ## Verifying
 
-Start a **fresh** cloud session (changing the env settings invalidates the cache, so the script
-re-runs) and confirm the client builds:
+Start a **fresh** cloud session, then run a restore-enabled build (do **not** use `--no-restore` —
+`project.assets.json` is per-checkout and won't exist on a fresh clone):
 
 ```
-dotnet build src/ABox.Client.Web --no-restore
-dotnet test  tests/ArchTests --no-restore
+bash scripts/cloud-restore.sh          # if not already run by a hook
+dotnet build src/ABox.Client.Web       # WITH restore
+dotnet test  tests/ArchTests
 ```
+
+A green build means the token + in-session restore are working. A `401` /
+"unable to load the service index for source github-abox" means the `GH_PACKAGES_TOKEN` env var is
+missing or the restore didn't run.

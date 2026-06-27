@@ -38,6 +38,19 @@ dotnet test  ABox.Client.slnx                     # ArchTests + ABox.Morph.Tests
 dotnet watch --project src/ABox.Morph.Demo     # Morph showcase on http://localhost:5210, hot reload
 ```
 
+**In a Claude Code on the web (cloud) session, restore first.** The private `ABox.Api` package
+can't be restored with the proxy-sentinel `GH_TOKEN`, so a fresh cloud build fails with a `401`
+(or `NETSDK1004`, no `project.assets.json`) until you run, once at the start of the session:
+
+```
+bash scripts/cloud-restore.sh                      # cloud only ($CLAUDE_CODE_REMOTE=true)
+```
+
+It maps the `GH_PACKAGES_TOKEN` env var → `GH_TOKEN` for the restore (and skips the MAUI head).
+Then build/test specific projects, e.g. `dotnet build src/ABox.Client.Web`. This is in-session by
+necessity — the dashboard setup script has neither the repo nor the token. Full rationale and the
+optional `SessionStart` hook: `docs/cloud-environment-setup.md`.
+
 `spike/web` holds the retired original SPA prototype — superseded by `ABox.Client.Ui`,
 excluded from `ABox.Client.slnx`, kept only as reference (see `spike/web/README.md`). Don't
 build it; the real client is `ABox.Client.*`.
