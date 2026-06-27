@@ -16,4 +16,12 @@
     <ProjectReference Include="..\ABox.Client.Ui\ABox.Client.Ui.csproj" />
   </ItemGroup>
 
+  <!-- Keep the ABox.Api assembly through IL trimming on publish. It is a type-less marker that only
+       carries the embedded doc-catalog.json resource, so the linker would otherwise drop it and the
+       runtime catalog load (DocCatalogProvider) would fail. The DTO assemblies (ABox.*.Api) have
+       referenced types and survive on their own; only the marker needs rooting. -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="ABox.Api" />
+  </ItemGroup>
+
 </Project>
