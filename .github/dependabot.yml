@@ -11,8 +11,12 @@ registries:
   github-abox:
     type: nuget-feed
     url: https://nuget.pkg.github.com/MgCohen/index.json
+    # nuget-feed auth: username + password (HTTP Basic), mirroring nuget.config's
+    # Username/ClearTextPassword for this same feed. NOT username + token — that combo
+    # matches neither branch of Dependabot's registry schema and silently rejects the
+    # whole config (Dependabot never runs, no PR, no error except on the Dependabot tab).
     username: ABox-Agent
-    token: ${{secrets.GH_PACKAGES_TOKEN}}
+    password: ${{secrets.GH_PACKAGES_TOKEN}}
 
 updates:
   - package-ecosystem: nuget
