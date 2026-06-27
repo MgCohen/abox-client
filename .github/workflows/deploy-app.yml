@@ -4,7 +4,7 @@ name: Deploy main client
 # build/deploy work lives in the reusable engine (deploy-pages.yml).
 # push to main -> production, PR -> preview, manual dispatch.
 #
-# Paths cover the head + its shared UI (RCL) + the vendored server contracts,
+# Paths cover the head + its shared UI (RCL) + the Morph engine it's built on,
 # since a change to any of those changes what the client ships.
 
 on:
@@ -13,6 +13,7 @@ on:
     paths:
       - 'src/ABox.Client.Web/**'
       - 'src/ABox.Client.Ui/**'
+      - 'src/ABox.Morph/**'
       - 'nuget.config'
       - 'scripts/deploy-cloudflare-pages.sh'
       - '.github/workflows/deploy-pages.yml'
@@ -21,6 +22,7 @@ on:
     paths:
       - 'src/ABox.Client.Web/**'
       - 'src/ABox.Client.Ui/**'
+      - 'src/ABox.Morph/**'
       - 'nuget.config'
       - 'scripts/deploy-cloudflare-pages.sh'
       - '.github/workflows/deploy-pages.yml'

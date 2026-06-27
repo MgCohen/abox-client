@@ -5,12 +5,14 @@
 }
 
 :root {
-    /* Tell the UA we own both schemes so it skins native bits (scrollbars, form controls) to match
-       AND, crucially on mobile, so its algorithmic "auto dark / force dark" pass (Samsung Internet,
-       Chrome Android) backs off — that pass darkens our surface to a muddy brown and mangles the
-       neumorphic bevels. Light is the default; the dark mode (theme.dark.css) flips it to dark so the
-       UA chrome tracks data-theme rather than the OS. */
-    color-scheme: light;
+    /* Advertise that we render BOTH schemes ourselves (`light dark`, not just `light`). This is the
+       spec opt-out from the mobile UAs' algorithmic "auto dark / force dark" pass (Samsung Internet,
+       Chrome Android): a page that only declares `light` is treated as a light page and gets darkened
+       to a muddy brown with the neumorphic bevels mangled; one that declares `dark` support tells the
+       UA "I handle dark, leave my pixels alone." We pick the actual look via data-theme + tokens, so
+       the value here is purely the don't-touch-me signal. theme.dark.css narrows it to `dark` when a
+       dark theme is explicitly applied. */
+    color-scheme: light dark;
 
     --bg: #e7ddcd;
     --surface: #ece3d5;
