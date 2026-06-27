@@ -29,6 +29,12 @@ internal sealed class BrowserAccessAuth(HttpClient http, IConfiguration config, 
             // with a redirect to its login, which the browser won't expose to fetch).
             return false;
         }
+        catch (OperationCanceledException)
+        {
+            // Probe timed out / was cancelled — can't confirm a session. Treat as not-signed-in
+            // (offer sign-in) rather than letting it throw out of the caller's render path.
+            return false;
+        }
     }
 
     public async Task SignInAsync()
