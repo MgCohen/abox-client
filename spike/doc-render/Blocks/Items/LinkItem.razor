@@ -1,0 +1,29 @@
+@namespace DocRender.Blocks.Items
+@using DocRender.Parsing
+
+@* One link member — a preview card: favicon, title, host, and an optional blurb. The favicon comes
+   from a public service (spike-only; degrades to a neutral glyph offline). *@
+<MorphCard Class="block-member link-item">
+    <ChildContent>
+        <a class="link-row" href="@Url" target="_blank" rel="noopener noreferrer">
+            <span class="link-favicon" style="background-image:url('@Favicon')"></span>
+            <span class="link-text">
+                <span class="link-title">@(string.IsNullOrWhiteSpace(Member.Title) ? Host : Member.Title)</span>
+                <span class="link-url">@Host</span>
+            </span>
+            <span class="link-go" aria-hidden="true">↗</span>
+        </a>
+        @if (!string.IsNullOrWhiteSpace(Member.Body))
+        {
+            <div class="link-blurb"><MarkdownView Markdown="@Member.Body" /></div>
+        }
+    </ChildContent>
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public DocBlock Member { get; set; } = default!;
+
+    private string Url => Member.Attr("url") ?? "#";
+    private string Host => Uri.TryCreate(Url, UriKind.Absolute, out var u) ? u.Host : Url;
+    private string Favicon => $"https://www.google.com/s2/favicons?sz=32&domain={Host}";
+}

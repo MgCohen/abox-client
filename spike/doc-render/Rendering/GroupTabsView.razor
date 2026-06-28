@@ -1,0 +1,40 @@
+@namespace DocRender.Rendering
+@using DocRender.Parsing
+
+@* Renders a document's groups as TABS instead of stacked segments: one tab per group, the active
+   group's blocks composed below through the normal BlockView dispatch. An alternative presentation
+   of the same group data GroupView shows as a labelled band — useful for long docs where the groups
+   are peer sections (Overview / Plan / Open / …) rather than a reading sequence. *@
+<div class="grouptabs">
+    <div class="grouptab-bar" role="tablist">
+        @for (var i = 0; i < Groups.Count; i++)
+        {
+            var idx = i;
+            <button type="button"
+                    class="grouptab @(idx == _active ? "on" : "")"
+                    role="tab"
+                    aria-selected="@(idx == _active)"
+                    @onclick="() => _active = idx">
+                @(Groups[idx].Label ?? $"Group {idx + 1}")
+            </button>
+        }
+    </div>
+    <div class="grouptab-panel" role="tabpanel">
+        @if (Active is { } group)
+        {
+            @foreach (var block in group.Blocks)
+            {
+                <BlockView Block="block" />
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DocGroup> Groups { get; set; } = default!;
+
+    private int _active;
+
+    private DocGroup? Active =>
+        Groups.Count == 0 ? null : Groups[Math.Clamp(_active, 0, Groups.Count - 1)];
+}

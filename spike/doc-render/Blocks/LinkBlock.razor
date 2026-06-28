@@ -1,0 +1,11 @@
+@namespace DocRender.Blocks
+@inherits BlockBase
+
+@* PREVIEW render (not yet in the server catalog). A link collection: each member is a reference with
+   a `url` attr, an optional title and a body blurb. Rendered as preview cards via LinkItem. *@
+<CollectionLayout Title="@Block.Title" Label="@Block.Type" Type="@Block.Type">
+    @foreach (var m in Block.Members)
+    {
+        <LinkItem Member="m" />
+    }
+</CollectionLayout>

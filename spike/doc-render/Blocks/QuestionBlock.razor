@@ -2,6 +2,6 @@
 @inherits BlockBase
 
 @* question — the questions a research doc sets out to answer (titled-member collection). *@
-<CollectionLayout Title="@Block.Title" Label="@Block.Type">
+<CollectionLayout Title="@Block.Title" Label="@Block.Type" Type="@Block.Type">
     @foreach (var m in Block.Members) { <PlainItem Member="m" /> }
 </CollectionLayout>

@@ -1,0 +1,60 @@
+@namespace DocRender.Rendering
+@using DocRender.Parsing
+@using DocRender.Blocks.Items
+
+@* A collection whose members can be dragged into a new order — VISUAL ONLY: the reorder lives in
+   local component state and is never written back (persistence + a reorder wire op are server
+   hand-off items; see docs/doc-engine-render-findings.md). Demonstrates the interaction on a plain
+   collection (e.g. decisions) using the existing PlainItem render for each member. *@
+<CollectionLayout Title="@Block.Title" Label="@($"{Block.Type} · drag to reorder")" Type="@Block.Type">
+    @for (var i = 0; i < _order.Count; i++)
+    {
+        var idx = i;
+        var member = _order[idx];
+        <div class="reorder-item @(idx == _dragging ? "dragging" : "") @(idx == _over ? "over" : "")"
+             draggable="true"
+             @ondragstart="() => _dragging = idx"
+             @ondragend="EndDrag"
+             @ondragover:preventDefault="true"
+             @ondragover="() => OnOver(idx)"
+             @ondrop="EndDrag">
+            <span class="reorder-grip" aria-hidden="true">⠿</span>
+            <div class="reorder-body">
+                <PlainItem Member="member" />
+            </div>
+        </div>
+    }
+</CollectionLayout>
+
+@code {
+    [Parameter, EditorRequired] public DocBlock Block { get; set; } = default!;
+
+    private readonly List<DocBlock> _order = new();
+    private int? _dragging;
+    private int? _over;
+    private bool _seeded;
+
+    protected override void OnParametersSet()
+    {
+        if (_seeded) return;
+        _order.AddRange(Block.Members);
+        _seeded = true;
+    }
+
+    // Live-move the dragged item under the cursor so the list reflows as you drag.
+    private void OnOver(int idx)
+    {
+        _over = idx;
+        if (_dragging is not int from || from == idx) return;
+        var item = _order[from];
+        _order.RemoveAt(from);
+        _order.Insert(idx, item);
+        _dragging = idx;
+    }
+
+    private void EndDrag()
+    {
+        _dragging = null;
+        _over = null;
+    }
+}

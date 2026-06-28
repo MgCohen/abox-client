@@ -2,13 +2,17 @@
 
 @* Shared markup for the singular markdown blocks. The 1:1 prose components (SummaryBlock,
    ContextBlock, …) all delegate here — same chrome (BlockShell) + markdown body, differing only
-   in the label they pass. Splitting the components but sharing this layout keeps them DRY. *@
-<BlockShell Title="@Title" Label="@Label">
+   in the label/type they pass. Splitting the components but sharing this layout keeps them DRY.
+   `Type` flows to BlockShell's data-type hook; `Foldable` opts the block into collapse. *@
+<BlockShell Title="@Title" Label="@Label" Type="@Type" Foldable="Foldable" Collapsed="Collapsed">
     <MarkdownView Markdown="@Body" />
 </BlockShell>
 
 @code {
     [Parameter] public string? Title { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Type { get; set; }
     [Parameter] public string? Body { get; set; }
+    [Parameter] public bool Foldable { get; set; }
+    [Parameter] public bool Collapsed { get; set; }
 }

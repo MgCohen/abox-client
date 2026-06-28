@@ -1,21 +1,44 @@
 @namespace DocRender.Blocks
 
 @* Shared chrome for every block render: a small type label (shows which render fired — useful
-   for the spike) and the block's human title, then the render's content. *@
-<section class="block @ExtraClass">
-    <div class="attr-row">
-        <h2 class="block-title">@Title</h2>
-        @if (Label is not null)
-        {
-            <span class="block-label">@Label</span>
-        }
-    </div>
-    @ChildContent
+   for the spike) and the block's human title, then the render's content. The `Type` is emitted
+   as a `data-type` hook so the stylesheet can give each block family its own visual identity
+   (accent + icon) without any per-component CSS. When `Foldable`, the head doubles as a toggle
+   (native <details>) so the body can collapse — zero-JS, accessible, keyboard-friendly. *@
+<section class="block @ExtraClass" data-type="@Type">
+    @if (Foldable)
+    {
+        <details class="block-fold" open="@(!Collapsed)">
+            <summary class="block-head">
+                <h2 class="block-title">@Title</h2>
+                @if (Label is not null)
+                {
+                    <span class="block-label">@Label</span>
+                }
+                <span class="fold-caret" aria-hidden="true"></span>
+            </summary>
+            @ChildContent
+        </details>
+    }
+    else
+    {
+        <div class="attr-row block-head">
+            <h2 class="block-title">@Title</h2>
+            @if (Label is not null)
+            {
+                <span class="block-label">@Label</span>
+            }
+        </div>
+        @ChildContent
+    }
 </section>
 
 @code {
     [Parameter] public string? Title { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Type { get; set; }
     [Parameter] public string? ExtraClass { get; set; }
+    [Parameter] public bool Foldable { get; set; }
+    [Parameter] public bool Collapsed { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }

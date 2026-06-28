@@ -1,0 +1,27 @@
+@namespace DocRender.Blocks
+@inherits BlockBase
+
+@* PREVIEW render (not yet in the server catalog). An embed block: an external interactive surface
+   (Miro board, Figma, video, …) shown in a sandboxed iframe. `src` is the embed URL, `provider`
+   labels the source. The iframe is sandboxed defensively — see the external-integration research in
+   docs/doc-engine-render-findings.md for auth/CSP/oEmbed considerations. *@
+<BlockShell Title="@Block.Title" Label="@($"embed · {Provider}")" Type="embed" ExtraClass="embed" Foldable="true">
+    @if (!string.IsNullOrWhiteSpace(Block.Body))
+    {
+        <MarkdownView Markdown="@Block.Body" />
+    }
+    <div class="embed-frame">
+        <iframe src="@Src" title="@(Attr("title") ?? Block.Title)" loading="lazy"
+                allowfullscreen referrerpolicy="no-referrer"
+                sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
+    </div>
+    <p class="embed-src muted">embedded from
+        <a href="@Src" target="_blank" rel="noopener noreferrer">@Provider</a> ·
+        opens in a new tab if it can't frame
+    </p>
+</BlockShell>
+
+@code {
+    private string Src => Attr("src") ?? "";
+    private string Provider => Attr("provider") ?? "external";
+}
