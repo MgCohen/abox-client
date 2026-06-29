@@ -25,10 +25,23 @@ script) paths: `docs/deploy-cloudflare-pages.md` §4.2–§4.3.
 
 ## Sending the user content & files (screenshots, prints, video)
 
-Check whether the session is **cloud or local** first, then:
+**First, before any screenshot: is the change to a deployable app?** If what you changed renders
+in a front-end app that has a preview path — any `ABox.Client.*` head, `ABox.Morph.Demo`, or any
+`spike/*` app (anything `preview-deploy.yml` can build) — **don't screenshot it to show the user.**
+Publish or refresh a **live preview** and hand over the URL instead: arm the PR with the
+`preview:<app>` label (see "Preview any branch" above), and every push updates the same
+`https://<branch>.abox-previews.pages.dev`. A live, interactive preview the user opens in their own
+browser beats a static image every time — and it sidesteps the failure we keep hitting, where large
+screenshots silently fail to render on mobile (a tall full-page PNG shows as a broken-image chip).
+Only fall through to the file-sending rules below for artifacts with **no deploy path** — a
+generated diagram, a chart, a video, CLI output — or when the user explicitly asks for an image.
+
+When you do send a file: check whether the session is **cloud or local** first, then:
 
 - **Cloud / remote** (web, iOS, Dispatch): send with `SendUserFile` — it renders inline in
-  the chat.
+  the chat. Keep images **phone-sized**: capture a normal viewport (e.g. ≤ ~900 px wide, scale 1),
+  not a full-page strip — a multi-thousand-pixel-tall PNG won't decode on mobile and shows as a
+  broken chip.
 - **Local** (Claude Code Desktop / Code tab): `SendUserFile` only shows a dead file chip.
   Instead, write the file to **`.prints/`** (gitignored scratch dir at the repo root) and
   post a **repo-relative, forward-slash** link — e.g. `[grid.png](.prints/grid.png)` — which
