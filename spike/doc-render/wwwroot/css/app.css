@@ -357,6 +357,17 @@ body {
 .renderer-bar { align-items: center; }
 .renderer-picker { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
 
+/* Toolbar between the header and the well: the Rendered/Raw view toggle + the source path. */
+.renderer-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: .75rem; padding: 0 .35rem;
+}
+.renderer-modes { display: flex; gap: .4rem; }
+.renderer-source {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .74rem;
+    opacity: .55; color: var(--text, var(--ink));
+}
+
 /* The inset well — the recessed workspace the paper sits inside. */
 .renderer-well {
     padding: clamp(1rem, 4vw, 2.25rem);
@@ -375,6 +386,21 @@ body {
 }
 .renderer-paper > * + * { margin-top: 1rem; }
 .renderer-loading { text-align: center; padding: 2rem 0; }
+
+/* Raw source view — the document exactly as received, no renderers. */
+.renderer-paper.is-raw { padding: 0; background: var(--raw-bg, #f4f1ea); }
+.renderer-raw {
+    margin: 0;
+    padding: clamp(1rem, 3vw, 1.75rem);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .8rem; line-height: 1.55;
+    white-space: pre-wrap; word-break: break-word; tab-size: 2;
+    color: var(--ink);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root { --raw-bg: #191920; }
+}
 
 @media (prefers-color-scheme: dark) {
     :root { --paper: #1f1f27; }

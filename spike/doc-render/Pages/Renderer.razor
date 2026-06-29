@@ -7,7 +7,9 @@
 @* Doc-renderer demo. Frames the runtime doc render in *our Morph style*: a raised header band over
    a neumorphic inset "well", with a clean clear surface floated in the middle where the document is
    composed (DocView → doctype envelope → per-block renders). The well/chrome is the workspace; the
-   paper is the reading space. Built on top of PR #38 as a base for exploring style variations. *@
+   paper is the reading space. Built on top of PR #38 as a base for exploring style variations.
+   A Rendered/Raw toggle swaps the paper between the composed render and the document's raw markdown
+   source (front matter, INDEX, everything) — the un-rendered input, for comparing input vs output. *@
 <div class="renderer">
     <MorphHeader Class="renderer-bar" Title="Doc Renderer" Subtitle="Block document, composed live in the Morph workspace">
         <Actions>
@@ -23,17 +25,32 @@
         </Actions>
     </MorphHeader>
 
+    <div class="renderer-toolbar">
+        <div class="renderer-modes" role="group" aria-label="View mode">
+            <MorphButton Variant="@(_showRaw ? MorphButtonVariant.Secondary : MorphButtonVariant.Primary)"
+                         @onclick="() => _showRaw = false">Rendered</MorphButton>
+            <MorphButton Variant="@(_showRaw ? MorphButtonVariant.Primary : MorphButtonVariant.Secondary)"
+                         @onclick="() => _showRaw = true">Raw</MorphButton>
+        </div>
+        <code class="renderer-source">sample-docs/@_selected</code>
+    </div>
+
     <MorphSurface Style="MorphStyle.Inset" Class="renderer-well">
-        <div class="renderer-paper">
+        <div class="renderer-paper @(_showRaw ? "is-raw" : "")">
             @if (_error is { } err)
             {
                 <p class="unknown">Failed to load: @err</p>
             }
-            else if (_doc is null)
+            else if (_raw is null)
             {
                 <p class="muted renderer-loading">Loading…</p>
             }
-            else
+            else if (_showRaw)
+            {
+                @* The raw document, exactly as received — no parser, no block renders. *@
+                <pre class="renderer-raw">@_raw</pre>
+            }
+            else if (_doc is not null)
             {
                 <DocView Doc="_doc" />
             }
@@ -55,13 +72,15 @@
 
     private string _selected = Samples[0].File;
     private DocInstance? _doc;
+    private string? _raw;            // the markdown source — drives the Raw view and the loading gate
+    private bool _showRaw;           // false = rendered (default), true = raw source
     private string? _error;
 
     protected override Task OnInitializedAsync() => Load(_selected);
 
     private async Task Select(string file)
     {
-        if (file == _selected && _doc is not null) return;
+        if (file == _selected && _raw is not null) return;
         _selected = file;
         await Load(file);
     }
@@ -69,11 +88,12 @@
     private async Task Load(string file)
     {
         _doc = null;
+        _raw = null;
         _error = null;
         try
         {
-            var markdown = await Http.GetStringAsync($"sample-docs/{file}");
-            _doc = DocParser.Parse(markdown);
+            _raw = await Http.GetStringAsync($"sample-docs/{file}");
+            _doc = DocParser.Parse(_raw);
         }
         catch (Exception ex)
         {
