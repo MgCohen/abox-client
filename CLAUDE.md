@@ -25,18 +25,19 @@ script) paths: `docs/deploy-cloudflare-pages.md` §4.2–§4.3.
 
 ## Sending the user content & files (screenshots, prints, video)
 
-**First, before any screenshot: is the change to a deployable app?** If what you changed renders
-in a front-end app that has a preview path — any `ABox.Client.*` head, `ABox.Morph.Demo`, or any
-`spike/*` app (anything `preview-deploy.yml` can build) — **don't screenshot it to show the user.**
-Publish or refresh a **live preview** and hand over the URL instead: arm the PR with the
-`preview:<app>` label (see "Preview any branch" above), and every push updates the same
-`https://<branch>.abox-previews.pages.dev`. A live, interactive preview the user opens in their own
-browser beats a static image every time — and it sidesteps the failure we keep hitting, where large
-screenshots silently fail to render on mobile (a tall full-page PNG shows as a broken-image chip).
-Only fall through to the file-sending rules below for artifacts with **no deploy path** — a
-generated diagram, a chart, a video, CLI output — or when the user explicitly asks for an image.
+**Deployable app? Keep a live preview armed — by default.** If what you changed renders in a
+front-end app with a preview path — any `ABox.Client.*` head, `ABox.Morph.Demo`, or any `spike/*`
+app (anything `preview-deploy.yml` can build) — arm the PR with the `preview:<app>` label (see
+"Preview any branch" above). The deploy **auto-refreshes on every push** to the same
+`https://<branch>.abox-previews.pages.dev`, so once it's armed each commit hands the user a current,
+interactive preview for free — the best way to review a UI change. So default to having one armed;
+there's no per-commit step.
 
-When you do send a file: check whether the session is **cloud or local** first, then:
+This doesn't replace screenshots — they're still useful for pointing at a specific detail without
+making the user navigate, and the two complement each other. The one hard rule when you send an
+image is to keep it **phone-sized** (see the Cloud/remote note below) so it doesn't fail to render.
+
+When you send a file: check whether the session is **cloud or local** first, then:
 
 - **Cloud / remote** (web, iOS, Dispatch): send with `SendUserFile` — it renders inline in
   the chat. Keep images **phone-sized**: capture a normal viewport (e.g. ≤ ~900 px wide, scale 1),
