@@ -1,0 +1,31 @@
+name: Deploy doc-render spike (preview)
+
+# Caller for the throwaway doc-render spike (spike/doc-render). Lets us ship the
+# branch to a Cloudflare *preview* URL to test before merging — no production
+# impact. The build/deploy work lives in the reusable engine (deploy-pages.yml).
+#
+# It deploys to the existing `abox-demo` Pages project: a non-`main` branch only
+# ever produces a per-branch PREVIEW there (https://<branch>.abox-demo.pages.dev),
+# never production (which is main -> the Morph demo). Reusing the project avoids a
+# one-time dashboard project-create; swap `pages_project` to a dedicated project
+# (e.g. abox-doc-render) once it exists. The spike needs no backend and no private
+# feed (it references only ABox.Morph), so it deploys exactly like the demo.
+#
+# Spike-only, so there is no push-to-main trigger — previews on PR + manual only.
+
+on:
+  pull_request:
+    paths:
+      - 'spike/doc-render/**'
+      - 'scripts/deploy-cloudflare-pages.sh'
+      - '.github/workflows/deploy-pages.yml'
+      - '.github/workflows/deploy-doc-render.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/deploy-pages.yml
+    with:
+      project_path: spike/doc-render
+      pages_project: abox-demo
+    secrets: inherit
