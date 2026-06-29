@@ -176,6 +176,23 @@ entirely by a PR label, so it works on any branch and any app.
     work from any branch immediately.
 - **Off by default:** no `preview:*` label → nothing deploys.
 
+**Two ways to arm / disarm the label:**
+
+- **Manually (you, in the GitHub UI):** on the PR, open the **Labels** picker in
+  the right sidebar and add `preview:demo` (or `preview:client`, or
+  `preview:<project path>`). The preview URL appears as a PR comment within a
+  couple of minutes. To tear down, remove that label (or close/merge the PR, or
+  delete the branch).
+- **Programmatically (an agent, e.g. Claude):** add/remove the label via the
+  GitHub API — `gh pr edit <number> --add-label preview:demo` (and
+  `--remove-label preview:demo` to tear down), or the GitHub **MCP** `issue_write`
+  tool (update `labels`). The deploy posts the URL as a PR comment **and** prints
+  it in the run log's "Build & deploy preview" step. **Do not run `wrangler` from
+  a cloud agent session** — there are no Cloudflare credentials there; setting the
+  label hands the deploy to CI, which holds the secrets. (To drive a deploy
+  *without* a PR/label, use the manual script in §4.3 — but that also needs creds,
+  so it's a local-machine path, not a cloud-agent one.)
+
 > Why labels and not `paths:`? Previewable work isn't confined to one folder — an
 > engine or client refactor happens in place on a normally-named branch. Keying on
 > a label (not file paths or a branch prefix) means *any* branch can opt in, and
@@ -194,9 +211,15 @@ bash scripts/deploy-cloudflare-pages.sh src/ABox.Morph.Demo abox-demo test-thing
 
 # branch omitted -> inferred from the branch you're currently on
 bash scripts/deploy-cloudflare-pages.sh src/ABox.Morph.Demo abox-demo
+
+# fully-manual preview, no PR/label needed -> https://my-branch.abox-previews.pages.dev
+bash scripts/deploy-cloudflare-pages.sh src/ABox.Morph.Demo abox-previews my-branch
 ```
 
-The script prints the deployed URL at the end.
+The script prints the deployed URL at the end. This is the manual equivalent of
+the label-armed previews (§4.2): same project (`abox-previews`), same per-branch
+alias, but you drive it yourself and it needs Cloudflare creds locally
+(`wrangler login`, or the two env vars — see §3.4).
 
 ---
 
