@@ -1,0 +1,83 @@
+@page "/renderer"
+@namespace DocRender.Pages
+@using DocRender.Parsing
+@using DocRender.Rendering
+@inject HttpClient Http
+
+@* Doc-renderer demo. Frames the runtime doc render in *our Morph style*: a raised header band over
+   a neumorphic inset "well", with a clean clear surface floated in the middle where the document is
+   composed (DocView → doctype envelope → per-block renders). The well/chrome is the workspace; the
+   paper is the reading space. Built on top of PR #38 as a base for exploring style variations. *@
+<div class="renderer">
+    <MorphHeader Class="renderer-bar" Title="Doc Renderer" Subtitle="Block document, composed live in the Morph workspace">
+        <Actions>
+            <div class="renderer-picker">
+                @foreach (var s in Samples)
+                {
+                    <MorphButton Variant="@(s.File == _selected ? MorphButtonVariant.Primary : MorphButtonVariant.Secondary)"
+                                 @onclick="() => Select(s.File)">
+                        @s.Label
+                    </MorphButton>
+                }
+            </div>
+        </Actions>
+    </MorphHeader>
+
+    <MorphSurface Style="MorphStyle.Inset" Class="renderer-well">
+        <div class="renderer-paper">
+            @if (_error is { } err)
+            {
+                <p class="unknown">Failed to load: @err</p>
+            }
+            else if (_doc is null)
+            {
+                <p class="muted renderer-loading">Loading…</p>
+            }
+            else
+            {
+                <DocView Doc="_doc" />
+            }
+        </div>
+    </MorphSurface>
+</div>
+
+@code {
+    private sealed record Sample(string File, string Label);
+
+    // The bundled instances under wwwroot/sample-docs (the server doc-endpoint stand-in).
+    private static readonly Sample[] Samples =
+    [
+        new("git-feature.plan.md", "git-feature"),
+        new("claude-stop-hook.plan.md", "claude-stop-hook"),
+        new("grouped.plan.md", "grouped"),
+        new("odysseus.research.md", "odysseus"),
+    ];
+
+    private string _selected = Samples[0].File;
+    private DocInstance? _doc;
+    private string? _error;
+
+    protected override Task OnInitializedAsync() => Load(_selected);
+
+    private async Task Select(string file)
+    {
+        if (file == _selected && _doc is not null) return;
+        _selected = file;
+        await Load(file);
+    }
+
+    private async Task Load(string file)
+    {
+        _doc = null;
+        _error = null;
+        try
+        {
+            var markdown = await Http.GetStringAsync($"sample-docs/{file}");
+            _doc = DocParser.Parse(markdown);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}
