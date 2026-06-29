@@ -72,6 +72,7 @@ Apps wired up today:
 | --- | --- | --- | --- | --- |
 | Morph demo / sandbox | `src/ABox.Morph.Demo` | `abox-demo` | `deploy-demo.yml` | No — fully self-contained |
 | Main client | `src/ABox.Client.Web` | `abox-app` | `deploy-app.yml` | Yes — loads with empty data until the API is reachable (see §7) |
+| Doc-render (spike) | `spike/doc-render` | `abox-doc-render` | `deploy-doc-render.yml` | No — references only `ABox.Morph` |
 
 > **Previews are separate from this table.** The rows above are *production* apps,
 > each with its own caller and Pages project, published on push to `main`. To
