@@ -3,7 +3,7 @@ using Microsoft.JSInterop;
 
 namespace ABox.Morph;
 
-public abstract class MorphStageBase : ComponentBase
+public abstract class MorphStageBase : ComponentBase, IDisposable
 {
     [Inject] protected MorphOptions Options { get; set; } = default!;
     [Inject] protected MorphInterop Interop { get; set; } = default!;
@@ -16,6 +16,7 @@ public abstract class MorphStageBase : ComponentBase
     protected ElementReference StageElement { get; set; }
 
     private readonly PhaseCompletion _completion = new();
+    private readonly CancellationTokenSource _cts = new();
 
     protected MorphStageBase() => RootContext = new MorphStageContext(0, ReportDepth);
 
@@ -40,16 +41,20 @@ public abstract class MorphStageBase : ComponentBase
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_completion.TryBeginWait(out var generation))
+        if (_cts.IsCancellationRequested || !_completion.TryBeginWait(out var generation))
             return;
 
         try
         {
-            await Interop.WaitForAnimationsAsync(StageElement);
+            await Interop.WaitForAnimationsAsync(StageElement).WaitAsync(_cts.Token);
         }
         catch (JSException)
         {
             // AbortError: the phase was superseded mid-flight; the generation check discards it.
+        }
+        catch (OperationCanceledException)
+        {
+            return;   // disposed mid-wait — drop the continuation without completing the phase
         }
 
         _completion.CompleteIfCurrent(generation);
@@ -57,12 +62,24 @@ public abstract class MorphStageBase : ComponentBase
 
     protected async Task<bool> RunPhaseAsync(MorphPhase phase)
     {
+        if (_cts.IsCancellationRequested)
+            return false;
+
         var (generation, completion) = _completion.Begin();
         Phase = phase;
         StateHasChanged();
 
         if (!Options.ReducedMotion)
-            await completion;
+        {
+            try
+            {
+                await completion.WaitAsync(_cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return false;   // disposed mid-phase — abandon without settling
+            }
+        }
 
         if (!_completion.IsCurrent(generation))
             return false;
@@ -155,10 +172,17 @@ public abstract class MorphStageBase : ComponentBase
 
     protected async Task HoldAtEmptyAsync()
     {
-        if (Options.ReducedMotion || Options.SwapDelay <= 0)
+        if (Options.ReducedMotion || Options.SwapDelay <= 0 || _cts.IsCancellationRequested)
             return;
 
-        await Task.Delay(Options.SwapDelay);
+        try
+        {
+            await Task.Delay(Options.SwapDelay, _cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // disposed during the swap hold — fall through; the next phase short-circuits
+        }
     }
 
     protected void ResetDepth()
@@ -170,5 +194,15 @@ public abstract class MorphStageBase : ComponentBase
     {
         Phase = MorphPhase.Idle;
         StateHasChanged();
+    }
+
+    // Disposal cancels any in-flight phase wait / swap-hold / animation await, so a component torn
+    // down mid-transition doesn't leave a continuation dangling (holding the instance until the JS
+    // await resolves — or forever, on a dropped circuit). Virtual so MorphRouteStage can extend it;
+    // the generation kernel still guards superseded (non-disposal) transitions.
+    public virtual void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
     }
 }
