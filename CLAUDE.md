@@ -11,6 +11,18 @@ the source of live data and the origin of some shared tooling (e.g. the
 Deploying the front-end apps to public Cloudflare Pages URLs (GitHub Actions +
 Wrangler, with branch previews): `docs/deploy-cloudflare-pages.md`.
 
+**Preview any branch (label-armed) — agent how-to.** To give a PR a live preview,
+add a `preview:<app>` label to it: `preview:demo` → `src/ABox.Morph.Demo`,
+`preview:client` → `src/ABox.Client.Web`, or `preview:<project path>` (e.g.
+`preview:spike/doc-render`) for anything else. CI then deploys it to
+`https://<branch>.abox-previews.pages.dev` and comments the URL on the PR; every
+push refreshes it. Remove the label (or close/merge the PR, or delete the branch)
+to tear it down. Set/remove the label with the GitHub MCP `issue_write` tool
+(update `labels`) or `gh pr edit <n> --add-label/--remove-label`. **Don't run
+`wrangler` in a cloud session — no Cloudflare creds there; the label hands the
+deploy to CI, which has the secrets.** Full lifecycle + the manual (human / local
+script) paths: `docs/deploy-cloudflare-pages.md` §4.2–§4.3.
+
 ## Sending the user content & files (screenshots, prints, video)
 
 Check whether the session is **cloud or local** first, then:

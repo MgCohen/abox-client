@@ -1,0 +1,137 @@
+name: Branch preview (teardown)
+
+# Tears down a branch's preview (deletes its Cloudflare deployments + alias) when the
+# preview is "disarmed". Three triggers:
+#   - the `preview:<app>` label is removed from the PR  (unlabeled)
+#   - the PR is closed or merged                        (closed)
+#   - the branch is deleted                             (delete)
+#
+# NOTE: the `delete` (branch-deletion) trigger only becomes active once this workflow is
+# on the repo's DEFAULT branch — GitHub runs non-PR triggers from the default branch only.
+# The unlabeled/closed paths work immediately from the PR branch. So branch-delete cleanup
+# turns on after this merges to main; until then, remove the label or close the PR.
+
+on:
+  pull_request:
+    types: [unlabeled, closed]
+  delete:
+
+# Shared group with preview-deploy.yml so a teardown never runs concurrently with a deploy
+# for the same branch. cancel-in-progress: false — a teardown should not be cancelled, and
+# it queues behind any in-flight deploy so it deletes the deployment that deploy creates.
+concurrency:
+  group: preview-${{ github.event.pull_request.head.ref || github.event.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: write   # to remove the sticky preview comment on the PR (PR comments use this scope)
+
+jobs:
+  teardown:
+    name: Delete preview
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Decide whether to tear down, and for which branch
+        id: gate
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            let branch = '', proceed = false;
+            if (context.eventName === 'delete') {
+              if (context.payload.ref_type === 'branch') { branch = context.payload.ref; proceed = true; }
+            } else if (context.eventName === 'pull_request') {
+              branch = context.payload.pull_request.head.ref;
+              if (context.payload.action === 'unlabeled') {
+                // Tear down only when the removed label was a preview:* AND no other preview:*
+                // remains (a PR may carry more than one; a remaining one is still armed and
+                // shares the branch alias, so we must not delete it).
+                const removedPreview = (context.payload.label?.name || '').startsWith('preview:');
+                const stillArmed = context.payload.pull_request.labels.some(l => l.name.startsWith('preview:'));
+                proceed = removedPreview && !stillArmed;
+              } else if (context.payload.action === 'closed') {
+                proceed = context.payload.pull_request.labels.some(l => l.name.startsWith('preview:'));
+              }
+            }
+            if (proceed) core.info(`Tearing down preview for branch '${branch}'.`);
+            else core.info('No matching preview to tear down — skipping.');
+            core.setOutput('branch', branch);
+            core.setOutput('proceed', proceed ? 'true' : 'false');
+            // PR number is available for pull_request events (used to clean the sticky comment).
+            core.setOutput('pr', context.payload.pull_request?.number?.toString() || '');
+
+      - name: Delete the branch's Cloudflare deployments
+        if: steps.gate.outputs.proceed == 'true'
+        env:
+          BRANCH: ${{ steps.gate.outputs.branch }}
+        run: |
+          set -euo pipefail
+          # Strip stray whitespace from the secrets — a trailing newline/space corrupts the
+          # /accounts/<id>/ API route (Cloudflare error 7003), here baked into the URL.
+          acct="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')"
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          proj="abox-previews"
+          api="https://api.cloudflare.com/client/v4/accounts/${acct}/pages/projects/${proj}/deployments"
+          auth=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}")
+
+          # The project may not exist yet (nothing ever deployed) — that's a no-op success.
+          probe=$(curl -s "${api}?page=1&per_page=1" "${auth[@]}")
+          if [ "$(echo "$probe" | jq -r '.success')" != "true" ]; then
+            echo "No deployments to remove for '${proj}' (project absent or empty). Nothing to do."
+            exit 0
+          fi
+
+          # Collect every deployment id whose recorded branch matches, paging through, THEN
+          # delete — so deletions don't disturb the pages we're still reading.
+          ids=""
+          last_full_page=0
+          for page in $(seq 1 40); do
+            resp=$(curl -s "${api}?page=${page}&per_page=25" "${auth[@]}")
+            if [ "$(echo "$resp" | jq -r '.success')" != "true" ]; then
+              echo "Warning: Cloudflare API error while paging deployments (page ${page}); stopping early — some deployments for '${BRANCH}' may remain."
+              break
+            fi
+            cnt=$(echo "$resp" | jq '.result | length')
+            [ "$cnt" -eq 0 ] && break
+            match=$(echo "$resp" | jq -r --arg b "$BRANCH" '.result[] | select(.deployment_trigger.metadata.branch == $b) | .id')
+            ids="${ids} ${match}"
+            [ "$cnt" -eq 25 ] && last_full_page=$page
+          done
+          if [ "$last_full_page" -eq 40 ]; then
+            echo "Warning: hit the 40-page (1000-deployment) scan cap; if this branch had more, some may remain."
+          fi
+
+          deleted=0
+          for id in $ids; do
+            [ -z "$id" ] && continue
+            # force=true so the current alias/latest deployment can be removed too.
+            if curl -s -X DELETE "${api}/${id}?force=true" "${auth[@]}" | jq -e '.success' >/dev/null; then
+              deleted=$((deleted + 1))
+            else
+              echo "Warning: failed to delete deployment ${id}"
+            fi
+          done
+          echo "Deleted ${deleted} deployment(s) for branch '${BRANCH}'."
+
+      - name: Remove the sticky preview comment
+        if: steps.gate.outputs.proceed == 'true' && steps.gate.outputs.pr != ''
+        uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ steps.gate.outputs.pr }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const marker = '<!-- preview-url -->';
+            const { owner, repo } = context.repo;
+            const issue_number = Number(process.env.PR_NUMBER);
+            const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number });
+            for (const c of comments) {
+              if (c.body && c.body.includes(marker)) {
+                await github.rest.issues.deleteComment({ owner, repo, comment_id: c.id });
+                core.info(`Removed preview comment ${c.id}.`);
+              }
+            }
