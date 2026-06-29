@@ -18,7 +18,7 @@ on:
 
 permissions:
   contents: read
-  issues: write          # to remove the sticky preview comment on the PR
+  pull-requests: write   # to remove the sticky preview comment on the PR (PR comments use this scope)
 
 jobs:
   teardown:
