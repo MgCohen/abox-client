@@ -58,27 +58,34 @@ with its own stable URL — this is how you ship a branch to test before merging
 | --- | --- |
 | `scripts/deploy-cloudflare-pages.sh` | The single deploy primitive. Builds one app and uploads it. Generic — takes `<project-path> <pages-project-name> [branch]`, no repo-specific values baked in. |
 | `.github/workflows/deploy-pages.yml` | **Reusable engine.** All the CI build/deploy boilerplate, once. Has no triggers of its own (`on: workflow_call`) — it runs only when a caller invokes it, with the app passed as inputs (`project_path`, `pages_project`). |
-| `.github/workflows/deploy-demo.yml` | **Caller** for the demo. Holds the triggers (push to `main`, PRs, manual dispatch) and its `paths:` filter; calls the engine with the demo's two values. |
-| `.github/workflows/deploy-app.yml` | **Caller** for the main client. Same shape, the client's values + `paths:`. |
+| `.github/workflows/deploy-production.yml` | **The one production caller.** Holds the trigger (push to `main`, plus manual dispatch) and a **matrix** of every production app; calls the engine once per app. No `paths:` filters — every push to `main` redeploys all apps (a no-op for unchanged static bundles). |
 | `.github/workflows/preview-deploy.yml` | **Label-armed branch preview** (deploy). On a PR, a `preview:<app>` label arms it; every push then redeploys the chosen app to a per-branch alias on the shared `abox-previews` project. Self-contained (calls the deploy *script* directly, not the engine) and auto-creates the project on first use. See §4.2. |
 | `.github/workflows/preview-teardown.yml` | **Label-armed branch preview** (teardown). Deletes a branch's deployments **and** the PR comment when the label is removed, the PR is closed/merged, or the branch is deleted. See §4.2. |
 | `docs/deploy-cloudflare-pages.md` | This document. |
 
-The split is deliberate: the **engine** owns *how* to build+deploy (one place to fix or improve); each **caller** owns *when* and *which app* (~12 lines). Adding an app never edits the engine — see §5.
+The split is deliberate: the **engine** owns *how* to build+deploy (one place to fix or improve); the **production caller** owns *when* (push to `main`) and *which apps* (the matrix). Adding an app is a one-line matrix row, never an engine edit — see §5.
 
-Apps wired up today:
+> **Why no `paths:` filters?** They were brittle and implicit: a shared change
+> (e.g. `src/ABox.Morph/**`, which both the client and the demo build on) had to be
+> listed in *every* app's filter or that app silently wouldn't redeploy, and you
+> couldn't tell from a PR what would ship. Deploying **all** apps on every push to
+> `main` is deterministic instead — production always equals `main`. The cost is a
+> few redundant builds per merge, which is cheap for static WASM (and an unchanged
+> bundle re-uploads as a no-op).
 
-| App | Project path | Pages project | Caller | Needs backend? |
-| --- | --- | --- | --- | --- |
-| Morph demo / sandbox | `src/ABox.Morph.Demo` | `abox-demo` | `deploy-demo.yml` | No — fully self-contained |
-| Main client | `src/ABox.Client.Web` | `abox-app` | `deploy-app.yml` | Yes — loads with empty data until the API is reachable (see §7) |
-| Doc-render (spike) | `spike/doc-render` | `abox-doc-render` | `deploy-doc-render.yml` | No — references only `ABox.Morph` |
+Apps wired up today (all rows of the matrix in `deploy-production.yml`):
+
+| App | Project path | Pages project | Needs backend? |
+| --- | --- | --- | --- |
+| Morph demo / sandbox | `src/ABox.Morph.Demo` | `abox-demo` | No — fully self-contained |
+| Main client | `src/ABox.Client.Web` | `abox-app` | Yes — loads with empty data until the API is reachable (see §7) |
+| Doc-render (spike) | `spike/doc-render` | `abox-doc-render` | No — references only `ABox.Morph` |
 
 > **Previews are separate from this table.** The rows above are *production* apps,
-> each with its own caller and Pages project, published on push to `main`. To
-> preview **any branch** — an in-place engine/client change *or* a spike — you do
-> **not** add a caller: use the **label-armed preview** system (§4.2), which deploys
-> to one shared **`abox-previews`** project that is created automatically on first use.
+> each with its own Pages project, published on push to `main`. To preview **any
+> branch** — an in-place engine/client change *or* a spike — you do **not** add a
+> matrix row: use the **label-armed preview** system (§4.2), which deploys to one
+> shared **`abox-previews`** project that is created automatically on first use.
 
 ---
 
@@ -140,14 +147,17 @@ Wrangler is installed globally already; if not: `npm install -g wrangler`.
 
 ### 4.1 Production deploys (automatic)
 
-Just use git — the per-app callers (`deploy-demo.yml`, `deploy-app.yml`) handle it:
+Just use git — the single production workflow (`deploy-production.yml`) handles it:
 
-- **Push to `main`** → production deploy (`abox-demo`, `abox-app`).
-- **Actions tab → pick the app's workflow ("Deploy demo app" / "Deploy main
-  client") → Run workflow** → manual deploy of the current ref.
-- Those callers also deploy a preview when a PR touches *their* app's source
-  `paths:`. That's incidental to the production app; to preview **any** branch or
-  app on demand, use §4.2.
+- **Push to `main`** → production deploy of **every** app in the matrix
+  (`abox-app`, `abox-demo`, `abox-doc-render`). No `paths:` filter: each push
+  redeploys all apps, so production always matches `main`. Unchanged static
+  bundles re-upload as a cheap no-op. The matrix legs run in parallel and one
+  app's failure does not cancel the others (`fail-fast: false`).
+- **Actions tab → "Deploy production" → Run workflow** → manual deploy of the
+  current ref (also all apps).
+- Production never produces a preview. To preview **any** branch or app before
+  merging, use the label-armed system in §4.2.
 
 ### 4.2 Preview any branch on demand (label-armed)
 
@@ -231,28 +241,21 @@ alias, but you drive it yourself and it needs Cloudflare creds locally
 > permanent deploy), don't add anything here — use the label-armed preview system
 > (§4.2).
 
-You never touch the engine (`deploy-pages.yml`). Copy an existing **caller** and
-change three things:
+You never touch the engine (`deploy-pages.yml`). Add **one row** to the matrix in
+`deploy-production.yml`:
 
-1. Copy `.github/workflows/deploy-app.yml` to `.github/workflows/deploy-<name>.yml`.
-2. In the copy, set the two `with:` values to the new app:
+1. In `.github/workflows/deploy-production.yml`, add an entry under
+   `strategy.matrix.include`:
 
    ```yaml
-   jobs:
-     deploy:
-       uses: ./.github/workflows/deploy-pages.yml
-       with:
-         project_path: src/My.New.App
-         pages_project: my-new-app
-       secrets: inherit
+   - project_path: src/My.New.App
+     pages_project: my-new-app
    ```
 
-3. Update its `paths:` filters (in both `push` and `pull_request`) to the new
-   app's source folder(s) — and point the self-reference at the new filename
-   (`.github/workflows/deploy-<name>.yml`).
-4. One-time: `wrangler pages project create my-new-app --production-branch=main`.
+2. One-time: `wrangler pages project create my-new-app --production-branch=main`.
 
-That's it — the engine and the deploy script are untouched.
+That's it — no `paths:` to maintain, no new file, and the engine + deploy script
+are untouched. The next push to `main` deploys it alongside the others.
 
 ---
 
@@ -260,13 +263,13 @@ That's it — the engine and the deploy script are untouched.
 
 For another **static front-end** repo (the deploy primitive assumes a
 `dotnet publish` that yields `wwwroot/`), copy the *pattern*: engine + one
-caller per app + the deploy script + this doc.
+production caller with an app matrix + the deploy script + this doc.
 
 1. Copy `scripts/deploy-cloudflare-pages.sh`, the engine
-   `.github/workflows/deploy-pages.yml`, and one caller (e.g.
-   `deploy-app.yml`) into the new repo.
-2. In the caller, set the two `with:` values (project path + Pages project) and
-   the `paths:` filters. The engine needs no edits.
+   `.github/workflows/deploy-pages.yml`, and the production caller
+   `.github/workflows/deploy-production.yml` into the new repo.
+2. In the caller, set the matrix rows (project path + Pages project per app).
+   The engine needs no edits.
 3. Add `publish/` (and `.wrangler/`) to the new repo's `.gitignore`, and pin
    `*.sh` to LF in `.gitattributes` (CI runs them on Linux).
 4. Do the one-time setup in §3 (token + secrets reuse across repos in the same
@@ -276,7 +279,7 @@ caller per app + the deploy script + this doc.
 > **Not every repo is a Pages app.** Cloudflare Pages only hosts *static* output.
 > The **ABox.Server** backend is a running .NET service, not static files, so it
 > can **not** use this *Pages* engine. Reuse the **same shape** — a reusable
-> engine + thin per-app callers + the secrets + a deploy script + this doc — but
+> engine + one thin caller + the secrets + a deploy script + this doc — but
 > give it its own engine whose deploy step ships a service (container/host)
 > instead of uploading a folder to Pages. Static front-ends (`app`, `demo`,
 > `otherApp`) share the Pages engine; a backend gets its own.

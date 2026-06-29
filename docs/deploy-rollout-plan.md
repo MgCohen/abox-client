@@ -4,6 +4,13 @@ Status + acceptance tracker for getting the ABox front-end apps onto public,
 shareable URLs. This is the **plan**; the **how-to** lives in
 [`deploy-cloudflare-pages.md`](deploy-cloudflare-pages.md).
 
+> **Superseded (later):** the per-app callers this plan describes
+> (`deploy-demo.yml` / `deploy-app.yml` / `deploy-doc-render.yml`, each with its
+> own `paths:` filter) were consolidated into a single matrix-driven
+> `deploy-production.yml` that deploys all apps on every push to `main` (no path
+> filters). The notes below are kept as a point-in-time record; for the current
+> shape see [`deploy-cloudflare-pages.md`](deploy-cloudflare-pages.md).
+
 ---
 
 ## Goal & scope

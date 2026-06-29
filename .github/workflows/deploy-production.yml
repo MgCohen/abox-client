@@ -1,0 +1,44 @@
+name: Deploy production
+
+# ONE production deploy for ALL front-end apps. Every push to `main` rebuilds and
+# redeploys every app to its own Cloudflare Pages project. The apps are static WASM
+# bundles, so redeploying an unchanged one is a cheap no-op — and in exchange there are
+# NO path filters to maintain: `main` is the source of truth, so production always
+# matches `main`, with nothing to keep in sync and nothing that can silently go stale.
+#
+# This replaces the former per-app callers (deploy-app / deploy-demo / deploy-doc-render),
+# each of which duplicated the same trigger boilerplate and a hand-maintained `paths:`
+# filter. The build/deploy work still lives once in the reusable engine (deploy-pages.yml);
+# this file just fans it out over the app matrix.
+#
+# Previews are a SEPARATE, label-armed system (preview-deploy.yml / preview-teardown.yml):
+# a `preview:<app>` label on a PR deploys that branch to the shared `abox-previews` project.
+# Production never previews and previews never touch production — see docs/deploy-cloudflare-pages.md.
+#
+# ADD AN APP: add one row to the matrix below (its project path + Cloudflare Pages project)
+# and create the project once (`wrangler pages project create <name> --production-branch=main`).
+# Nothing else to touch.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: ${{ matrix.pages_project }}
+    strategy:
+      fail-fast: false   # one app's failure must not cancel the others
+      matrix:
+        include:
+          - project_path: src/ABox.Client.Web
+            pages_project: abox-app
+          - project_path: src/ABox.Morph.Demo
+            pages_project: abox-demo
+          - project_path: spike/doc-render
+            pages_project: abox-doc-render
+    uses: ./.github/workflows/deploy-pages.yml
+    with:
+      project_path: ${{ matrix.project_path }}
+      pages_project: ${{ matrix.pages_project }}
+    secrets: inherit

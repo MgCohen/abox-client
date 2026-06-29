@@ -3,14 +3,14 @@ name: Deploy to Cloudflare Pages (engine)
 # ---------------------------------------------------------------------------
 # REUSABLE ENGINE — builds one Blazor WASM app and uploads it to Cloudflare
 # Pages via Wrangler (Direct Upload). It holds ALL the build/deploy boilerplate
-# exactly once; per-app workflows just *call* it (see deploy-demo.yml /
-# deploy-app.yml) and pass the app as inputs.
+# exactly once; the production workflow (deploy-production.yml) *calls* it once
+# per app via a matrix, passing the app as inputs.
 #
 # This file has no triggers of its own (only `workflow_call`), so it never runs
-# on its own — a caller decides WHEN (push / PR / manual) and WHICH app.
+# on its own — the caller decides WHEN (push to main / manual) and WHICH app.
 #
-# ADD AN APP: don't touch this file. Copy a caller (deploy-*.yml), change its
-# two `with:` values and its `paths:` filter. See docs/deploy-cloudflare-pages.md.
+# ADD AN APP: don't touch this file. Add a row to the matrix in
+# deploy-production.yml. See docs/deploy-cloudflare-pages.md.
 #
 # REQUIRED REPO SECRETS (passed down by callers via `secrets: inherit`):
 #   CLOUDFLARE_API_TOKEN   - token with the "Cloudflare Pages: Edit" permission
