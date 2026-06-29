@@ -16,6 +16,13 @@ on:
     types: [unlabeled, closed]
   delete:
 
+# Shared group with preview-deploy.yml so a teardown never runs concurrently with a deploy
+# for the same branch. cancel-in-progress: false — a teardown should not be cancelled, and
+# it queues behind any in-flight deploy so it deletes the deployment that deploy creates.
+concurrency:
+  group: preview-${{ github.event.pull_request.head.ref || github.event.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
   pull-requests: write   # to remove the sticky preview comment on the PR (PR comments use this scope)
@@ -40,7 +47,12 @@ jobs:
             } else if (context.eventName === 'pull_request') {
               branch = context.payload.pull_request.head.ref;
               if (context.payload.action === 'unlabeled') {
-                proceed = (context.payload.label?.name || '').startsWith('preview:');
+                // Tear down only when the removed label was a preview:* AND no other preview:*
+                // remains (a PR may carry more than one; a remaining one is still armed and
+                // shares the branch alias, so we must not delete it).
+                const removedPreview = (context.payload.label?.name || '').startsWith('preview:');
+                const stillArmed = context.payload.pull_request.labels.some(l => l.name.startsWith('preview:'));
+                proceed = removedPreview && !stillArmed;
               } else if (context.payload.action === 'closed') {
                 proceed = context.payload.pull_request.labels.some(l => l.name.startsWith('preview:'));
               }
@@ -76,14 +88,22 @@ jobs:
           # Collect every deployment id whose recorded branch matches, paging through, THEN
           # delete — so deletions don't disturb the pages we're still reading.
           ids=""
+          last_full_page=0
           for page in $(seq 1 40); do
             resp=$(curl -s "${api}?page=${page}&per_page=25" "${auth[@]}")
-            [ "$(echo "$resp" | jq -r '.success')" = "true" ] || break
+            if [ "$(echo "$resp" | jq -r '.success')" != "true" ]; then
+              echo "Warning: Cloudflare API error while paging deployments (page ${page}); stopping early — some deployments for '${BRANCH}' may remain."
+              break
+            fi
             cnt=$(echo "$resp" | jq '.result | length')
             [ "$cnt" -eq 0 ] && break
             match=$(echo "$resp" | jq -r --arg b "$BRANCH" '.result[] | select(.deployment_trigger.metadata.branch == $b) | .id')
             ids="${ids} ${match}"
+            [ "$cnt" -eq 25 ] && last_full_page=$page
           done
+          if [ "$last_full_page" -eq 40 ]; then
+            echo "Warning: hit the 40-page (1000-deployment) scan cap; if this branch had more, some may remain."
+          fi
 
           deleted=0
           for id in $ids; do
@@ -100,12 +120,14 @@ jobs:
       - name: Remove the sticky preview comment
         if: steps.gate.outputs.proceed == 'true' && steps.gate.outputs.pr != ''
         uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ steps.gate.outputs.pr }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
             const marker = '<!-- preview-url -->';
             const { owner, repo } = context.repo;
-            const issue_number = Number('${{ steps.gate.outputs.pr }}');
+            const issue_number = Number(process.env.PR_NUMBER);
             const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number });
             for (const c of comments) {
               if (c.body && c.body.includes(marker)) {

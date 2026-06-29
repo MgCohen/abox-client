@@ -18,10 +18,12 @@ on:
   pull_request:
     types: [labeled, synchronize, reopened]
 
-# Newer push to the same branch wins; different branches never cancel each other,
-# so parallel previews proceed independently.
+# Shared group with preview-teardown.yml: a deploy and a teardown for the SAME branch must
+# never run at once (a teardown racing a deploy could leave the just-created deployment
+# orphaned). A newer push supersedes an older in-flight deploy for the branch; different
+# branches never block each other, so parallel previews proceed independently.
 concurrency:
-  group: preview-deploy-${{ github.event.pull_request.head.ref }}
+  group: preview-${{ github.event.pull_request.head.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -53,6 +55,11 @@ jobs:
               return;
             }
             const val = pre.slice('preview:'.length).trim();
+            if (!val) {
+              core.warning(`Label "${pre}" has no app value — use preview:demo, preview:client, or preview:<project path>.`);
+              core.setOutput('skip', 'true');
+              return;
+            }
             const aliases = { demo: 'src/ABox.Morph.Demo', client: 'src/ABox.Client.Web' };
             const path = aliases[val] || val;   // known alias, else treat as a literal project path
             core.info(`Armed via "${pre}" -> building ${path}`);
@@ -102,24 +109,35 @@ jobs:
       - name: Build & deploy preview
         id: deploy
         if: steps.app.outputs.skip != 'true'
+        # Pass the project path and branch via env (never inline ${{ }} in run:) so a branch
+        # name or label value can't be interpreted as shell — the standard injection guard.
+        env:
+          PROJECT_PATH: ${{ steps.app.outputs.path }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
-          out=$(bash scripts/deploy-cloudflare-pages.sh \
-            "${{ steps.app.outputs.path }}" \
-            abox-previews \
-            "${{ github.event.pull_request.head.ref }}" 2>&1 | tee /dev/stderr)
-          # wrangler prints the per-commit URL then the branch alias URL last.
-          alias=$(printf '%s\n' "$out" | grep -oE 'https://[a-z0-9.-]+\.pages\.dev' | tail -1)
+          out=$(bash scripts/deploy-cloudflare-pages.sh "$PROJECT_PATH" abox-previews "$BRANCH" 2>&1 | tee /dev/stderr)
+          # Prefer wrangler's explicit "alias URL" line (the stable per-branch alias); fall back
+          # to the last pages.dev URL. `|| true` so a parse miss yields an empty url (handled by
+          # the next step's guard) instead of aborting the step under pipefail.
+          alias=$(printf '%s\n' "$out" | grep -iE 'alias URL:[[:space:]]*https://[a-z0-9.-]+\.pages\.dev' | grep -oE 'https://[a-z0-9.-]+\.pages\.dev' | tail -1 || true)
+          if [ -z "$alias" ]; then
+            alias=$(printf '%s\n' "$out" | grep -oE 'https://[a-z0-9.-]+\.pages\.dev' | tail -1 || true)
+          fi
           echo "url=$alias" >> "$GITHUB_OUTPUT"
 
       - name: Comment preview URL on the PR
         if: steps.app.outputs.skip != 'true' && steps.deploy.outputs.url != ''
         uses: actions/github-script@v7
+        # Read values from env, not ${{ }}-into-JS, so a label value can't break the string literal.
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+          PREVIEW_APP: ${{ steps.app.outputs.path }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const url = '${{ steps.deploy.outputs.url }}';
-            const app = '${{ steps.app.outputs.path }}';
+            const url = process.env.PREVIEW_URL;
+            const app = process.env.PREVIEW_APP;
             const marker = '<!-- preview-url -->';
             const body = [
               marker,

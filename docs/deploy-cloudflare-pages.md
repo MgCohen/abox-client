@@ -163,8 +163,11 @@ entirely by a PR label, so it works on any branch and any app.
   **commented on the PR**. The shared `abox-previews` Pages project is **created
   automatically on first use** — no dashboard step.
 - **Refresh:** every push to the branch redeploys the *same* alias while the
-  label is set. No commands, no re-labeling.
+  label is set. No commands, no re-labeling. (Reopening a closed PR also
+  redeploys; a newer push cancels an older in-flight deploy for the same branch.)
 - **Parallel:** each labeled PR is its own branch alias, so many previews coexist.
+  Deploy and teardown for a *single* branch are serialized (shared concurrency
+  group) so they can't race and orphan a deployment.
 - **Tear down:** remove the `preview:*` label, **or** close/merge the PR, **or**
   delete the branch → the deployments **and** the PR comment are deleted.
   - *Caveat:* the branch-delete path (`on: delete`) only fires once
