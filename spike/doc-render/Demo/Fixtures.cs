@@ -107,15 +107,17 @@ public static class Fixtures
         ("engine", "mermaid"));
 
     public static readonly DocBlock Sequence = Leaf("diagram", "Turn delegation",
+        // Actor ids are single letters with `as` display labels — mermaid's sequence grammar rejects
+        // some bare words (e.g. "Box") as actor names, so alias them.
         """
         sequenceDiagram
-            participant Box
-            participant Agent
-            participant Tool
-            Box->>Agent: delegate turn
-            Agent->>Tool: dispatch
-            Tool-->>Agent: result
-            Agent-->>Box: declare done
+            participant B as Box
+            participant A as Agent
+            participant T as Tool
+            B->>A: delegate turn
+            A->>T: dispatch
+            T-->>A: result
+            A-->>B: declare done
         """,
         ("engine", "mermaid"));
 
