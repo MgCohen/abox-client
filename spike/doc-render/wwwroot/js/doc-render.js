@@ -1,7 +1,8 @@
-// Tiny interop for renders that need a JS library. Spike-only: mermaid is loaded from a CDN in
-// index.html (global `mermaid`); this just drives it from the Blazor MermaidView component.
+// Tiny interop for renders that need a JS library. Spike-only: mermaid is loaded in index.html
+// (global `mermaid`); this just drives it from the Blazor MermaidView component.
 window.docRender = {
     _mermaidReady: false,
+    _queue: Promise.resolve(),
 
     ensureMermaid() {
         if (!window.mermaid) return false;
@@ -17,9 +18,17 @@ window.docRender = {
         return true;
     },
 
-    // Render mermaid `code` into `el` (an ElementReference passed from Blazor). Degrades to a
-    // visible error box rather than throwing back across the interop boundary.
-    async mermaid(el, code) {
+    // Render mermaid `code` into `el` (an ElementReference passed from Blazor). Calls are serialized
+    // through a queue: mermaid v10's render() mutates shared/global DOM state and is not safe to run
+    // concurrently, so two diagrams painting at once would drop one. Degrades to a visible error box
+    // rather than throwing back across the interop boundary.
+    mermaid(el, code) {
+        const run = this._queue.then(() => this._renderOne(el, code));
+        this._queue = run.catch(() => {}); // keep the chain alive even if one render fails
+        return run;
+    },
+
+    async _renderOne(el, code) {
         if (!el) return;
         if (!this.ensureMermaid()) {
             el.innerHTML = '<pre class="diagram-err">mermaid.js not loaded (offline?)</pre>';
