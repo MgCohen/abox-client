@@ -40,7 +40,17 @@ public sealed class MorphInterop(IJSRuntime js) : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_module is not null)
+        if (_module is null)
+            return;
+
+        try
+        {
             await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The Blazor Server/Hybrid circuit was already torn down — the JS module went
+            // with it, so there is nothing left to dispose. (Never thrown on standalone WASM.)
+        }
     }
 }

@@ -47,6 +47,11 @@
     --morph-shadow-raised:    4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
     --morph-shadow-raised-sm: 3px 3px 7px  var(--shadow-dark), -3px -3px 7px  var(--shadow-light);
     --morph-shadow-inset:     inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
+    /* Press inset for accent-FILLED controls (primary button). The raised/inset pair above assumes
+       a surface-coloured fill; on a saturated --accent fill the light-side highlight reads wrong, so
+       an accent press deepens with a single shadow-only inset. Tokenised so it stays consistent with
+       the other presses and a theme can tune the depth. */
+    --morph-shadow-inset-accent: inset 3px 3px 8px rgba(0, 0, 0, 0.28);
 
     /* Disabled affordance — tokenized here now that a second control (toggle/slider) consumes it. */
     --morph-disabled-opacity: 0.5;
