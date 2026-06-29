@@ -99,24 +99,40 @@ in the gallery's "Preview renders" section.
 Groups are a **server-owned feature** with no wire format yet; the client fabricates `DocGroup`s
 (`Demo/Fixtures.cs`) to drive both presentations. To ship either, the server needs to emit groups.
 
-What the client needs from the wire format:
+**DECISION (owner, June 2026): grouping is _structural_ — it lives in the doc, carried as a
+per-block `group` tag in the block's hidden meta comment** (the same invisible `<!-- … -->` line that
+already holds `id`). Not a per-user view concern, and a tagging shape rather than nesting.
 
-- A way to mark **which blocks belong to which group**, in order. Two viable shapes:
-  1. **Nesting** — a `group` block whose children are the member blocks (cleanest; mirrors
-     collections). The parser would build `DocGroup` directly.
-  2. **Tagging** — each block carries a `group` attr (id/label); the client buckets them. Flatter,
-     but ordering/empty-group semantics get fuzzy.
-  Recommend **nesting**.
-- Per group: a **label** (title) and, ideally, an explicit **id** (stable across edits — needed for
-  "remember which tab/segment was open").
-- A **presentation hint** is optional: the same `DocGroup` data renders as either tabs
-  (`GroupTabsView`) or a segment band (`GroupView`). The doctype/template could carry a default
-  (`groupStyle: tabs|segment`), or it stays a pure client choice. Recommend the server stays
-  presentation-agnostic and just supplies the grouping + labels.
+### Wire format
+Today the hidden meta line is `<!-- id: 3 -->`, followed by `key: value` attr lines. Extend the
+comment to carry the group tag alongside `id` (comma-separated), so grouping stays invisible to any
+plain markdown renderer:
 
-Open question for the server: are groups **structural** (part of the doc tree, authored) or a
-**view concern** (saved per-user layout)? That decision drives whether grouping lives in the doc
-instance or in user/view state.
+```markdown
+## Scope
+<!-- id: 3, group: Overview -->
+
+### In scope
+...
+```
+
+The client buckets **contiguous top-level blocks sharing the same `group` value** into one
+`DocGroup`, in document order; untagged blocks render standalone between groups. (Contiguity keeps
+ordering/empty-group semantics unambiguous — the earlier worry about tagging.)
+
+### Remaining sub-decision — where the group's display label comes from
+The tag needs to yield a human label for the tab/segment header. Options:
+1. **Tag value _is_ the label** (`group: Open Questions`) — simplest, zero extra wire. Recommended
+   for v1. Downside: renaming a group edits every member's tag; no stable id.
+2. **Tag is a slug + a front-matter map** (`group: open-q` + `groups: { open-q: "Open Questions" }`)
+   — gives a stable id (good for "remember which tab was open") and one place to rename. More wire.
+
+Recommend starting with (1) and moving to (2) only if we need stable group ids for view state.
+
+### Presentation stays client-side
+The same `DocGroup` data renders as either tabs (`GroupTabsView`) or a segment band (`GroupView`).
+Server stays presentation-agnostic — just emits the grouping + labels; the client picks the style
+(optionally hinted by the doctype/template later).
 
 ---
 
