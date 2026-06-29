@@ -7,7 +7,13 @@
 html { scrollbar-gutter: stable; }
 
 :root {
-    color-scheme: light dark;
+    /* Force light always — like Morph, this app ignores the OS dark-mode preference.
+       Morph only goes dark when explicitly set via <html data-theme="dark">; it never
+       reacts to prefers-color-scheme. `color-scheme: light` keeps UA-rendered surfaces
+       (scrollbars, form controls, the page canvas) light too, so a phone in dark mode
+       still gets the light paper. The prefers-color-scheme overrides that used to swap
+       --card/--raw-bg/--paper to dark were removed for the same reason. */
+    color-scheme: light;
     --accent: #6c5ce7;          /* per-block accent; overridden by [data-type] rules */
     --ink: var(--morph-ink, #2a2a33);
     --bg: var(--morph-bg, #ecebf0);
@@ -15,9 +21,6 @@ html { scrollbar-gutter: stable; }
     --line: color-mix(in srgb, currentColor 12%, transparent);
     --radius: 14px;
     --shadow: 0 1px 2px rgba(20, 20, 40, .06), 0 6px 18px rgba(20, 20, 40, .05);
-}
-@media (prefers-color-scheme: dark) {
-    :root { --card: #23232c; }
 }
 
 body {
@@ -396,12 +399,4 @@ body {
     font-size: .8rem; line-height: 1.55;
     white-space: pre-wrap; word-break: break-word; tab-size: 2;
     color: var(--ink);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root { --raw-bg: #191920; }
-}
-
-@media (prefers-color-scheme: dark) {
-    :root { --paper: #1f1f27; }
 }
