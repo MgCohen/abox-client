@@ -1,6 +1,11 @@
 /* Throwaway spike chrome. Morph ships its own component CSS; this is just page scaffolding.
    Restyled to give each block family its own visual identity (accent + icon) so a document reads
    as varied, scannable sections rather than one flat wall — see the [data-type] palette below. */
+/* Always reserve the scrollbar gutter so toggling between a scrolling and a non-scrolling
+   document (switching docs/tabs changes the content height) doesn't shift the centered
+   layout sideways — the little horizontal "jitter" on redraw. Matches the Morph demo. */
+html { scrollbar-gutter: stable; }
+
 :root {
     color-scheme: light dark;
     --accent: #6c5ce7;          /* per-block accent; overridden by [data-type] rules */
