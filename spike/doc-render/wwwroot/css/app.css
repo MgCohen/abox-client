@@ -657,3 +657,49 @@ body {
 .renderer-paper.theme-cut-paper .block-member {
     background: color-mix(in srgb, var(--accent) 6%, #fff);
 }
+
+/* Group / tabbed-group chrome on the cut-out floor. The base group containers carry a light
+   var(--card) fill; on the dark floor that would strand the inherited white text on white (the
+   "grouped" doc bug). For the three dark variants, neutralise the container so the inner blocks
+   sit on the floor and the head reads light; Paper keeps its light container but forces ink text. */
+.renderer-paper.theme-cut-morph .group,
+.renderer-paper.theme-cut-glass .group,
+.renderer-paper.theme-cut-wire .group,
+.renderer-paper.theme-cut-morph .grouptabs,
+.renderer-paper.theme-cut-glass .grouptabs,
+.renderer-paper.theme-cut-wire .grouptabs {
+    background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .22); box-shadow: none;
+}
+.renderer-paper.theme-cut-morph .group-head,
+.renderer-paper.theme-cut-glass .group-head,
+.renderer-paper.theme-cut-wire .group-head {
+    background: rgba(255, 255, 255, .08); border-bottom-color: rgba(255, 255, 255, .18); color: #fff;
+}
+.renderer-paper.theme-cut-morph .grouptab-bar,
+.renderer-paper.theme-cut-glass .grouptab-bar,
+.renderer-paper.theme-cut-wire .grouptab-bar {
+    background: rgba(255, 255, 255, .05); border-bottom-color: rgba(255, 255, 255, .18);
+}
+.renderer-paper.theme-cut-morph .grouptab.on,
+.renderer-paper.theme-cut-glass .grouptab.on,
+.renderer-paper.theme-cut-wire .grouptab.on {
+    background: rgba(255, 255, 255, .14); border-bottom-color: #fff;
+}
+.renderer-paper.theme-cut-paper .group,
+.renderer-paper.theme-cut-paper .grouptabs {
+    background: var(--paper, #faf8f3); color: var(--ink); border-color: rgba(255, 255, 255, .5);
+}
+.renderer-paper.theme-cut-paper .group-head,
+.renderer-paper.theme-cut-paper .grouptab { color: var(--ink); }
+
+/* ---- Block-style picker: tighten on narrow screens. A proper responsive treatment is a separate
+   piece of work; this just makes the pill row less of a soup on a phone — label on its own line,
+   smaller, denser pills so more fit per row and they're easier to hit. ---- */
+@media (max-width: 640px) {
+    .renderer-themes { gap: .3rem .35rem; }
+    .renderer-themes-label { width: 100%; margin: 0 0 .1rem; }
+    .renderer-themes .morph-button {
+        --morph-button-pad: 6px 11px;
+        font-size: 12px;
+    }
+}
