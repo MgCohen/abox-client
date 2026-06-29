@@ -1,0 +1,135 @@
+name: Branch preview (deploy)
+
+# Label-armed, branch-driven preview deploys.
+#
+# A PR carrying a `preview:<app>` label is "armed": every push to its branch redeploys
+# the chosen app to a per-branch alias on the shared `abox-previews` Cloudflare Pages
+# project. No label -> nothing deploys. The label VALUE picks the app:
+#   preview:demo               -> src/ABox.Morph.Demo
+#   preview:client             -> src/ABox.Client.Web
+#   preview:spike/doc-render   -> that literal project path (any path works)
+#
+# You set the label ONCE; pushes auto-refresh the same alias (the `synchronize` event).
+# Parallel previews are free: each armed PR gets its own <branch>.abox-previews.pages.dev.
+# Teardown (remove the label / close-merge the PR / delete the branch) lives in
+# preview-teardown.yml. The project is created here on first use, so no dashboard step.
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+# Newer push to the same branch wins; different branches never cancel each other,
+# so parallel previews proceed independently.
+concurrency:
+  group: preview-deploy-${{ github.event.pull_request.head.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write   # to post the preview URL as a PR comment
+
+jobs:
+  deploy:
+    name: Deploy preview
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Auth for the github-abox NuGet source (nuget.config reads %GH_TOKEN%). Needed only
+      # when previewing the main client (it references ABox.Api); harmless otherwise.
+      GH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+    steps:
+      - name: Resolve preview label -> app path
+        id: app
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const labels = context.payload.pull_request.labels.map(l => l.name);
+            const pre = labels.find(n => n.startsWith('preview:'));
+            if (!pre) {
+              core.info('No preview:<app> label on this PR — nothing to deploy.');
+              core.setOutput('skip', 'true');
+              return;
+            }
+            const val = pre.slice('preview:'.length).trim();
+            const aliases = { demo: 'src/ABox.Morph.Demo', client: 'src/ABox.Client.Web' };
+            const path = aliases[val] || val;   // known alias, else treat as a literal project path
+            core.info(`Armed via "${pre}" -> building ${path}`);
+            core.setOutput('skip', 'false');
+            core.setOutput('path', path);
+
+      - name: Checkout
+        if: steps.app.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history so --commit-hash metadata is meaningful
+
+      - name: Set up .NET
+        if: steps.app.outputs.skip != 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        if: steps.app.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.*.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Install Wrangler
+        if: steps.app.outputs.skip != 'true'
+        run: npm install -g wrangler
+
+      - name: Ensure Pages project exists
+        if: steps.app.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          if wrangler pages project list 2>/dev/null | grep -qw "abox-previews"; then
+            echo "Pages project 'abox-previews' already exists."
+          else
+            echo "Creating Pages project 'abox-previews' (production-branch=main)…"
+            wrangler pages project create abox-previews --production-branch=main
+          fi
+
+      - name: Build & deploy preview
+        id: deploy
+        if: steps.app.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          out=$(bash scripts/deploy-cloudflare-pages.sh \
+            "${{ steps.app.outputs.path }}" \
+            abox-previews \
+            "${{ github.event.pull_request.head.ref }}" 2>&1 | tee /dev/stderr)
+          # wrangler prints the per-commit URL then the branch alias URL last.
+          alias=$(printf '%s\n' "$out" | grep -oE 'https://[a-z0-9.-]+\.pages\.dev' | tail -1)
+          echo "url=$alias" >> "$GITHUB_OUTPUT"
+
+      - name: Comment preview URL on the PR
+        if: steps.app.outputs.skip != 'true' && steps.deploy.outputs.url != ''
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const url = '${{ steps.deploy.outputs.url }}';
+            const app = '${{ steps.app.outputs.path }}';
+            const marker = '<!-- preview-url -->';
+            const body = [
+              marker,
+              `🔎 **Preview deployed** — \`${app}\``,
+              '',
+              url,
+              '',
+              `_Auto-refreshes on every push while a \`preview:…\` label is set. Remove the label, close/merge the PR, or delete the branch to tear it down._`,
+            ].join('\n');
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number });
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

@@ -1,0 +1,92 @@
+name: Branch preview (teardown)
+
+# Tears down a branch's preview (deletes its Cloudflare deployments + alias) when the
+# preview is "disarmed". Three triggers:
+#   - the `preview:<app>` label is removed from the PR  (unlabeled)
+#   - the PR is closed or merged                        (closed)
+#   - the branch is deleted                             (delete)
+#
+# NOTE: the `delete` (branch-deletion) trigger only becomes active once this workflow is
+# on the repo's DEFAULT branch — GitHub runs non-PR triggers from the default branch only.
+# The unlabeled/closed paths work immediately from the PR branch. So branch-delete cleanup
+# turns on after this merges to main; until then, remove the label or close the PR.
+
+on:
+  pull_request:
+    types: [unlabeled, closed]
+  delete:
+
+permissions:
+  contents: read
+
+jobs:
+  teardown:
+    name: Delete preview
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Decide whether to tear down, and for which branch
+        id: gate
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            let branch = '', proceed = false;
+            if (context.eventName === 'delete') {
+              if (context.payload.ref_type === 'branch') { branch = context.payload.ref; proceed = true; }
+            } else if (context.eventName === 'pull_request') {
+              branch = context.payload.pull_request.head.ref;
+              if (context.payload.action === 'unlabeled') {
+                proceed = (context.payload.label?.name || '').startsWith('preview:');
+              } else if (context.payload.action === 'closed') {
+                proceed = context.payload.pull_request.labels.some(l => l.name.startsWith('preview:'));
+              }
+            }
+            if (proceed) core.info(`Tearing down preview for branch '${branch}'.`);
+            else core.info('No matching preview to tear down — skipping.');
+            core.setOutput('branch', branch);
+            core.setOutput('proceed', proceed ? 'true' : 'false');
+
+      - name: Delete the branch's Cloudflare deployments
+        if: steps.gate.outputs.proceed == 'true'
+        env:
+          BRANCH: ${{ steps.gate.outputs.branch }}
+        run: |
+          set -euo pipefail
+          acct="$CLOUDFLARE_ACCOUNT_ID"
+          proj="abox-previews"
+          api="https://api.cloudflare.com/client/v4/accounts/${acct}/pages/projects/${proj}/deployments"
+          auth=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}")
+
+          # The project may not exist yet (nothing ever deployed) — that's a no-op success.
+          probe=$(curl -s "${api}?page=1&per_page=1" "${auth[@]}")
+          if [ "$(echo "$probe" | jq -r '.success')" != "true" ]; then
+            echo "No deployments to remove for '${proj}' (project absent or empty). Nothing to do."
+            exit 0
+          fi
+
+          # Collect every deployment id whose recorded branch matches, paging through, THEN
+          # delete — so deletions don't disturb the pages we're still reading.
+          ids=""
+          for page in $(seq 1 40); do
+            resp=$(curl -s "${api}?page=${page}&per_page=25" "${auth[@]}")
+            [ "$(echo "$resp" | jq -r '.success')" = "true" ] || break
+            cnt=$(echo "$resp" | jq '.result | length')
+            [ "$cnt" -eq 0 ] && break
+            match=$(echo "$resp" | jq -r --arg b "$BRANCH" '.result[] | select(.deployment_trigger.metadata.branch == $b) | .id')
+            ids="${ids} ${match}"
+          done
+
+          deleted=0
+          for id in $ids; do
+            [ -z "$id" ] && continue
+            # force=true so the current alias/latest deployment can be removed too.
+            if curl -s -X DELETE "${api}/${id}?force=true" "${auth[@]}" | jq -e '.success' >/dev/null; then
+              deleted=$((deleted + 1))
+            else
+              echo "Warning: failed to delete deployment ${id}"
+            fi
+          done
+          echo "Deleted ${deleted} deployment(s) for branch '${BRANCH}'."
