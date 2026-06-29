@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  issues: write          # to remove the sticky preview comment on the PR
 
 jobs:
   teardown:
@@ -48,6 +49,8 @@ jobs:
             else core.info('No matching preview to tear down — skipping.');
             core.setOutput('branch', branch);
             core.setOutput('proceed', proceed ? 'true' : 'false');
+            // PR number is available for pull_request events (used to clean the sticky comment).
+            core.setOutput('pr', context.payload.pull_request?.number?.toString() || '');
 
       - name: Delete the branch's Cloudflare deployments
         if: steps.gate.outputs.proceed == 'true'
@@ -93,3 +96,20 @@ jobs:
             fi
           done
           echo "Deleted ${deleted} deployment(s) for branch '${BRANCH}'."
+
+      - name: Remove the sticky preview comment
+        if: steps.gate.outputs.proceed == 'true' && steps.gate.outputs.pr != ''
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const marker = '<!-- preview-url -->';
+            const { owner, repo } = context.repo;
+            const issue_number = Number('${{ steps.gate.outputs.pr }}');
+            const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number });
+            for (const c of comments) {
+              if (c.body && c.body.includes(marker)) {
+                await github.rest.issues.deleteComment({ owner, repo, comment_id: c.id });
+                core.info(`Removed preview comment ${c.id}.`);
+              }
+            }
