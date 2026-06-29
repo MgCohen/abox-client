@@ -2,14 +2,19 @@
 @namespace DocRender.Pages
 @using DocRender.Parsing
 @using DocRender.Rendering
+@using Markdig
 @inject HttpClient Http
 
 @* Doc-renderer demo. Frames the runtime doc render in *our Morph style*: a raised header band over
    a neumorphic inset "well", with a clean clear surface floated in the middle where the document is
    composed (DocView → doctype envelope → per-block renders). The well/chrome is the workspace; the
    paper is the reading space. Built on top of PR #38 as a base for exploring style variations.
-   A Rendered/Raw toggle swaps the paper between the composed render and the document's raw markdown
-   source (front matter, INDEX, everything) — the un-rendered input, for comparing input vs output. *@
+   A three-way view toggle swaps the paper between:
+     • Rendered — the composed block render (our DocView → per-block components).
+     • Standard — the whole document through a plain Markdig pipeline (CommonMark + GFM, like a
+       VS Code / GitHub markdown preview); no block renderers, no doctype envelope.
+     • Raw      — the document's markdown source exactly as received, no rendering at all.
+   The point is comparing the same input across our render, a stock markdown render, and the source. *@
 <div class="renderer">
     <MorphHeader Class="renderer-bar" Title="Doc Renderer" Subtitle="Block document, composed live in the Morph workspace">
         <Actions>
@@ -27,16 +32,15 @@
 
     <div class="renderer-toolbar">
         <div class="renderer-modes" role="group" aria-label="View mode">
-            <MorphButton Variant="@(_showRaw ? MorphButtonVariant.Secondary : MorphButtonVariant.Primary)"
-                         @onclick="() => _showRaw = false">Rendered</MorphButton>
-            <MorphButton Variant="@(_showRaw ? MorphButtonVariant.Primary : MorphButtonVariant.Secondary)"
-                         @onclick="() => _showRaw = true">Raw</MorphButton>
+            <MorphButton Variant="@VariantFor(ViewMode.Rendered)" @onclick="() => _mode = ViewMode.Rendered">Rendered</MorphButton>
+            <MorphButton Variant="@VariantFor(ViewMode.Standard)" @onclick="() => _mode = ViewMode.Standard">Standard</MorphButton>
+            <MorphButton Variant="@VariantFor(ViewMode.Raw)" @onclick="() => _mode = ViewMode.Raw">Raw</MorphButton>
         </div>
         <code class="renderer-source">sample-docs/@_selected</code>
     </div>
 
     <MorphSurface Style="MorphStyle.Inset" Class="renderer-well">
-        <div class="renderer-paper @(_showRaw ? "is-raw" : "")">
+        <div class="renderer-paper @(_mode == ViewMode.Raw ? "is-raw" : "")">
             @if (_error is { } err)
             {
                 <p class="unknown">Failed to load: @err</p>
@@ -45,10 +49,15 @@
             {
                 <p class="muted renderer-loading">Loading…</p>
             }
-            else if (_showRaw)
+            else if (_mode == ViewMode.Raw)
             {
                 @* The raw document, exactly as received — no parser, no block renders. *@
                 <pre class="renderer-raw">@_raw</pre>
+            }
+            else if (_mode == ViewMode.Standard)
+            {
+                @* The whole document through a stock markdown pipeline — no block renderers. *@
+                <div class="md md-standard">@((MarkupString)_standardHtml)</div>
             }
             else if (_doc is not null)
             {
@@ -61,6 +70,8 @@
 @code {
     private sealed record Sample(string File, string Label);
 
+    private enum ViewMode { Rendered, Standard, Raw }
+
     // The bundled instances under wwwroot/sample-docs (the server doc-endpoint stand-in).
     private static readonly Sample[] Samples =
     [
@@ -70,11 +81,21 @@
         new("odysseus.research.md", "odysseus"),
     ];
 
+    // Stock markdown pipeline for the Standard view: CommonMark + GFM extensions (tables, task
+    // lists, autolinks, …) with YAML front matter consumed as metadata — i.e. what a typical
+    // editor preview shows. Deliberately nothing of ours: no catalog, no block dispatch.
+    private static readonly Markdig.MarkdownPipeline StandardPipeline =
+        new Markdig.MarkdownPipelineBuilder().UseAdvancedExtensions().UseYamlFrontMatter().Build();
+
     private string _selected = Samples[0].File;
     private DocInstance? _doc;
-    private string? _raw;            // the markdown source — drives the Raw view and the loading gate
-    private bool _showRaw;           // false = rendered (default), true = raw source
+    private string? _raw;            // the markdown source — drives the Raw/Standard views and the loading gate
+    private string _standardHtml = "";  // _raw rendered by the stock pipeline (Standard view)
+    private ViewMode _mode = ViewMode.Rendered;
     private string? _error;
+
+    private MorphButtonVariant VariantFor(ViewMode mode) =>
+        _mode == mode ? MorphButtonVariant.Primary : MorphButtonVariant.Secondary;
 
     protected override Task OnInitializedAsync() => Load(_selected);
 
@@ -89,11 +110,13 @@
     {
         _doc = null;
         _raw = null;
+        _standardHtml = "";
         _error = null;
         try
         {
             _raw = await Http.GetStringAsync($"sample-docs/{file}");
             _doc = DocParser.Parse(_raw);
+            _standardHtml = Markdig.Markdown.ToHtml(_raw, StandardPipeline);
         }
         catch (Exception ex)
         {
