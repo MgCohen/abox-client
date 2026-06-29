@@ -545,3 +545,115 @@ body {
 .renderer-paper.theme-terminal .md a { color: #58a6ff; }
 .renderer-paper.theme-terminal .md code { background: rgba(255, 255, 255, .09); }
 .renderer-paper.theme-terminal .block-member { background: #1b212a; }
+
+/* ============================================================================================
+   CUTOUT FRAME — the paper itself becomes a Morph "cut-out": a deep indigo→violet floor punched
+   into the well, lit by a beveled aperture lip. It reuses the design system's own --cutout-bg /
+   --cutout-shade tokens (src/ABox.Morph/Styles/Cutout) so it tracks the Morph theme. Four content
+   variations ride this ONE shared frame — Morph, Glass, Wire, Paper — restyling only the blocks on
+   the floor. The frame here is static (no aperture open/close animation): this is a look spike, not
+   the live MorphCutout component. Content reads light on the dark floor (the cut-out's own rule).
+   ============================================================================================ */
+.renderer-paper.theme-cut-morph,
+.renderer-paper.theme-cut-glass,
+.renderer-paper.theme-cut-wire,
+.renderer-paper.theme-cut-paper {
+    position: relative;
+    color: #fff;
+    border-radius: 22px;
+    overflow: hidden;
+    background:
+        radial-gradient(120% 120% at 18% 12%, rgba(var(--cutout-shade, 18, 8, 38), .29) 0%, rgba(var(--cutout-shade, 18, 8, 38), 0) 42%),
+        var(--cutout-bg, linear-gradient(150deg, rgb(102, 102, 225) 0%, rgb(166, 121, 251) 100%));
+    /* The recessed aperture lip, collapsed onto the paper: a deep shade bevel top-left, a faint
+       violet return bottom-right — the static shadow vocabulary of .cutout-ring. */
+    box-shadow:
+        inset 6px 8px 14px rgba(var(--cutout-shade, 18, 8, 38), .85),
+        inset 2px 3px 5px rgba(var(--cutout-shade, 18, 8, 38), .70),
+        inset -5px -5px 12px rgba(196, 170, 255, .10),
+        0 1px 2px rgba(20, 20, 40, .06), 0 14px 36px rgba(20, 20, 40, .16);
+}
+/* The bright outer lip of the cut-out — a 1px highlight just inside the rounded edge. */
+.renderer-paper.theme-cut-morph::before,
+.renderer-paper.theme-cut-glass::before,
+.renderer-paper.theme-cut-wire::before,
+.renderer-paper.theme-cut-paper::before {
+    content: ""; position: absolute; inset: 0; border-radius: 22px; pointer-events: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30), inset 0 0 0 1px rgba(255, 255, 255, .06);
+}
+/* Shared content-on-floor tone: titles/links/code read light; the per-type --accent stays live. */
+.renderer-paper[class*="theme-cut-"] .block-title { color: #fff; }
+.renderer-paper[class*="theme-cut-"] .md a { color: #d6c8ff; }
+.renderer-paper[class*="theme-cut-"] .md code { background: rgba(255, 255, 255, .14); }
+.renderer-paper[class*="theme-cut-"] .doc-source,
+.renderer-paper[class*="theme-cut-"] .muted { color: rgba(255, 255, 255, .7); }
+
+/* Cutout · Morph — raised neumorphic tiles ON the dark floor: the shadow tokens are re-mapped to
+   the cut-out's indigo depth pair (exactly as cutout.css does for the real floor), so a Raised
+   block casts dark-violet depth with a soft light return. Members sink into inset wells. */
+.renderer-paper.theme-cut-morph {
+    --shadow-dark: rgba(var(--cutout-shade, 18, 8, 38), .55);
+    --shadow-light: rgba(196, 170, 255, .18);
+}
+.renderer-paper.theme-cut-morph .block {
+    background: rgba(146, 132, 240, .42);
+    border: none; border-radius: var(--morph-panel-radius, 20px);
+    box-shadow: var(--morph-shadow-raised);
+    color: #fff; padding: 1.25rem 1.4rem;
+}
+.renderer-paper.theme-cut-morph .block::before { display: none; }
+.renderer-paper.theme-cut-morph .block-label { color: #fff; background: rgba(255, 255, 255, .18); }
+.renderer-paper.theme-cut-morph .block-member {
+    background: rgba(var(--cutout-shade, 18, 8, 38), .22);
+    box-shadow: var(--morph-shadow-inset); border-radius: 13px; padding: .85rem .95rem;
+}
+.renderer-paper.theme-cut-morph .block-member.quote { border-left: none; }
+
+/* Cutout · Glass — frosted translucent panes floating on the floor: a bright top edge, soft violet
+   drop, contents read light. The most "aperture window" of the four. */
+.renderer-paper.theme-cut-glass .block {
+    background: rgba(255, 255, 255, .12);
+    backdrop-filter: blur(12px) saturate(1.25);
+    -webkit-backdrop-filter: blur(12px) saturate(1.25);
+    border: 1px solid rgba(255, 255, 255, .28); border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(var(--cutout-shade, 18, 8, 38), .40), inset 0 1px 0 rgba(255, 255, 255, .45);
+    color: #fff;
+}
+.renderer-paper.theme-cut-glass .block::before { display: none; }
+.renderer-paper.theme-cut-glass .block-label {
+    color: #fff; background: color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, .2));
+}
+.renderer-paper.theme-cut-glass .block-member { background: rgba(255, 255, 255, .10); border-radius: 11px; }
+.renderer-paper.theme-cut-glass .block-member.quote { border-left: 3px solid rgba(255, 255, 255, .4); }
+
+/* Cutout · Wire — blueprint: no fill, just a fine accent-tinted outline and light type. The type's
+   --accent lives in the stroke + label, so identity survives with zero fill. Technical / schematic. */
+.renderer-paper.theme-cut-wire .block {
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--accent) 50%, rgba(255, 255, 255, .45));
+    border-radius: 12px; box-shadow: none; color: #fff;
+}
+.renderer-paper.theme-cut-wire .block::before { display: none; }
+.renderer-paper.theme-cut-wire .block-title { letter-spacing: -.01em; }
+.renderer-paper.theme-cut-wire .block-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: none;
+    color: #fff; background: transparent;
+    border: 1px solid color-mix(in srgb, var(--accent) 60%, rgba(255, 255, 255, .4));
+}
+.renderer-paper.theme-cut-wire .block-member {
+    background: transparent; border: 1px dashed rgba(255, 255, 255, .26); border-radius: 10px;
+}
+.renderer-paper.theme-cut-wire .block-member.quote { border-left: 1px dashed rgba(255, 255, 255, .4); }
+
+/* Cutout · Paper — the cut-out's native pattern: solid light cards set into the dark floor (a nested
+   Morph surface re-establishes the light material, so card contents revert to ink-on-paper). High
+   contrast — bright chips punched onto the violet. Keeps the classic accent rail. */
+.renderer-paper.theme-cut-paper .block {
+    background: var(--paper, #faf8f3); color: var(--ink);
+    border: 1px solid rgba(255, 255, 255, .5); border-radius: 14px;
+    box-shadow: 0 8px 22px rgba(var(--cutout-shade, 18, 8, 38), .42);
+}
+.renderer-paper.theme-cut-paper .block-title { color: var(--ink); }
+.renderer-paper.theme-cut-paper .block-member {
+    background: color-mix(in srgb, var(--accent) 6%, #fff);
+}
