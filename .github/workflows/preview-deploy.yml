@@ -87,6 +87,11 @@ jobs:
         if: steps.app.outputs.skip != 'true'
         run: |
           set -euo pipefail
+          # A secret with a stray trailing newline/space corrupts the /accounts/<id>/ API
+          # route (Cloudflare error 7003). The deploy script strips them for its own call;
+          # do the same here since we invoke wrangler directly.
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')"
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
           if wrangler pages project list 2>/dev/null | grep -qw "abox-previews"; then
             echo "Pages project 'abox-previews' already exists."
           else

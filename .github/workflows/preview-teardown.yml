@@ -55,7 +55,10 @@ jobs:
           BRANCH: ${{ steps.gate.outputs.branch }}
         run: |
           set -euo pipefail
-          acct="$CLOUDFLARE_ACCOUNT_ID"
+          # Strip stray whitespace from the secrets — a trailing newline/space corrupts the
+          # /accounts/<id>/ API route (Cloudflare error 7003), here baked into the URL.
+          acct="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')"
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
           proj="abox-previews"
           api="https://api.cloudflare.com/client/v4/accounts/${acct}/pages/projects/${proj}/deployments"
           auth=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}")
