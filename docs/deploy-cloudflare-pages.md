@@ -60,6 +60,8 @@ with its own stable URL — this is how you ship a branch to test before merging
 | `.github/workflows/deploy-pages.yml` | **Reusable engine.** All the CI build/deploy boilerplate, once. Has no triggers of its own (`on: workflow_call`) — it runs only when a caller invokes it, with the app passed as inputs (`project_path`, `pages_project`). |
 | `.github/workflows/deploy-demo.yml` | **Caller** for the demo. Holds the triggers (push to `main`, PRs, manual dispatch) and its `paths:` filter; calls the engine with the demo's two values. |
 | `.github/workflows/deploy-app.yml` | **Caller** for the main client. Same shape, the client's values + `paths:`. |
+| `.github/workflows/preview-deploy.yml` | **Label-armed branch preview** (deploy). On a PR, a `preview:<app>` label arms it; every push then redeploys the chosen app to a per-branch alias on the shared `abox-previews` project. Self-contained (calls the deploy *script* directly, not the engine) and auto-creates the project on first use. See §4.2. |
+| `.github/workflows/preview-teardown.yml` | **Label-armed branch preview** (teardown). Deletes a branch's deployments **and** the PR comment when the label is removed, the PR is closed/merged, or the branch is deleted. See §4.2. |
 | `docs/deploy-cloudflare-pages.md` | This document. |
 
 The split is deliberate: the **engine** owns *how* to build+deploy (one place to fix or improve); each **caller** owns *when* and *which app* (~12 lines). Adding an app never edits the engine — see §5.
@@ -70,6 +72,12 @@ Apps wired up today:
 | --- | --- | --- | --- | --- |
 | Morph demo / sandbox | `src/ABox.Morph.Demo` | `abox-demo` | `deploy-demo.yml` | No — fully self-contained |
 | Main client | `src/ABox.Client.Web` | `abox-app` | `deploy-app.yml` | Yes — loads with empty data until the API is reachable (see §7) |
+
+> **Previews are separate from this table.** The rows above are *production* apps,
+> each with its own caller and Pages project, published on push to `main`. To
+> preview **any branch** — an in-place engine/client change *or* a spike — you do
+> **not** add a caller: use the **label-armed preview** system (§4.2), which deploys
+> to one shared **`abox-previews`** project that is created automatically on first use.
 
 ---
 
@@ -129,18 +137,48 @@ Wrangler is installed globally already; if not: `npm install -g wrangler`.
 
 ## 4. Everyday usage
 
-### Deploy automatically
+### 4.1 Production deploys (automatic)
 
-Just use git. The workflow handles the rest:
+Just use git — the per-app callers (`deploy-demo.yml`, `deploy-app.yml`) handle it:
 
-- **Push to `main`** → production deploy.
-- **Open / update a PR** → preview deploy; the preview URL appears in the
-  Actions run log (and the Cloudflare dashboard under the project's
-  deployments).
+- **Push to `main`** → production deploy (`abox-demo`, `abox-app`).
 - **Actions tab → pick the app's workflow ("Deploy demo app" / "Deploy main
   client") → Run workflow** → manual deploy of the current ref.
+- Those callers also deploy a preview when a PR touches *their* app's source
+  `paths:`. That's incidental to the production app; to preview **any** branch or
+  app on demand, use §4.2.
 
-### Deploy manually from your machine
+### 4.2 Preview any branch on demand (label-armed)
+
+The general way to preview a branch — an in-place refactor, a Morph-engine
+change, or a spike — with **no `paths:` filter and no per-app file**. It is driven
+entirely by a PR label, so it works on any branch and any app.
+
+- **Arm it (once):** add a `preview:<app>` label to the PR. The label *value*
+  picks what to build:
+  - `preview:demo` → `src/ABox.Morph.Demo`
+  - `preview:client` → `src/ABox.Client.Web`
+  - `preview:<path>` → any literal project path, e.g. `preview:spike/doc-render`
+- The deploy lands at `https://<branch>.abox-previews.pages.dev` and the URL is
+  **commented on the PR**. The shared `abox-previews` Pages project is **created
+  automatically on first use** — no dashboard step.
+- **Refresh:** every push to the branch redeploys the *same* alias while the
+  label is set. No commands, no re-labeling.
+- **Parallel:** each labeled PR is its own branch alias, so many previews coexist.
+- **Tear down:** remove the `preview:*` label, **or** close/merge the PR, **or**
+  delete the branch → the deployments **and** the PR comment are deleted.
+  - *Caveat:* the branch-delete path (`on: delete`) only fires once
+    `preview-teardown.yml` is on the **default branch** — GitHub runs non-PR
+    triggers from the default branch only. The label-removal and PR-close paths
+    work from any branch immediately.
+- **Off by default:** no `preview:*` label → nothing deploys.
+
+> Why labels and not `paths:`? Previewable work isn't confined to one folder — an
+> engine or client refactor happens in place on a normally-named branch. Keying on
+> a label (not file paths or a branch prefix) means *any* branch can opt in, and
+> opt back out, without touching a workflow.
+
+### 4.3 Deploy manually from your machine
 
 Fast path during local sessions — no commit required:
 
@@ -160,6 +198,11 @@ The script prints the deployed URL at the end.
 ---
 
 ## 5. Add another app *in this repo*
+
+> This is for a **permanent, production** app — its own Pages project, deployed on
+> push to `main`. To just **preview a branch or a spike** before merging (no
+> permanent deploy), don't add anything here — use the label-armed preview system
+> (§4.2).
 
 You never touch the engine (`deploy-pages.yml`). Copy an existing **caller** and
 change three things:
@@ -249,8 +292,11 @@ separately.
 | `project not found` | Pages project not created yet — run `wrangler pages project create <name> --production-branch=main` (§3.3). |
 | Deploy works but the page is blank / 404 on refresh | Confirm the upload dir is the app's `wwwroot` (the script handles this) and that `index.html` is present. |
 | Main client loads but shows no data | Expected until the backend is publicly reachable — see §7. |
-| Preview URL not named after my branch | On PRs the workflow uses `github.head_ref`; on direct pushes it uses the branch name. Check the "Resolve deploy branch" step output. |
+| Preview URL not named after my branch | On PRs the workflow uses `github.head_ref`; on direct pushes it uses the branch name. Check the "Resolve deploy branch" step output. Cloudflare also sanitizes/truncates the alias to 28 chars. |
 | Local run can't find `dotnet` or `wrangler` | Install the .NET 10 SDK and `npm install -g wrangler`; both must be on `PATH`. |
+| Added a `preview:*` label but nothing deployed | `preview-deploy.yml` runs on the PR's pushes (`synchronize`) and on `labeled`; confirm the PR is **open** and the label name starts with `preview:`. A push with no label is a no-op by design. |
+| Label-armed preview not torn down after deleting the branch | The `on: delete` trigger activates only once `preview-teardown.yml` is on the **default branch** (§4.2 caveat). Until then, remove the label or close the PR to tear down. |
+| Preview deploy fails at "Ensure Pages project exists" (CF error 7003) | A Cloudflare secret has stray whitespace, which corrupts the `/accounts/<id>/` route. The preview steps and the deploy script strip it; make sure `CLOUDFLARE_ACCOUNT_ID` has no trailing newline/space. |
 
 ---
 
