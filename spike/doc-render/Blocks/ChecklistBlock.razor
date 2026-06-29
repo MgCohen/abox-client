@@ -1,0 +1,14 @@
+@namespace DocRender.Blocks
+@inherits BlockBase
+
+@* PREVIEW render (not yet in the server catalog). A checklist collection: each member has a `checked`
+   attr (the server-supplied state) and is togglable in the view. Toggle state is local/visual only —
+   persistence is a server hand-off item (see docs/doc-engine-render-findings.md). *@
+<CollectionLayout Title="@Block.Title" Label="@Block.Type" Type="@Block.Type">
+    <div class="checklist">
+        @foreach (var m in Block.Members)
+        {
+            <ChecklistItem Member="m" />
+        }
+    </div>
+</CollectionLayout>

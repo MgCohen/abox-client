@@ -1,0 +1,20 @@
+@namespace DocRender.Blocks
+@inherits BlockBase
+
+@* PREVIEW render (not yet in the server catalog). A diagram block: the body is diagram source and
+   an `engine` attr picks the renderer. Today only `mermaid`; an unknown engine degrades to a fenced
+   code block so the source is at least readable. See docs/doc-engine-render-findings.md. *@
+<BlockShell Title="@Block.Title" Label="@($"diagram · {Engine}")" Type="diagram" ExtraClass="diagram" Foldable="true">
+    @if (Engine == "mermaid")
+    {
+        <MermaidView Code="@Block.Body" />
+    }
+    else
+    {
+        <MarkdownView Markdown="@($"```{Engine}\n{Block.Body}\n```")" />
+    }
+</BlockShell>
+
+@code {
+    private string Engine => Attr("engine") ?? "mermaid";
+}

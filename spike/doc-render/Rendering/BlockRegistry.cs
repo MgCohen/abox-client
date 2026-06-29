@@ -31,6 +31,15 @@ public static class BlockRegistry
         ["phase"] = typeof(PhaseBlock),
         ["open-question"] = typeof(OpenQuestionBlock),
         ["quotation"] = typeof(QuotationBlock),
+
+        // PREVIEW renders — exploring types we may or may not have demand for. Not yet in the
+        // server catalog; registered here so the gallery exercises them. See
+        // docs/doc-engine-render-findings.md for the schema hand-off.
+        ["diagram"] = typeof(DiagramBlock),     // mermaid / flow-graph source
+        ["image"] = typeof(ImageBlock),         // src + alt + caption
+        ["link"] = typeof(LinkBlock),           // collection of reference cards
+        ["checklist"] = typeof(ChecklistBlock), // collection of togglable items
+        ["embed"] = typeof(EmbedBlock),         // sandboxed external iframe (Miro/Figma/…)
     };
 
     public static Type Resolve(string type) =>

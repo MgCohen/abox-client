@@ -1,0 +1,18 @@
+@namespace DocRender.Blocks
+@inherits BlockBase
+
+@* PREVIEW render (not yet in the server catalog). An image block: `src` (required), `alt`, and an
+   optional `caption`; the body, if present, is supporting prose under the figure. *@
+<BlockShell Title="@Block.Title" Label="image" Type="image" ExtraClass="image">
+    <figure class="doc-figure">
+        <img src="@Attr("src")" alt="@(Attr("alt") ?? Block.Title)" loading="lazy" />
+        @if (Attr("caption") is { } caption)
+        {
+            <figcaption>@caption</figcaption>
+        }
+    </figure>
+    @if (!string.IsNullOrWhiteSpace(Block.Body))
+    {
+        <MarkdownView Markdown="@Block.Body" />
+    }
+</BlockShell>

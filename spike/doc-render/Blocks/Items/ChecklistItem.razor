@@ -1,0 +1,32 @@
+@namespace DocRender.Blocks.Items
+@using DocRender.Parsing
+
+@* One checklist member — a togglable line. Seeded from the `checked` attr once, then owned locally
+   (visual only; no write-back to the server yet). *@
+<label class="check-item @(_checked ? "on" : "")">
+    <input type="checkbox" checked="@_checked" @onchange="Toggle" />
+    <span class="check-box" aria-hidden="true"></span>
+    <span class="check-text">
+        <span class="check-title">@Member.Title</span>
+        @if (!string.IsNullOrWhiteSpace(Member.Body))
+        {
+            <span class="check-blurb"><MarkdownView Markdown="@Member.Body" /></span>
+        }
+    </span>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public DocBlock Member { get; set; } = default!;
+
+    private bool _checked;
+    private bool _seeded;
+
+    protected override void OnParametersSet()
+    {
+        if (_seeded) return;
+        _checked = string.Equals(Member.Attr("checked"), "true", StringComparison.OrdinalIgnoreCase);
+        _seeded = true;
+    }
+
+    private void Toggle(ChangeEventArgs e) => _checked = e.Value is true;
+}

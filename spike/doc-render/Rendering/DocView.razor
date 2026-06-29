@@ -1,9 +1,12 @@
 @namespace DocRender.Rendering
 @using DocRender.Parsing
+@using Microsoft.AspNetCore.Components.Rendering
 
 @* The compose view: given a document received at runtime, render a fresh view by dispatching it
    to its doctype envelope (doc-level chrome + completeness check) with the composed block body as
-   ChildContent — each block in turn dispatched to its own render. Two tiers, both 1:1 registries. *@
+   ChildContent. Ungrouped blocks dispatch through BlockView in order; if the doc carries group tags
+   (the hidden-meta wire format), the doc's groups render as a single tab bar (GroupTabsView) placed
+   where the first grouped block appears — one tab per group. Two tiers, both 1:1 registries. *@
 <DynamicComponent Type="DoctypeRegistry.Resolve(Doc.DocType)" Parameters="EnvelopeParams" />
 
 @code {
@@ -12,14 +15,32 @@
     private IDictionary<string, object> EnvelopeParams => new Dictionary<string, object>
     {
         ["Doc"] = Doc,
-        ["ChildContent"] = (RenderFragment)(builder =>
+        ["ChildContent"] = (RenderFragment)Compose,
+    };
+
+    private void Compose(RenderTreeBuilder builder)
+    {
+        var groups = DocGrouping.Groups(Doc.Blocks);
+        var tabsEmitted = false;
+        var seq = 0;
+
+        foreach (var block in Doc.Blocks)
         {
-            foreach (var block in Doc.Blocks)
+            if (block.Group is null)
             {
-                builder.OpenComponent<BlockView>(0);
-                builder.AddAttribute(1, "Block", block);
+                builder.OpenComponent<BlockView>(seq++);
+                builder.AddAttribute(seq++, "Block", block);
                 builder.CloseComponent();
             }
-        }),
-    };
+            else if (!tabsEmitted)
+            {
+                // First grouped block: drop the whole tab bar in here; later grouped blocks
+                // are already represented inside it, so they're skipped.
+                tabsEmitted = true;
+                builder.OpenComponent<GroupTabsView>(seq++);
+                builder.AddAttribute(seq++, "Groups", groups);
+                builder.CloseComponent();
+            }
+        }
+    }
 }

@@ -25,14 +25,21 @@ public sealed record DocBlock(
 {
     public bool IsCollection => Members.Count > 0;
 
+    /// <summary>
+    /// The group this top-level block belongs to, from the <c>group:</c> tag in its hidden meta
+    /// comment (<c>&lt;!-- id: N, group: Label --&gt;</c>). Null = ungrouped. Members never carry it.
+    /// The client buckets same-group blocks into a <see cref="DocGroup"/> (see DocGrouping).
+    /// </summary>
+    public string? Group { get; init; }
+
     public string? Attr(string key) => Attrs.TryGetValue(key, out var v) ? v : null;
 }
 
 /// <summary>
 /// A <b>group</b> (segment): a labelled run of blocks of any types bundled together — distinct from
-/// a collection, whose members are all one type. NOTE: this is a <i>proposed</i> shape — the server
-/// owns the group feature and the catalog/sample docs we have don't yet emit it, so nothing in the
-/// parser produces a <see cref="DocGroup"/>; the gallery renders one from fabricated data to show
-/// the render. Wire format (how groups appear in the markdown instance) is a server hand-off item.
+/// a collection, whose members are all one type. Built by <see cref="DocGrouping"/> from the
+/// <see cref="DocBlock.Group"/> tag each block carries (the agreed wire format — a <c>group:</c> in
+/// the hidden meta comment; see docs/doc-engine-render-findings.md §3). The gallery also renders a
+/// fabricated one to show the component standalone.
 /// </summary>
 public sealed record DocGroup(string? Label, IReadOnlyList<DocBlock> Blocks);

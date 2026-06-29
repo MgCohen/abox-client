@@ -3,8 +3,9 @@
 @* Shared group wrapper for every collection block (scope, decision, question, phase, open-question,
    quotation): the group's title/label and a bounded body that holds its item cards. The members
    themselves are rendered by per-type Item components (Blocks/Items/*), which the caller supplies
-   as ChildContent — so the group render and the item render are cleanly separated. *@
-<BlockShell Title="@Title" Label="@Label" ExtraClass="collection">
+   as ChildContent — so the group render and the item render are cleanly separated. `Type` flows to
+   the data-type hook; `Foldable` opts the collection into collapse. *@
+<BlockShell Title="@Title" Label="@Label" Type="@Type" ExtraClass="collection" Foldable="Foldable" Collapsed="Collapsed">
     <div class="collection-body">
         @ChildContent
     </div>
@@ -13,5 +14,8 @@
 @code {
     [Parameter] public string? Title { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Type { get; set; }
+    [Parameter] public bool Foldable { get; set; }
+    [Parameter] public bool Collapsed { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }

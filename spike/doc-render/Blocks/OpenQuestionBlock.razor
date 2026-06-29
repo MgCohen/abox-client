@@ -2,6 +2,6 @@
 @inherits BlockBase
 
 @* open-question — unresolved decisions; each item carries a recommended `lean` (OpenQuestionItem). *@
-<CollectionLayout Title="@Block.Title" Label="@Block.Type">
+<CollectionLayout Title="@Block.Title" Label="@Block.Type" Type="@Block.Type">
     @foreach (var m in Block.Members) { <OpenQuestionItem Member="m" /> }
 </CollectionLayout>
