@@ -68,43 +68,62 @@ public static partial class DocParser
 
             if (isCollection)
             {
-                // The group header carries no body/id; its "### " children are the members.
+                // The collection header carries no body, but may carry a meta comment (id + group)
+                // on the line right after "## Heading", before its first "### " member.
+                var (cid, cgroup, _, _) = ParseLeading(section.Content);
+
                 var members = new List<DocBlock>();
                 foreach (var member in SplitOnHeading(section.Content, level: 3))
                 {
-                    var (mid, mattrs, mbody) = ParseLeading(member.Content);
+                    var (mid, _, mattrs, mbody) = ParseLeading(member.Content);
                     members.Add(new DocBlock(type, mid, member.Heading, mattrs, mbody, []));
                 }
-                blocks.Add(new DocBlock(type, null, section.Heading, EmptyAttrs, "", members));
+                blocks.Add(new DocBlock(type, cid, section.Heading, EmptyAttrs, "", members) { Group = cgroup });
             }
             else
             {
-                var (id, attrs, mdBody) = ParseLeading(section.Content);
-                blocks.Add(new DocBlock(type, id, section.Heading, attrs, mdBody, []));
+                var (id, group, attrs, mdBody) = ParseLeading(section.Content);
+                blocks.Add(new DocBlock(type, id, section.Heading, attrs, mdBody, []) { Group = group });
             }
         }
         return blocks;
     }
 
     /// <summary>
-    /// From a block's content (everything after its heading), pull the optional <c>&lt;!-- id --&gt;</c>,
-    /// the run of <c>key: value</c> attr lines that immediately follow, then the rest is markdown body.
+    /// From a block's content (everything after its heading), pull the optional meta comment
+    /// (<c>&lt;!-- id: N, group: Label --&gt;</c> — comma-separated <c>key: value</c> pairs; <c>id</c>
+    /// and <c>group</c> are lifted out, any others fold into attrs), the run of <c>key: value</c> attr
+    /// lines that immediately follow, then the rest is markdown body.
     /// </summary>
-    private static (int? id, Dictionary<string, string> attrs, string body) ParseLeading(string content)
+    private static (int? id, string? group, Dictionary<string, string> attrs, string body) ParseLeading(string content)
     {
         var lines = content.Split('\n');
         var attrs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         int? id = null;
+        string? group = null;
         var i = 0;
 
         // Skip blank lines right after the heading.
         while (i < lines.Length && lines[i].Trim().Length == 0) i++;
 
-        // Optional id comment.
+        // Optional meta comment: <!-- key: value, key: value -->.
         if (i < lines.Length)
         {
-            var m = IdComment().Match(lines[i]);
-            if (m.Success) { id = int.Parse(m.Groups[1].Value); i++; }
+            var m = MetaComment().Match(lines[i]);
+            if (m.Success)
+            {
+                foreach (var pair in m.Groups[1].Value.Split(','))
+                {
+                    var kv = pair.Split(':', 2);
+                    if (kv.Length != 2) continue;
+                    var key = kv[0].Trim();
+                    var val = kv[1].Trim();
+                    if (key.Equals("id", StringComparison.OrdinalIgnoreCase) && int.TryParse(val, out var n)) id = n;
+                    else if (key.Equals("group", StringComparison.OrdinalIgnoreCase)) group = val;
+                    else if (key.Length > 0) attrs[key] = val;
+                }
+                i++;
+            }
         }
 
         // Contiguous attr lines (key: value), until a blank line or first prose/markdown line.
@@ -117,7 +136,7 @@ public static partial class DocParser
         }
 
         var body = string.Join('\n', lines[i..]).Trim('\n');
-        return (id, attrs, body);
+        return (id, group, attrs, body);
     }
 
     // ---- helpers ---------------------------------------------------------------------
@@ -170,8 +189,9 @@ public static partial class DocParser
     private static readonly Dictionary<string, string> EmptyAttrs =
         new(StringComparer.OrdinalIgnoreCase);
 
-    [GeneratedRegex(@"^<!--\s*id:\s*(\d+)\s*-->\s*$")]
-    private static partial Regex IdComment();
+    // Whole inner content of a single-line HTML comment, e.g. "id: 3, group: Overview".
+    [GeneratedRegex(@"^<!--\s*(.+?)\s*-->\s*$")]
+    private static partial Regex MetaComment();
 
     // A leading "key: value": key is a bare identifier (letters/digits/-/_), then a colon-space.
     [GeneratedRegex(@"^([A-Za-z][\w-]*):\s+(.+)$")]
