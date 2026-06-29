@@ -64,6 +64,13 @@ dotnet run --project spike/doc-render/verify
 The render itself was checked live (Playwright over the running app): all three docs compose with
 correct block/member counts, zero unknown blocks, and no console errors.
 
+## Known gap — responsiveness (deferred)
+
+The block-style spike has no shared responsiveness strategy — only ad-hoc `@media` patches where a
+phone visibly broke (the style picker, the header actions, the Margin two-column). This is likely a
+**Morph-level** question (its components ship no responsive primitives), not a spike-local one.
+Captured as a hand-off brief for a later agent: `docs/doc-render-responsiveness.md`.
+
 ## What graduates (and what the server should decide first)
 
 If this model is adopted, the keepers are the **registry + per-type renders + the compose view**.

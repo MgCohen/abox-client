@@ -1,8 +1,25 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync, readdirSync } from 'node:fs';
 
 // The Morph showcase serves on :5210 (src/ABox.Morph.Demo/Properties/launchSettings.json).
 const PORT = 5210;
 const BASE = `http://localhost:${PORT}`;
+
+// Cloud sessions (Claude Code on the web) ship a fixed Chromium under PLAYWRIGHT_BROWSERS_PATH whose
+// build rarely matches the revision @playwright/test pins, so Playwright's own lookup fails ("Executable
+// doesn't exist at .../chromium_headless_shell-<rev>/..."). Browser downloads are blocked there, so
+// point the runner at the image's binary instead. The revision dir isn't stable across image bumps,
+// so resolve it by glob rather than hardcoding. No-op locally (CLAUDE_CODE_REMOTE unset): local runs
+// use the Chromium that `tools/setup-worktree.ps1` installed via `playwright install chromium`.
+function cloudChromiumPath() {
+  const root = process.env.PLAYWRIGHT_BROWSERS_PATH;
+  if (process.env.CLAUDE_CODE_REMOTE !== 'true' || !root || !existsSync(root)) return undefined;
+  const rev = readdirSync(root).filter(n => n.startsWith('chromium-')).sort().pop();
+  if (!rev) return undefined;
+  const exe = `${root}/${rev}/chrome-linux/chrome`;
+  return existsSync(exe) ? exe : undefined;
+}
+const executablePath = cloudChromiumPath();
 
 export default defineConfig({
   testDir: './specs',
@@ -25,8 +42,13 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    // Chromium only — Firefox/WebKit are deliberately not installed (see README).
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Chromium only — Firefox/WebKit are deliberately not installed (see README). In cloud, launch
+    // the image-provided Chromium (executablePath); locally this is undefined and Playwright picks
+    // its own installed build.
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], ...(executablePath ? { launchOptions: { executablePath } } : {}) },
+    },
   ],
   // Auto-boot the demo if it isn't already running; reuse a `dotnet watch` you started by hand.
   webServer: {

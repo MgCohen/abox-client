@@ -1,3 +1,4 @@
+@page "/"
 @page "/renderer"
 @namespace DocRender.Pages
 @using DocRender.Parsing
@@ -39,8 +40,24 @@
         <code class="renderer-source">sample-docs/@_selected</code>
     </div>
 
+    @* Block-style spike: swap the look of the rendered blocks while the Morph wrapper (header band +
+       inset well + paper) stays put. Only meaningful for the Rendered view, so it's gated to it. *@
+    @if (_mode == ViewMode.Rendered)
+    {
+        <div class="renderer-themes" role="group" aria-label="Block style">
+            <span class="renderer-themes-label">Block style</span>
+            @foreach (var t in Themes)
+            {
+                <MorphButton Variant="@(t.Class == _theme ? MorphButtonVariant.Primary : MorphButtonVariant.Secondary)"
+                             @onclick="() => _theme = t.Class">
+                    @t.Label
+                </MorphButton>
+            }
+        </div>
+    }
+
     <MorphSurface Style="MorphStyle.Inset" Class="renderer-well">
-        <div class="renderer-paper @(_mode == ViewMode.Raw ? "is-raw" : "")">
+        <div class="renderer-paper @_theme @(_mode == ViewMode.Raw ? "is-raw" : "")">
             @if (_error is { } err)
             {
                 <p class="unknown">Failed to load: @err</p>
@@ -71,6 +88,31 @@
     private sealed record Sample(string File, string Label);
 
     private enum ViewMode { Rendered, Standard, Raw }
+
+    // Block-style variations to compare. Each is a CSS class scoped to the paper (see app.css
+    // "BLOCK-STYLE THEMES"); the empty class is the current baseline look. The Morph wrapper is
+    // unaffected — only the blocks inside the paper restyle. Pick one and we promote it.
+    private sealed record Theme(string Class, string Label);
+
+    private static readonly Theme[] Themes =
+    [
+        new("", "Classic"),
+        new("theme-banded", "Banded"),
+        new("theme-brutal", "Brutalist"),
+        new("theme-timeline", "Timeline"),
+        new("theme-margin", "Margin"),
+        new("theme-glass", "Glass"),
+        new("theme-morph", "Morph"),
+        new("theme-terminal", "Terminal"),
+        // Cutout frame — the paper becomes a deep Morph "cut-out" floor; these four restyle only the
+        // block content riding on it (the frame is shared). See app.css "CUTOUT FRAME".
+        new("theme-cut-morph", "Cutout · Morph"),
+        new("theme-cut-glass", "Cutout · Glass"),
+        new("theme-cut-wire", "Cutout · Wire"),
+        new("theme-cut-paper", "Cutout · Paper"),
+    ];
+
+    private string _theme = "";
 
     // The bundled instances under wwwroot/sample-docs (the server doc-endpoint stand-in).
     private static readonly Sample[] Samples =
