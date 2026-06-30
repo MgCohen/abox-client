@@ -63,8 +63,9 @@ with lazy indirection (`--surface-shadow-dark/light` → `--shadow-dark/light`),
 bevels (`--morph-shadow-raised/-raised-sm/-inset/-inset-accent`), cut-out tokens
 (`--cutout-bg`, `--cutout-shade`), `--morph-disabled-opacity`, and the `@property --lift`
 registration. *Extension point:* every style/component consumes these; new styles add their own.
-*Plan note:* today this is a single flat tier on `:root`; the material axis (§8) would add a
-material tier (e.g. `.mat-neu`) and relocate the neumorphic-specific shadow tokens into it.
+*Status:* the material tier now exists — `.mat-neu` / `.mat-glass` bind the role token
+`--surface-fill` (`Material/mat-*.css`). Relocating the rest of the neumorphic-specific depth
+tokens out of `:root` into `.mat-neu` is the remaining migration step (proposal §11 step 4).
 
 **2. Theming / dark-mode system** — *(System)* — `Theme/theme.dark.css` + `ABox.Client.Ui/Core/Theme/ThemeService.cs`.
 Dark mode by **token-value swap only** under `:root[data-theme="dark"]` (no per-component dark
@@ -72,16 +73,16 @@ CSS), a `color-scheme` opt-out to stop mobile UA auto-darkening, and — in the 
 `ThemeMode {Light, Dark, System}`, `prefers-color-scheme` follow, `localStorage` persistence,
 and a pre-paint anti-flash script. The library ships the tokens; the app owns the toggle.
 
-**3. Neumorphic material** — *(Material — implicit/single today)* — distributed across
-`Theme/theme.css` (shadow tokens), `Styles/*` (Raised/Inset/Cutout), and `raised.css`'s
-`--lift` animation.
-This row names a thing that **exists today but is currently nameless**: Morph ships exactly one
-*material* — Neumorphic — and it is baked in implicitly. The `MorphStyle` enum value "Raised"
-does not mean "raised," it means "*neumorphic*-raised"; the enter animation grows the neu shadow
-via `--lift` (so "rising" *is* a neumorphic concept); the shadow tokens in #1 are neumorphic
-pigments. The material is real, cross-cutting, and load-bearing — it's just spread across three
-other systems rather than owning a layer. **Naming it is the bridge to the plan:** the material
-axis (§8) is "make this first-class and add a second one (Glass)," not "introduce a new concept."
+**3. Material axis** — *(Material — first-class, two materials)* — `Material/MorphMaterial.cs`
+(enum), `Material/mat-{neu,glass}.css` (role tokens), the neu cells in `Styles/*` + the glass
+cells in `Material/mat-glass.css`, `MaterialCatalogEntry` + `MorphOptions.EnsureStyle` (catalog).
+Once nameless and baked-in, the material is now a selectable axis (proposal phases 1–3): Neumorphic
+(default) + Glass, chosen by a `MorphMaterialScope` cascade or a per-surface `Material` param,
+orthogonal to style. The canonical model is the **(material, style) cell** as the unit of
+implementation (proposal §5.1) — "raised" is a shared *name*, but neu-raised and glass-raised are
+different implementations sharing only the engine seams and any role tokens they opt into. The
+shipped glass is still the *transitional* compound-selector form (`.mat-glass.neu-raised`);
+step 4 decouples it into independent `.glass-raised` cells.
 
 ## 3. Surface & component layer
 
@@ -90,9 +91,11 @@ A closed `MorphStyle {Raised, Inset, Cutout}` enum with compile-checked dispatch
 component per style. Each style is a self-contained folder: `Morph<X>.razor` (+ scaffold DOM like
 Cutout's floor/ring) + `<x>.css` (look + keyframes + phase rules) + `<X>Style.cs` (its
 `TransitionDefinition` + `Add<X>()`). Styles are peers — raised/inset/cutout are *not* an
-elevation sub-axis; each brings its own motion. *Plan note:* the **closed enum + switch dispatch
-is the designated refactor target** for the material axis (§8) — it would become a Material ×
-Style pairing or a registry. Compatible, but it's the friction point.
+elevation sub-axis; each brings its own motion. *Status:* the material axis now pairs this with a
+**material** (#3): the enum + switch dispatch stays one component per *style*, but resolves the
+material and stamps the per-(material, style) **cell** class. The enum is the style *name* (a
+non-load-bearing key, proposal §5.1); the **catalog** is the registry that validates which (material,
+style) cells exist — so the enum stays type-safe in Razor and the catalog carries extensibility.
 
 **5. MorphShape — the universal host** — *(Seam)* — `Engine/MorphShape.razor`.
 The one element every style renders: `<div class="morph-item …">`. Carries transition `Vars`
