@@ -10,13 +10,17 @@
 @code {
     [Parameter] public MorphStyle Style { get; set; } = MorphStyle.Raised;
 
+    // The material to render the style in. Null (default) resolves at the host: a MorphMaterialScope
+    // cascade if present, else the default Neumorphic. Set it to override the cascade for this surface.
+    [Parameter] public MorphMaterial? Material { get; set; }
+
     [Parameter] public string? Class { get; set; }
 
     [Parameter] public string? Step { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    private RenderFragment RaisedFrag => @<MorphRaised Class="@Class" Step="@Step">@ChildContent</MorphRaised>;
-    private RenderFragment InsetFrag => @<MorphInset Class="@Class" Step="@Step">@ChildContent</MorphInset>;
-    private RenderFragment CutoutFrag => @<MorphCutout Class="@Class" Step="@Step">@ChildContent</MorphCutout>;
+    private RenderFragment RaisedFrag => @<MorphRaised Class="@Class" Material="@Material" Step="@Step">@ChildContent</MorphRaised>;
+    private RenderFragment InsetFrag => @<MorphInset Class="@Class" Material="@Material" Step="@Step">@ChildContent</MorphInset>;
+    private RenderFragment CutoutFrag => @<MorphCutout Class="@Class" Material="@Material" Step="@Step">@ChildContent</MorphCutout>;
 }

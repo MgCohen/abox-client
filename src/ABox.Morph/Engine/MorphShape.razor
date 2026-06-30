@@ -1,6 +1,6 @@
 @namespace ABox.Morph
 
-<div class="morph-item @Class" style="@StyleString">
+<div class="morph-item @MaterialClass @Class" style="@StyleString">
     <CascadingValue Value="_childContext" IsFixed="true">
         @ChildContent
     </CascadingValue>
@@ -12,6 +12,17 @@
     // Optional storyboard cascaded by a MorphSequence ancestor. Null on an ordinary screen → no
     // --seq-* is emitted → the item keeps the default random-depth delay (engine.css).
     [CascadingParameter] private MorphTimeline? Timeline { get; set; }
+
+    // Material cascaded by a MorphMaterialScope ancestor. A value type with no provider stays at its
+    // default — default(MorphMaterial) is Neumorphic — so an ordinary screen needs no scope.
+    [CascadingParameter] private MorphMaterial CascadedMaterial { get; set; }
+
+    // Per-surface override; beats the cascade. Null means "use the cascade (or the default)".
+    [Parameter] public MorphMaterial? Material { get; set; }
+
+    // The host class that binds the resolved material's role tokens (Material/mat-*.css). Purely
+    // additive to the class string — FLIP and the phase machine never read it.
+    private string MaterialClass => (Material ?? CascadedMaterial).CssClass();
 
     [Parameter] public string? Class { get; set; }
 
