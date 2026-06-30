@@ -1,0 +1,128 @@
+/* Material: Glass — a translucent, backdrop-blurred frosted pane.
+ *
+ * Phase 3 of the material × style axis (docs/morph-material-style-proposal.md §5, §7, §11.3): the
+ * second material. It re-skins the SAME style components (Raised, Cutout) that neumorphic uses — no
+ * new components, no engine change. Everything glass-specific is scoped to `.mat-glass` here, so it
+ * is purely additive: a surface only goes glass when MorphShape stamps `mat-glass` on it (resolved
+ * from a MorphMaterialScope cascade or a per-surface Material param). Neumorphic surfaces never
+ * match these rules and are untouched.
+ *
+ * Selector note: the material class and the style class land on the SAME element
+ * (`<div class="morph-item mat-glass neu-raised">`), so the override is a COMPOUND selector
+ * `.mat-glass.neu-raised` (no descendant space). It has higher specificity than the bare
+ * `.neu-raised`, so it wins regardless of bundle order.
+ *
+ * Layering (§5/§7): the one shared *role token* both materials bind is `--surface-fill`; glass
+ * points it at the translucent `--glass-fill`. The rest of glass's look (blur, rim, edge, depth)
+ * and ALL of its motion (glass-in/out — opacity + blur + scale, NOT neu's `--lift`) are
+ * material-specific and live here, in the material's own file. Palette values are theme tokens
+ * (`--glass-*`, theme.css / theme.dark.css), so dark mode is a token swap — like neumorphic. */
+
+/* Tier 2 — bind the shared surface role token from the glass palette. */
+.mat-glass {
+    --surface-fill: var(--glass-fill);
+}
+
+/* Tier 3 — Glass · Raised: a floating frosted pane. Overrides neu-raised's opaque fill and
+   --lift shadow with a translucent fill, a backdrop blur, a bright rim, and a soft drop shadow.
+   Content reads light on the dark frost (the material owns its content contrast, as the cut-out
+   floor does). */
+.mat-glass.neu-raised {
+    background: var(--surface-fill);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--glass-edge);
+    box-shadow:
+        var(--glass-depth),
+        inset 0 1px 0 var(--glass-rim);
+    color: var(--glass-text);
+    --text-muted: rgba(243, 241, 255, 0.66);
+}
+
+/* The glass enter/exit form — opacity + backdrop blur + a small settle scale. No `--lift`: glass
+   has no neumorphic shadow to grow, so "appearing" is the frost resolving in, not a bevel rising
+   (proposal §7c). The `both` fill with only a `from`/`to` keyframe animates to/from the element's
+   own settled blur, so it tracks `--glass-blur` without restating it. */
+@keyframes glass-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+        -webkit-backdrop-filter: blur(0);
+        backdrop-filter: blur(0);
+    }
+}
+
+@keyframes glass-out {
+    to {
+        opacity: 0;
+        transform: scale(0.97);
+        -webkit-backdrop-filter: blur(0);
+        backdrop-filter: blur(0);
+    }
+}
+
+/* Trigger on the shared phase/layout selectors, consuming the same choreography vars
+   (--enter-dur / --exit-dur / --morph-delay / eases) the engine emits — only the keyframes differ
+   from neu. The compound `.mat-glass.neu-raised` outranks neu's `.neu-raised` rules, so glass wins.
+   Content reveal (morph-content-in/out) is shared and material-blind, so neu's content rules apply
+   to glass too — not restated here.
+
+   FLIP transforms only survivors and never entrants, and only entrants ramp blur here, so
+   backdrop-filter is never animated together with a FLIP transform on the same element (the
+   expensive case). If low-end Android janks, swap the blur ramp for a flat fill in glass-in/out. */
+.morph-stage[data-phase="exit"] .mat-glass.neu-raised {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: calc(var(--morph-delay) + var(--shell-hold, 0ms));
+}
+
+.morph-stage[data-phase="enter"] .mat-glass.neu-raised {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-item-enter .mat-glass.neu-raised {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+.morph-item-exit .mat-glass.neu-raised {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+/* Tier 3 — Glass · Cutout: the floor itself becomes frosted. The aperture motion (clip-path
+   open/close on the floor + ring) is the *style's* signature and material-neutral, so it is reused
+   unchanged from cutout.css — only the floor's surface and the ring bevel are re-skinned. The neu
+   floor already lights its own content white, which suits the dark frost, so that is left as-is. */
+.mat-glass.neu-cutout .cutout-floor {
+    background:
+        linear-gradient(150deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02)),
+        var(--surface-fill);
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+}
+
+.mat-glass.neu-cutout .cutout-ring {
+    box-shadow:
+        inset 0 1px 0 var(--glass-rim),
+        inset 0 0 0 1px var(--glass-edge);
+}
+
+.mat-glass.neu-cutout .cutout-ring::before {
+    box-shadow: none;
+}
+
+/* Reduced-motion — every (material, style) cell carries its own guard (proposal §7). Glass's
+   keyframes are new, so kill them explicitly here even though neu's `.neu-*` guards also match
+   these elements; this keeps mat-glass.css self-contained if those selectors ever change. */
+@media (prefers-reduced-motion: reduce) {
+    .morph-stage .mat-glass.neu-raised,
+    .morph-item-enter .mat-glass.neu-raised,
+    .morph-item-exit .mat-glass.neu-raised,
+    .morph-stage .mat-glass.neu-cutout .cutout-floor,
+    .morph-stage .mat-glass.neu-cutout .cutout-ring,
+    .morph-item-enter .mat-glass.neu-cutout .cutout-floor,
+    .morph-item-exit .mat-glass.neu-cutout .cutout-floor {
+        animation: none !important;
+    }
+}

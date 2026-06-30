@@ -1,14 +1,24 @@
 @namespace ABox.Morph
 @inject MorphOptions Options
 
-<MorphShape Class="@($"neu-raised {Class}")" Material="@Material" Vars="@Options.Resolve(RaisedStyle.Name).Vars" Step="@Step">@ChildContent</MorphShape>
+<MorphShape Class="@($"neu-raised {Class}")" Material="ResolvedMaterial" Vars="@Options.Resolve(RaisedStyle.Name).Vars" Step="@Step">@ChildContent</MorphShape>
 
 @code {
+    // Material cascaded by a MorphMaterialScope ancestor. A value type with no provider stays at its
+    // default — default(MorphMaterial) is Neumorphic — so an ordinary screen needs no scope.
+    [CascadingParameter] private MorphMaterial CascadedMaterial { get; set; }
+
     [Parameter] public string? Class { get; set; }
 
+    // Per-surface override; beats the cascade. Null means "use the cascade (or the default)".
     [Parameter] public MorphMaterial? Material { get; set; }
 
     [Parameter] public string? Step { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private MorphMaterial ResolvedMaterial => Material ?? CascadedMaterial;
+
+    // Fail loud if the resolved material does not offer this style — the catalog contract (§3).
+    protected override void OnParametersSet() => Options.EnsureStyle(ResolvedMaterial, RaisedStyle.Name);
 }

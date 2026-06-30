@@ -480,3 +480,36 @@ h2 {
     outline: 3px solid var(--orange);
     outline-offset: 2px;
 }
+
+/* Glass demo chrome — glass needs texture behind it to read as glass (proposal §10). The headline
+   sections rest glass surfaces on a (neumorphic) cut-out floor, which supplies the purple texture;
+   the floor body just pads the cards off the bevel. */
+.glass-stage {
+    max-width: 560px;
+}
+
+.glass-floor-body {
+    padding: 22px;
+}
+
+.glass-floor-body .grid {
+    gap: 16px;
+}
+
+.glass-floor-body .card {
+    margin: 0;
+}
+
+/* A standalone gradient backing for the frosted-floor cut-out, which has no purple floor of its
+   own to blur — without texture the frost would be a flat tint. */
+.glass-backdrop {
+    border-radius: 28px;
+    padding: 26px;
+    background:
+        radial-gradient(70% 120% at 18% 8%, #7b6cff 0%, transparent 55%),
+        linear-gradient(135deg, #d39a2c 0%, #4a9e57 100%);
+}
+
+.glass-backdrop .cutout-panel {
+    max-width: none;
+}

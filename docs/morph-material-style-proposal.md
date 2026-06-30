@@ -1,6 +1,6 @@
 # Morph: Material × Style — Design Proposal
 
-**Status:** proposal / not yet implemented.
+**Status:** phases 1–3 implemented (Neumorphic + Glass shipped); phase 4 optional/deferred.
 **Scope:** introduce a *material* axis to Morph's surface system so the visual language
 (Neumorphic, Glass, …) is separated from the concrete surface styles (Raised, Inset, Cutout, …),
 with a shared token vocabulary per material and the base engine untouched.
@@ -379,6 +379,14 @@ automatically — location is organizational only.
 
 ## 11. Migration plan (phased, each independently shippable)
 
+> **Implementation status.** Phases 1–3 are done. The catalog/registration landed in phase 3
+> (not phase 2): a material declares the styles it offers via `MaterialCatalogEntry`, registered
+> with `AddMaterial` (`AddMorph` wires both first-party materials); `MorphOptions.EnsureStyle`
+> validates each (material, style) pair fail-loud at render, asserted in the style components
+> (`MorphRaised/Inset/Cutout`). Material *resolution* (param → cascade → default) also moved into
+> those components, leaving `MorphShape` a pure host that only stamps the resolved `mat-{name}`
+> class. Glass offers Raised + Cutout, not Inset.
+
 1. **Extract the material layer (no behavior change).** Introduce `.mat-neu`, move the
    neu-specific *static* tokens from `theme.css :root` into it, add `mat-neu` to the host via
    `MorphShape`, and have `raised.css`/`inset.css`/`cutout.css` read the role tokens for their
@@ -396,10 +404,20 @@ automatically — location is organizational only.
 
 ## 12. Open questions
 
-- Catalog miss policy: hard throw, or per-material fallback style (e.g. glass-inset → glass-raised)?
+- **Catalog miss policy — RESOLVED: hard throw.** `MorphOptions.EnsureStyle` throws on a
+  (material, style) pair the material does not offer — the same fail-loud contract as
+  `Resolve`. No per-material fallback for now (a silent fallback hides authoring mistakes; the
+  failure message names both the material and the style). A fallback could be added later as an
+  optional field on `MaterialCatalogEntry` if a real need appears.
+- **Glass during FLIP — RESOLVED: keep `backdrop-filter` live.** FLIP transforms only *survivors*
+  (never entrants) and only *entrants* ramp blur (via `glass-in`/`glass-out`), so blur is never
+  animated together with a FLIP transform on the same element — the expensive case is structurally
+  avoided. If low-end Android janks in the MAUI head, swap the blur ramp in the glass keyframes for
+  a flat translucent fill during the transition frames (a localized change to `mat-glass.css`,
+  noted there). No engine change needed either way.
 - Does `MorphStyle` stay a single enum with runtime catalog validation, or move to a
-  registry-only string identity (more extensible, less type-safe in Razor)?
+  registry-only string identity (more extensible, less type-safe in Razor)? *(Still open — enums
+  retained for now; the catalog already validates at runtime.)*
 - Should `MorphMaterial` participate in the `MorphSequence` storyboard at all, or is it purely
-  visual (current assumption: purely visual, timing stays on the style/transition axis)?
-- Glass during FLIP: keep `backdrop-filter` live while scaling, or swap to a cheap fallback for
-  the transition frames? (perf spike needed)
+  visual? *(Still open; current implementation keeps it purely visual — timing stays on the
+  style/transition axis, and a glass surface honours `Step`/`--seq-*` exactly like a neu one.)*

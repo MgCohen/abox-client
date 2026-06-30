@@ -13,16 +13,13 @@
     // --seq-* is emitted → the item keeps the default random-depth delay (engine.css).
     [CascadingParameter] private MorphTimeline? Timeline { get; set; }
 
-    // Material cascaded by a MorphMaterialScope ancestor. A value type with no provider stays at its
-    // default — default(MorphMaterial) is Neumorphic — so an ordinary screen needs no scope.
-    [CascadingParameter] private MorphMaterial CascadedMaterial { get; set; }
+    // The resolved material to render in. Resolution (explicit param → MorphMaterialScope cascade →
+    // default Neumorphic) is the surface's concern and happens in the style component above; the host
+    // is handed the answer and only stamps its role-token class (Material/mat-*.css). Purely additive
+    // to the class string — FLIP and the phase machine never read it.
+    [Parameter] public MorphMaterial Material { get; set; }
 
-    // Per-surface override; beats the cascade. Null means "use the cascade (or the default)".
-    [Parameter] public MorphMaterial? Material { get; set; }
-
-    // The host class that binds the resolved material's role tokens (Material/mat-*.css). Purely
-    // additive to the class string — FLIP and the phase machine never read it.
-    private string MaterialClass => (Material ?? CascadedMaterial).CssClass();
+    private string MaterialClass => Material.CssClass();
 
     [Parameter] public string? Class { get; set; }
 

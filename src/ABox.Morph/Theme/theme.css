@@ -37,6 +37,17 @@
     --cutout-bg: linear-gradient(150deg, rgb(102, 102, 225) 0%, rgb(166, 121, 251) 100%);
     --cutout-shade: 18, 8, 38;
 
+    /* Glass material palette (consumed by Material/mat-glass.css). A dark, frosted tint so content
+       reads light over it; needs texture behind to read as glass (a cut-out floor, gradient, image)
+       — over a flat fill the backdrop blur has nothing to bite on (proposal §10). theme.dark.css
+       overrides what must differ by mode; --glass-blur is mode-agnostic and set only here. */
+    --glass-fill:  rgba(30, 26, 56, 0.26);              /* translucent pane fill */
+    --glass-blur:  16px;                                 /* backdrop blur radius */
+    --glass-rim:   rgba(255, 255, 255, 0.45);            /* bright top inner highlight */
+    --glass-edge:  rgba(255, 255, 255, 0.22);            /* hairline border */
+    --glass-depth: 0 12px 32px rgba(30, 20, 60, 0.28);   /* floating drop shadow */
+    --glass-text:  #f3f1ff;                              /* content colour on the frosted pane */
+
     /* Canonical control-atom bevels — the shared vocabulary for interactive controls
        (button · chip · toggle · slider). Distinct from the staged .neu-* surfaces, which are
        larger and --lift-animated; these are smaller-scale and static. Unregistered custom

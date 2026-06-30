@@ -6,15 +6,23 @@ namespace ABox.Morph;
 /// style: "raised" is the shape, the material is what it is made of.
 /// </summary>
 /// <remarks>
-/// Today there is exactly one — <see cref="Neumorphic"/> — the look every Morph surface has always
-/// had, now named explicitly (see <c>docs/morph-material-style-proposal.md</c>). It is the enum's
-/// default (value 0) on purpose: a surface with no material in scope resolves to it, which is why
-/// the axis is back-compatible and invisible until a second material is registered. A second
-/// material (Glass) lands in a later phase together with its CSS bindings and a style catalog.
+/// <see cref="Neumorphic"/> is the look every Morph surface has always had, now named explicitly
+/// (see <c>docs/morph-material-style-proposal.md</c>). It is the enum's default (value 0) on
+/// purpose: a surface with no material in scope resolves to it, which is why the axis is
+/// back-compatible and invisible unless a second material is selected. <see cref="Glass"/> is the
+/// second material — a translucent, backdrop-blurred frosted pane; it re-skins the same Raised and
+/// Cutout styles through the role-token + <c>mat-*</c>-class seam, touching no engine code.
+/// <para>
+/// Each material offers only the styles that make sense for it (a catalog, not a forced full
+/// matrix): a (material, style) pair the material does not offer fails loud at resolve — the same
+/// contract <see cref="MorphOptions.Resolve"/> uses for transitions. Glass omits Inset (a recessed
+/// frosted well is a weak idiom); requesting it throws.
+/// </para>
 /// </remarks>
 public enum MorphMaterial
 {
     Neumorphic,
+    Glass,
 }
 
 internal static class MorphMaterialExtensions
@@ -26,6 +34,7 @@ internal static class MorphMaterialExtensions
     public static string CssClass(this MorphMaterial material) => material switch
     {
         MorphMaterial.Neumorphic => "mat-neu",
+        MorphMaterial.Glass => "mat-glass",
         _ => throw new ArgumentOutOfRangeException(nameof(material), material, "Unknown Morph material."),
     };
 }
