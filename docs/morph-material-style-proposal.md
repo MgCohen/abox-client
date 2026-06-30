@@ -43,6 +43,9 @@ That conflation bites the moment we add a second visual language (Glass):
   CSS, transition), *not* reduced to a shared "elevation" abstraction.
 - **Share a token vocabulary** within a material so its styles stay consistent and dark mode
   keeps working by token-swap only.
+- Fold **enter/exit animation** — not just static styling — into the material axis. The
+  *animated* form of a surface is material-specific (neu animates `--lift`; glass animates
+  opacity/blur), so animation can't be captured by static tokens alone (see §7).
 - **Touch nothing in the base engine** — FLIP, the phase machine, sequences, and transitions
   must keep working unchanged.
 - Preserve back-compat: existing `Style="Raised"` call sites keep rendering identically.
@@ -153,6 +156,10 @@ any material that binds them — and may add material-specific structure where n
 This means **dark mode for Glass is just a theme override** (`:root[data-theme="dark"]
 { --glass-bg: …; --glass-rim: …; }`) — no per-component dark CSS, exactly like neu today.
 
+> **Scope note:** these tiers govern the **static** look. The **animated** enter/exit form of a
+> surface is material-specific too (neu animates `--lift`; glass animates opacity/blur) and is
+> handled in §7 — it is *not* captured by these tokens.
+
 The Cutout precedent already validates this layering: its floor re-maps `--shadow-dark/light`
 locally so nested surfaces re-skin (`cutout.css:26-44`). We are promoting that ad-hoc trick to
 a named tier.
@@ -169,20 +176,71 @@ The base tech meets styles at three narrow seams, none of which the material axi
 2. **Timing is injected data.** `TransitionDefinition.Vars` emits `--enter-dur`, `--exit-dur`,
    `--exit-ease`, … onto the host (`TransitionDefinition.cs:14-18`); style CSS consumes them.
    → material changes nothing here.
-3. **Appearance is token-driven CSS.** Covered in §5.
+3. **Appearance is CSS.** The *static* look is token-driven (§5); the *animated* enter/exit
+   form is material-specific and lives in the material's per-style CSS (§7c). Either way it is
+   downstream of the host — the engine never reads it.
 
 The material axis adds exactly one thing to the host: a `mat-{name}` class (and the cascade
 that supplies it). That is purely additive to `MorphShape`'s class string.
 
-## 7. Transitions
+## 7. Animation & transitions across the axes
 
-Transition timing is **structural** — it belongs to the *style*, not the material (Raised's
-440/500ms vs Cutout's 700/1100ms differ because the shape's motion differs;
-`RaisedStyle.cs:9-14`, `CutoutStyle.cs:9-12`). So:
+A surface's motion has **three independent parts**. Only one is material-specific — which is
+exactly why the engine stays untouched, but also why animation must be folded into the material
+axis explicitly rather than assumed to be covered by the §5 tokens.
 
-- Default: a transition is registered per **style** and resolved by style name, as today.
-- A material **may** override timing for a specific style by registering under a composite key
-  `"{material}/{style}"`; `Resolve` falls back style → default. Most materials won't need this.
+**(a) Geometry / FLIP — axis-blind.** `MorphLayout` transforms `.morph-item` boxes
+(FIRST→LAST); it reads neither material nor style. Survivors glide identically regardless of
+material. Nothing to do.
+
+**(b) Choreography / timing — shared, carried by `TransitionDefinition`.** The per-item delay,
+depth stagger, scatter, content-reveal lead/trail, durations and eases are CSS vars emitted
+onto the host (`--enter-dur`, `--exit-dur`, `--morph-delay`, `--content-lead/-trail`,
+`--*-ease`), with the delay formula and the generic content keyframes living in `engine.css`
+(`engine.css:13-21,32-42`). All shared, all material-blind. `TransitionDefinition` stays the
+per-**style** carrier — Raised's 440/500ms ≠ Cutout's 700/1100ms because the *shape's* motion
+differs (`RaisedStyle.cs:9-14`, `CutoutStyle.cs:9-12`) — optionally material-overridable (§7.1).
+
+**(c) The surface's own enter/exit keyframes — material × style specific.** This is the part
+the §5 token tiers do **not** capture. Today `raise-in`/`raise-out` animate `--lift`
+(`raised.css:8-20`) and the neumorphic shadow is `f(--lift)` (`raised.css:3-5`), so *"raising"
+is the neu shadow growing* — **`--lift` is a neumorphic concept.** Glass has no neu shadow to
+grow; a glass surface enters by animating **opacity + `backdrop-filter` blur + a small
+translate/scale + the rim**, not `--lift`. So the enter/exit/flatten/rise keyframes are **owned
+by the (material, style) cell**, exactly like the static look: `Styles/Raised/raised.css` is
+really *neumorphic*-raised, and Glass ships its own `mat-glass`-scoped raised keyframes.
+
+> Refinement to §5/§6: a surface's **static** look is role-token-driven and largely
+> material-neutral, but its **animated** form is material-specific and lives in the material's
+> per-style CSS. That is consistent with §3 — the (material, style) cell owns both its look and
+> its motion; what's shared is choreography (b) and geometry (a).
+
+**Triggering convention extends cleanly — no new mechanism.** Styles hook the phase selectors
+`.morph-stage[data-phase="enter"] .{surface}` and `.morph-item-enter .{surface}`
+(`raised.css:34-52,73-81`). Material scoping just adds a class:
+`.morph-stage[data-phase="enter"] .mat-glass .morph-raised { animation: glass-in … }`, still
+consuming the shared `--enter-dur` / `--morph-delay` vars. Stage transitions and per-item
+layout transitions both keep working.
+
+**Reduced-motion is per cell — keep the discipline.** Every current style ends with a
+`@media (prefers-reduced-motion: reduce) { … animation: none !important }` guard
+(`raised.css:93-102`, `cutout.css:171-180`). Each new (material, style) **must** carry the same
+guard. (The animation-libraries research found that *none* of the off-the-shelf Blazor
+animation libs implement reduced-motion at all — Morph's discipline here is a differentiator
+worth preserving, not dropping during the refactor.)
+
+### 7.1 Per-material timing override
+Default: timing resolves by **style**. A material may override a style's tempo by registering
+under a composite key `"{material}/{style}"`; `Resolve` falls back style → default. Most
+materials reuse the style tempo.
+
+### 7.2 Known limitation — morphing *between* materials
+FLIP animates **geometry** and the phase machine animates **enter/exit**, but neither animates
+an *appearance cross-fade*. So a surviving surface that changes material across a stage swap
+(neu-raised → glass-raised on the same key) re-skins by **snapping**, not by tweening
+blur/opacity. Treat material as a fixed property of a surface for a given screen; animated
+material-to-material morphs are out of scope here (they'd need an appearance cross-fade layer
+the engine doesn't have).
 
 ## 8. API design
 
@@ -289,10 +347,12 @@ automatically — location is organizational only.
 ## 11. Migration plan (phased, each independently shippable)
 
 1. **Extract the material layer (no behavior change).** Introduce `.mat-neu`, move the
-   neu-specific tokens from `theme.css :root` into it, add `mat-neu` to the host via
-   `MorphShape`, and refactor `raised.css`/`inset.css`/`cutout.css` to consume the role tokens
-   (`--surface-fill`/`--depth-*`/`--surface-rim`/`--surface-blur`). Verify the visual baseline
-   is unchanged. **Pure refactor — neumorphic only.**
+   neu-specific *static* tokens from `theme.css :root` into it, add `mat-neu` to the host via
+   `MorphShape`, and have `raised.css`/`inset.css`/`cutout.css` read the role tokens for their
+   **rest** appearance. **Keep each style's existing keyframes as-is** — neu's `--lift`-driven
+   shadow animation (`raised.css:3-20`) and Cutout's aperture stay exactly as they are; only the
+   *static binding* relocates, not the motion. Verify the `morph-layout.spec.mjs` visual
+   baseline is byte-for-byte unchanged. **Pure refactor — neumorphic only.**
 2. **Add the material axis API.** `MorphMaterial` enum, `MorphMaterialScope` cascade, the
    `Material` param on `MorphSurface`, the catalog/registration, back-compat default. Still
    only neumorphic registered. No visual change.
