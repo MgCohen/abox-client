@@ -90,29 +90,21 @@
     private enum ViewMode { Rendered, Standard, Raw }
 
     // Block-style variations to compare. Each is a CSS class scoped to the paper (see app.css
-    // "BLOCK-STYLE THEMES"); the empty class is the current baseline look. The Morph wrapper is
-    // unaffected — only the blocks inside the paper restyle. Pick one and we promote it.
+    // "CUTOUT · GLASS"). The Morph wrapper is unaffected — only the blocks inside the paper restyle.
+    // Cutout → glass is the chosen doc direction, so these are the five glass variations of it; each
+    // shifts both the glass material AND the content render style (labels/titles/members).
     private sealed record Theme(string Class, string Label);
 
     private static readonly Theme[] Themes =
     [
-        new("", "Classic"),
-        new("theme-banded", "Banded"),
-        new("theme-brutal", "Brutalist"),
-        new("theme-timeline", "Timeline"),
-        new("theme-margin", "Margin"),
-        new("theme-glass", "Glass"),
-        new("theme-morph", "Morph"),
-        new("theme-terminal", "Terminal"),
-        // Cutout frame — the paper becomes a deep Morph "cut-out" floor; these four restyle only the
-        // block content riding on it (the frame is shared). See app.css "CUTOUT FRAME".
-        new("theme-cut-morph", "Cutout · Morph"),
-        new("theme-cut-glass", "Cutout · Glass"),
-        new("theme-cut-wire", "Cutout · Wire"),
-        new("theme-cut-paper", "Cutout · Paper"),
+        new("theme-cut-glass", "Frost"),
+        new("theme-cut-glass-tint", "Tint"),
+        new("theme-cut-glass-clear", "Clear"),
+        new("theme-cut-glass-crystal", "Crystal"),
+        new("theme-cut-glass-deep", "Deep"),
     ];
 
-    private string _theme = "";
+    private string _theme = "theme-cut-glass";
 
     // The bundled instances under wwwroot/sample-docs (the server doc-endpoint stand-in).
     private static readonly Sample[] Samples =
