@@ -90,6 +90,30 @@
     animation-delay: var(--morph-delay, 0ms);
 }
 
+/* The phase machine drives FIVE non-idle phases (MorphStageBase.cs): exit, flatten, pre, enter,
+   rise. A fresh entrant reaches the screen via *two* routes — Entering (synchronous load) and
+   Rising (the async-load / async-reload / recovery path, Pre→Rising). Glass must own its motion on
+   BOTH, exactly as neu-raised does (raised.css flatten/rise/pre) — otherwise on the Rising route a
+   glass surface matches no glass rule, neu's `--lift` rules fire (inert on glass's --glass-depth
+   shadow), and the frost snaps in with no ramp. So: flatten recedes like exit, rise re-runs the
+   frost-in, and pre holds the surface hidden until it rises. */
+.morph-stage[data-phase="flatten"] .mat-glass.neu-raised {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="rise"] .mat-glass.neu-raised {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+/* Pre-entrance hold: neu shows a flat (shadowless) card here; glass's identity is its
+   translucency, so its neutral pre-state is simply hidden — it then fades + frosts in on rise
+   (glass-in's `from` is also opacity 0, so the pre→rise handoff has no jump). */
+.morph-stage[data-phase="pre"] .mat-glass.neu-raised {
+    opacity: 0;
+}
+
 /* Tier 3 — Glass · Cutout: the floor itself becomes frosted. The aperture motion (clip-path
    open/close on the floor + ring) is the *style's* signature and material-neutral, so it is reused
    unchanged from cutout.css — only the floor's surface and the ring bevel are re-skinned. The neu
