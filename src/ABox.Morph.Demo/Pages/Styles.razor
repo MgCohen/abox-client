@@ -1,0 +1,66 @@
+@page "/styles"
+@namespace ABox.Morph.Demo.Pages
+@using System.Linq
+
+<MorphRaised Class="page-head">
+    <h1 class="page-title">Styles</h1>
+    <p class="page-sub">The material × style catalog as a grid — one surface per (material, style). A row per material, a column per style; a material renders only the styles it offers, so empty cells are real catalog gaps, not omissions. (Component <em>shapes</em> get their own tab later — here the shape is incidental.)</p>
+</MorphRaised>
+
+<div class="style-matrix">
+    @* Header row: a corner, then a column per style. *@
+    <div class="sm-corner"></div>
+    @foreach (var s in Columns)
+    {
+        <div class="sm-colhead">@s.Label</div>
+    }
+
+    @* One row per material. *@
+    @foreach (var m in Materials)
+    {
+        <div class="sm-rowhead">
+            <strong>@m.Label</strong>
+            <span class="sm-offers">@m.Catalog.Styles.Count of @Columns.Length styles</span>
+        </div>
+
+        @foreach (var s in Columns)
+        {
+            var offered = m.Catalog.Styles.Contains(s.Name);
+            <div class="@($"sm-cell {(m.Material == MorphMaterial.Glass && offered ? "tex" : "")}")">
+                @if (offered)
+                {
+                    <MorphSurface Style="s.Style" Material="m.Material" Class="sm-swatch">
+                        <span class="sm-label">@s.Label</span>
+                    </MorphSurface>
+                }
+                else
+                {
+                    <div class="sm-empty">
+                        <span>not in catalog</span>
+                        <small>@m.Label has no @s.Label.ToLower()</small>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private record MaterialRow(MorphMaterial Material, string Label, MaterialCatalogEntry Catalog);
+    private record StyleCol(MorphStyle Style, string Name, string Label);
+
+    // Driven off the real catalogs, so the grid stays truthful as materials/styles change: an empty
+    // cell means EnsureStyle would throw for that pair (the fail-loud contract), shown as a gap.
+    private static readonly MaterialRow[] Materials =
+    [
+        new(MorphMaterial.Neumorphic, "Neumorphic", NeumorphicMaterial.Catalog),
+        new(MorphMaterial.Glass, "Glass", GlassMaterial.Catalog),
+    ];
+
+    private static readonly StyleCol[] Columns =
+    [
+        new(MorphStyle.Raised, RaisedStyle.Name, "Raised"),
+        new(MorphStyle.Inset, InsetStyle.Name, "Inset"),
+        new(MorphStyle.Cutout, CutoutStyle.Name, "Cutout"),
+    ];
+}
