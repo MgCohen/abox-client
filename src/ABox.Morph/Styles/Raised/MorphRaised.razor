@@ -1,7 +1,7 @@
 @namespace ABox.Morph
 @inject MorphOptions Options
 
-<MorphShape Class="@($"{ResolvedMaterial.CellClass(RaisedStyle.Name)} {Class}")" Material="ResolvedMaterial" Vars="@Options.Resolve(RaisedStyle.Name).Vars" Step="@Step">@ChildContent</MorphShape>
+<MorphShape Class="@($"{ResolvedMaterial.CellClass(RaisedStyle.Name)} {Class}")" Material="ResolvedMaterial" Vars="@Options.Resolve(ResolvedMaterial, RaisedStyle.Name).Vars" Step="@Step">@ChildContent</MorphShape>
 
 @code {
     // Material cascaded by a MorphMaterialScope ancestor. A value type with no provider stays at its

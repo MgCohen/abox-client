@@ -36,6 +36,21 @@ public sealed class MorphOptions
     }
 
     /// <summary>
+    /// Resolves the transition (tempo + choreography) for a (material, style) pair: a per-material
+    /// override registered under <see cref="MorphMaterialExtensions.TransitionKey"/> wins, otherwise
+    /// the style default (<see cref="Resolve(string)"/>). Most materials register no override, so the
+    /// common path falls straight through to the style default — which is why timing stayed identical
+    /// when surfaces moved to material-aware resolution (proposal §7.1). Fails loud if neither exists.
+    /// </summary>
+    public TransitionDefinition Resolve(MorphMaterial material, string style)
+    {
+        if (_transitions.TryGetValue(material.TransitionKey(style), out var perMaterial))
+            return perMaterial;
+
+        return Resolve(style);
+    }
+
+    /// <summary>
     /// Asserts that <paramref name="material"/> offers <paramref name="style"/>, throwing if not —
     /// the same fail-loud contract as <see cref="Resolve"/>. The (material × style) grid is sparse
     /// (e.g. Glass offers no Inset), so a surface validates its pair against the catalog at render.

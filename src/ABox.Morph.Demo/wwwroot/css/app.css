@@ -550,7 +550,8 @@ h2 {
     color: var(--text-muted);
 }
 
-.sm-foot {
+.sm-foot,
+.glass-foot {
     margin-top: 22px;
     max-width: 62ch;
     font-size: 13px;
@@ -558,7 +559,8 @@ h2 {
     color: var(--text-muted);
 }
 
-.sm-foot code {
+.sm-foot code,
+.glass-foot code {
     font-size: 12px;
 }
 

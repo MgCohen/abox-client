@@ -56,4 +56,14 @@ internal static class MorphMaterialExtensions
     /// <c>MorphShape</c> alongside the cell class; a cell reads the role tokens the material binds here.
     /// </summary>
     public static string CssClass(this MorphMaterial material) => $"mat-{material.CellPrefix()}";
+
+    /// <summary>
+    /// The registry key a per-material <i>tempo</i> override is stored under (proposal §7.1): the
+    /// material's prefix joined to the style name with a slash, e.g. <c>glass/raised</c>. The
+    /// separator (<c>/</c>) keeps it distinct from the cell class (<see cref="CellClass"/>,
+    /// <c>glass-raised</c>), so a transition key and a CSS class never collide.
+    /// <see cref="MorphOptions.Resolve(MorphMaterial, string)"/> looks here first and falls back to
+    /// the bare style key — most materials register no override and reuse the style tempo.
+    /// </summary>
+    public static string TransitionKey(this MorphMaterial material, string style) => $"{material.CellPrefix()}/{style}";
 }

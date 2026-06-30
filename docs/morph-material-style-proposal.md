@@ -1,8 +1,9 @@
 # Morph: Material × Style — Design Proposal
 
-**Status:** phases 1–3 + step 4 shipped (Neumorphic + Glass). The **(material, style) cell** is the
-canonical unit (§5.1) and the code now matches it: each cell is its own class (`.neu-raised`,
-`.glass-raised`, …), no compound-selector piggybacking. Step 5 (per-material tempo) optional.
+**Status:** phases 1–3 + steps 4–5 shipped (Neumorphic + Glass). The **(material, style) cell** is
+the canonical unit (§5.1) and the code matches it: each cell is its own class (`.neu-raised`,
+`.glass-raised`, …), no compound-selector piggybacking. A material may also override a style's tempo
+(step 5, §7.1) — the demo shows it on glass-raised. The whole proposal is now implemented.
 **Scope:** introduce a *material* axis to Morph's surface system so the visual language
 (Neumorphic, Glass, …) is separated from the concrete surface styles (Raised, Inset, Cutout, …),
 with a shared token vocabulary per material and the base engine untouched.
@@ -44,6 +45,7 @@ consume (`--surface-fill`, …); nothing is forced into a neutral shared class.
 | Neu cells (look + `--lift` motion) | `Styles/{Raised,Inset,Cutout}/*.css` (`.neu-*`) | ✅ |
 | Glass cells (blur/opacity motion), peers of neu | `Material/mat-glass.css` (`.glass-raised`, `.glass-cutout`) | ✅ |
 | Cutout neutral structure (box + aperture motion) | `Styles/Cutout/cutout.css` (`.morph-cutout`) | ✅ |
+| Per-material tempo override (§7.1) | `MorphOptions.Resolve(material, style)`, `AddMaterialTransition`, `MorphMaterial.TransitionKey` | ✅ |
 | Glass palette tokens (light/dark) | `Theme/theme.css`, `Theme/theme.dark.css` (`--glass-*`) | ✅ |
 | Registration | `ServiceCollectionExtensions.AddMorph` (wires neu + glass) | ✅ |
 | Demo | `ABox.Morph.Demo/Pages/Glass.razor`, `Pages/Styles.razor` (catalog matrix + reduced-motion note) | ✅ |
@@ -58,9 +60,12 @@ bundle-order dependence). The one asymmetry is **cutout**: its aperture motion i
 material-neutral signature, so it lives once on a neutral `.morph-cutout` structural class (stamped
 alongside the cell), and each cell only re-skins the floor/ring — see §9.
 
-**What's left (all post-step-4):**
-
-- **Step 5 — per-material tempo override (§11.5, optional)** if a material wants different timing (§7.1).
+**What's left:** nothing required — the proposal is fully implemented. Step 5 (per-material tempo,
+§7.1) shipped: `MorphOptions.Resolve(material, style)` prefers a `TransitionDefinition` registered
+under the composite `{prefix}/{style}` key (via `AddMaterialTransition`) and falls back to the style
+default; the demo registers a glass-raised override (slower, calm ease-out). Open-ended extras remain
+*possible* but unscoped: a third material, more styles, the per-instance tempo override sketched in §7
+(precedence: per-instance → per-material → style default — the resolver is shaped for it).
 
 **Already fixed from the layering review** (so we don't re-litigate): **M1** — glass owns its motion
 across all five engine phases (it was snapping in on the async-load `Rising` route); **M2** — the
@@ -542,7 +547,16 @@ per-material folders above is an optional later tidy, not a correctness step.
    clean. *Consumers left as-is:* the demo's `<img class="thumb neu-raised/neu-inset">` thumbnails
    keep using the neu cell as a deliberate static skin (those classes survive unchanged; the dormant
    animation triggers never fire without a stage/layout ancestor), so no consumer churn was needed.
-5. **(Optional) Per-material transition overrides** if a material wants a different tempo (§7.1).
+5. **Per-material transition overrides (§7.1) — DONE.** A material may give a style a different tempo
+   by registering a `TransitionDefinition` under the composite `{prefix}/{style}` key — ergonomically
+   via `AddMaterialTransition(material, transition)` (re-keys the style transition). Resolution moved
+   from `Resolve(style)` to `Resolve(material, style)` in the style components: per-material override
+   → style default, fail-loud if neither. Default behavior is unchanged (no overrides registered → the
+   common path falls straight through to the style default, so timing stayed identical). The demo opts
+   in with a glass-raised override (enters at 660ms with a calm ease-out vs neu's springy 500ms);
+   verified live — `.glass-raised` reads `--enter-dur:660ms`, `.neu-raised` stays `500ms`. The
+   per-instance override sketched in §7 (precedence per-instance → per-material → style default) is a
+   later extension the resolver is already shaped for; not built.
 
 ## 12. Open questions
 

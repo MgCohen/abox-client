@@ -236,9 +236,12 @@ stack (§1).
 (interop dispose guard, disposal cancellation); **plan-target** = the designated refactor point for
 §8; **implicit** = real and shipping, but not yet named/factored as its own unit.
 
-## 8. Proposed — not yet built
+## 8. The material × style axis — shipped, plus remaining edges
 
-See `docs/morph-material-style-proposal.md` for the full design. In short:
+The material × style refactor is **fully implemented** (`docs/morph-material-style-proposal.md`): the
+material axis, the (material, style) cell model, and per-material timing all shipped. What remains
+below is one *by-design limitation* and a couple of *unbuilt future extensions* — nothing required.
+In short:
 
 - **Material axis** *(SHIPPED — proposal phases 1–3 + step 4; see §2.3 system #3)* — the implicit
   Neumorphic material (#3) is now a first-class dimension separate from style: the visual language
@@ -248,10 +251,12 @@ See `docs/morph-material-style-proposal.md` for the full design. In short:
   enter/exit keyframes — neu animates `--lift`; glass animates opacity + `backdrop-filter` blur). The
   unit of implementation is the **(material, style) cell** (`.neu-raised`, `.glass-raised` — disjoint
   peers); cutout's aperture motion is shared material-neutral structure on `.morph-cutout`. Only
-  per-material timing (below) remains unbuilt.
-- **Per-material timing override** *(design only)* — a material may override a style's tempo by
-  registering a `TransitionDefinition` under a composite key `"{material}/{style}"`; `Resolve`
-  falls back style → default. (Extends system #12.)
+  per-material timing (below) was the last piece — now shipped too.
+- **Per-material timing override** *(SHIPPED — proposal step 5 / §7.1)* — a material overrides a
+  style's tempo by registering a `TransitionDefinition` under the composite key `"{prefix}/{style}"`
+  (ergonomically via `AddMaterialTransition`); `MorphOptions.Resolve(material, style)` prefers it and
+  falls back to the style default. The style components resolve material-aware; default behavior is
+  unchanged when no override is registered. (Extends system #12.) The demo opts in on glass-raised.
 - **Cross-material morph limitation** *(known, by design)* — a single transition can't cross-fade
   one material's appearance into another's; switching material is a hard swap, not a morph.
 - **Per-screen `TransitionDefinition` override** *(design only)* — swap a style's *tempo* for one
