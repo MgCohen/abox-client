@@ -1,0 +1,312 @@
+# Morph: Material × Style — Design Proposal
+
+**Status:** proposal / not yet implemented.
+**Scope:** introduce a *material* axis to Morph's surface system so the visual language
+(Neumorphic, Glass, …) is separated from the concrete surface styles (Raised, Inset, Cutout, …),
+with a shared token vocabulary per material and the base engine untouched.
+
+Grounded in the current code: `MorphStyle.cs`, `Surface/MorphSurface.razor`,
+`Engine/MorphShape.razor`, `Engine/TransitionDefinition.cs`, `Styles/*`, `Theme/theme.css`,
+`Theme/theme.dark.css`, `ServiceCollectionExtensions.cs`.
+
+---
+
+## 1. Problem
+
+Today a surface is picked from a single flat enum (`MorphStyle.cs:3-8`):
+
+```
+MorphStyle { Raised, Inset, Cutout }
+```
+
+`MorphSurface` switches that enum onto one component each, and every component hardcodes the
+material into its class name — `neu-raised`, `neu-inset`, `neu-cutout`
+(`MorphRaised.razor:4`, `Cutout/MorphCutout.razor:4`). So the enum value **"Raised" does not
+mean "raised" — it means "neumorphic-raised."** The material axis exists, but it is *implicit
+and frozen to neumorphic*.
+
+That conflation bites the moment we add a second visual language (Glass):
+
+- If Glass is added as flat peers (`GlassRaised`, `GlassInset`, …) the list grows as
+  *materials × styles* and re-bakes the same implicitness into every new entry.
+- The neumorphic depth tokens (`--morph-shadow-raised/inset`) live in the global `:root`
+  (`theme.css:47-49`) as if they were universal, when they are in fact one material's formulas.
+- There is no place to say "this subtree is glass" once and have the styles inside re-skin.
+
+## 2. Goals / non-goals
+
+**Goals**
+
+- Make **material** a first-class axis, selectable independently of style.
+- Let **each material declare which styles it offers** (a catalog, not a forced full matrix).
+- Keep **Raised / Inset / Cutout as peer styles** — each a full treatment (its own component,
+  CSS, transition), *not* reduced to a shared "elevation" abstraction.
+- **Share a token vocabulary** within a material so its styles stay consistent and dark mode
+  keeps working by token-swap only.
+- **Touch nothing in the base engine** — FLIP, the phase machine, sequences, and transitions
+  must keep working unchanged.
+- Preserve back-compat: existing `Style="Raised"` call sites keep rendering identically.
+
+**Non-goals**
+
+- An "elevation" sub-axis. Explicitly rejected — see §4.
+- A full orthogonal material×style matrix where every cell must exist (sparse catalog instead).
+- Letting *external* consumers register new materials/styles without forking (possible later;
+  see §10 — the enums stay closed for now, which is fine for first-party styles).
+- Changing the animation engine, `MorphLayout`, `MorphStageBase`, or `PhaseCompletion`.
+
+## 3. The model
+
+Two axes, two levels — **Material → its Styles** — plus the existing **Theme** (light/dark)
+axis underneath:
+
+```
+Theme     (light / dark)          ← palette; already exists (data-theme)
+  └─ Material (neu / glass / …)    ← NEW: the rendering vocabulary + its style catalog
+       └─ Style (raised / inset / cutout / …)   ← a concrete surface treatment
+```
+
+- **Material** = a named rendering vocabulary. It owns (a) a **token layer** that binds the
+  surface vocabulary (fill, depth, edge, blur…) to concrete formulas, possibly referencing
+  theme tokens; (b) **dark-mode behavior** via the theme it references; and (c) a **catalog**
+  of the styles it offers.
+- **Style** = a concrete surface treatment within a material — its own component + CSS +
+  transition definition, exactly as `Cutout` is today. Styles are **peers**; there is no
+  "elevation" tier.
+- **Selection:** pick the material (by cascade or per-surface), then the style.
+
+### Available styles per material (example catalog)
+
+A material implements only the styles that make sense for it; names may recur across materials
+but each is implemented in that material's vocabulary.
+
+| Style    | Neumorphic | Glass | Notes |
+|----------|:----------:|:-----:|-------|
+| Raised   | ✅ | ✅ (floating frosted pane) | full style, not "elevation" |
+| Inset    | ✅ | ⚠️ optional (recessed frosted well) | glass-inset is a weaker idiom — material may omit it |
+| Cutout   | ✅ | ✅ (frosted floor — the PR-42 "Cutout · Glass") | structural; floor surface takes the material |
+
+Resolving a (material, style) pair that isn't in the catalog throws — the same fail-loud
+contract `MorphOptions.Resolve` already uses for unregistered transitions
+(`MorphOptions.cs:29-31`). A material may optionally declare a *fallback* style for misses.
+
+## 4. Why no "elevation" axis (the rejected alternative)
+
+An earlier sketch modeled Raised/Inset as a shared, material-agnostic *elevation* layer
+(`.elev-raised`/`.elev-inset` consuming a `--elev-*` token) with Cutout as a separate
+"structural" thing. **We are not doing that.** Per the design call: Raised, Inset, and Cutout
+are all just **styles** — peers, each free to be as rich/structural as it needs (Cutout brings
+floor + ring DOM and an aperture animation; Raised is simpler — but both are full style
+components, neither is privileged or demoted). The *only* shared thing is the material's token
+vocabulary, which is a token layer, **not** a taxonomy level. This keeps the mental model flat
+and honest: "a material offers these styles," full stop.
+
+## 5. Token architecture
+
+Three tiers; each resolves through the one above it. Dark mode stays a **theme-only override**
+(today's "only tokens are overridden; components re-skin for free" principle from
+`theme.dark.css:1-2` is preserved).
+
+**Tier 1 — Theme (palette).** Unchanged, stays in `theme.css` / `theme.dark.css`: `--bg`,
+`--surface`, `--text`, `--accent`, the `--shadow-dark/light` pair, plus any material-specific
+*palette* values that must differ light vs dark (e.g. `--glass-bg`, `--glass-rim`).
+
+**Tier 2 — Material (vocabulary).** NEW. A `.mat-{name}` class binds the **surface role
+tokens** using Tier-1 tokens. This is where the neu-specific formulas move *out of* global
+`:root`:
+
+```css
+/* Material: Neumorphic — today's look, just relocated from :root into .mat-neu */
+.mat-neu {
+  --surface-fill:  var(--surface);          /* opaque */
+  --surface-blur:  0;
+  --surface-rim:   none;
+  --depth-raised:  4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+  --depth-inset:   inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
+}
+
+/* Material: Glass */
+.mat-glass {
+  --surface-fill:  var(--glass-bg);          /* translucent, theme-defined */
+  --surface-blur:  var(--glass-blur);
+  --surface-rim:   inset 0 1px 0 var(--glass-rim);
+  --depth-raised:  0 8px 24px rgba(0, 0, 0, 0.18);
+  --depth-inset:   inset 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+```
+
+(`--depth-raised`/`--depth-inset` are the generalization of today's
+`--morph-shadow-raised`/`--morph-shadow-inset`, `theme.css:47-49` — now material-bound rather
+than global.)
+
+**Tier 3 — Style (treatment).** Each style's CSS consumes the role tokens, so it works under
+any material that binds them — and may add material-specific structure where needed
+(`.mat-glass .morph-cutout { … }`):
+
+```css
+.morph-raised { background: var(--surface-fill); backdrop-filter: blur(var(--surface-blur));
+                box-shadow: var(--depth-raised), var(--surface-rim); }
+.morph-inset  { background: var(--surface-fill); backdrop-filter: blur(var(--surface-blur));
+                box-shadow: var(--depth-inset),  var(--surface-rim); }
+```
+
+This means **dark mode for Glass is just a theme override** (`:root[data-theme="dark"]
+{ --glass-bg: …; --glass-rim: …; }`) — no per-component dark CSS, exactly like neu today.
+
+The Cutout precedent already validates this layering: its floor re-maps `--shadow-dark/light`
+locally so nested surfaces re-skin (`cutout.css:26-44`). We are promoting that ad-hoc trick to
+a named tier.
+
+## 6. What stays untouched — and why
+
+The base tech meets styles at three narrow seams, none of which the material axis disturbs:
+
+1. **One host element.** Every style renders through `<MorphShape>` → a single
+   `<div class="morph-item …">` (`MorphShape.razor:3`). The FLIP engine (`MorphLayout`) and the
+   phase machine (`MorphStageBase`) operate only on `.morph-item` / `[data-morph-key]`
+   geometry. They never read the material or style. → **FLIP, enter/exit, stagger work for any
+   material for free.**
+2. **Timing is injected data.** `TransitionDefinition.Vars` emits `--enter-dur`, `--exit-dur`,
+   `--exit-ease`, … onto the host (`TransitionDefinition.cs:14-18`); style CSS consumes them.
+   → material changes nothing here.
+3. **Appearance is token-driven CSS.** Covered in §5.
+
+The material axis adds exactly one thing to the host: a `mat-{name}` class (and the cascade
+that supplies it). That is purely additive to `MorphShape`'s class string.
+
+## 7. Transitions
+
+Transition timing is **structural** — it belongs to the *style*, not the material (Raised's
+440/500ms vs Cutout's 700/1100ms differ because the shape's motion differs;
+`RaisedStyle.cs:9-14`, `CutoutStyle.cs:9-12`). So:
+
+- Default: a transition is registered per **style** and resolved by style name, as today.
+- A material **may** override timing for a specific style by registering under a composite key
+  `"{material}/{style}"`; `Resolve` falls back style → default. Most materials won't need this.
+
+## 8. API design
+
+### Enums + registry (consistent with today's pattern)
+
+```csharp
+public enum MorphMaterial { Neumorphic, Glass }     // NEW
+public enum MorphStyle    { Raised, Inset, Cutout }  // unchanged values
+```
+
+Enums give ergonomics; a registry underneath (the existing `TransitionDefinition` registry,
+extended) holds the catalog and validates (material, style) pairs at resolve time — same
+fail-loud contract as `MorphOptions.Resolve` (`MorphOptions.cs:25-32`).
+
+### Per-surface
+
+```razor
+<MorphSurface Material="MorphMaterial.Glass" Style="MorphStyle.Raised">…</MorphSurface>
+```
+
+`MorphSurface` keeps switching on `Style` to choose the structural component
+(`MorphRaised`/`MorphInset`/`MorphCutout` — unchanged, material-neutral); the material is
+applied as the `mat-{name}` class + token context, not as a second switch. This avoids a 2-D
+component matrix. A (material, style) that needs bespoke structure (e.g. a glass cutout floor)
+is handled by material-specific CSS overrides, or — only if truly necessary — a material-specific
+component registered in the catalog.
+
+### Material as a cascade (the "pick material, then type" ergonomic)
+
+```razor
+<MorphMaterial Value="MorphMaterial.Glass">   @* outer: material context *@
+    <MorphSurface Style="MorphStyle.Raised">…</MorphSurface>   @* inner: pick style *@
+    <MorphSurface Style="MorphStyle.Cutout">…</MorphSurface>
+</MorphMaterial>
+```
+
+`MorphMaterial` cascades like `MorphStageContext` / `MorphTimeline` already do
+(`MorphShape.razor:10-14`). `MorphSurface.Material` resolves: explicit param → cascade →
+default `Neumorphic`. So a whole panel goes glass with one wrapper, individual surfaces still
+pick their style, and any surface can override the material locally.
+
+### Registration
+
+A material owns its style/transition registrations:
+
+```csharp
+services.AddMorph(m => m
+    .AddMaterial(NeumorphicMaterial.Instance)   // registers neu + raised/inset/cutout
+    .AddMaterial(GlassMaterial.Instance));        // registers glass + its catalog
+```
+
+`AddMorph` today calls `AddRaised().AddInset().AddCutout()`
+(`ServiceCollectionExtensions.cs:7-12`); those move under `NeumorphicMaterial` so the grouping
+is explicit. Back-compat shim: `AddMorph()` with no args registers the Neumorphic material by
+default.
+
+### Back-compat
+
+`Style="Raised"` with no material resolves to `Neumorphic` → renders `neu`/`morph-raised`
+identically to today. No call-site churn required; the material axis is opt-in.
+
+## 9. Project / file structure
+
+```
+src/ABox.Morph/
+  Material/
+    MorphMaterial.cs            // enum
+    MorphMaterialScope.razor    // <MorphMaterial Value=…> cascade provider
+    NeumorphicMaterial.cs       // catalog + AddMaterial registration
+    GlassMaterial.cs            // catalog + registration
+    mat-neu.css                 // Tier-2 token bindings (relocated from theme.css :root)
+    mat-glass.css               // Tier-2 token bindings
+  Styles/
+    Raised/  MorphRaised.razor · raised.css · RaisedStyle.cs   // material-neutral (role tokens)
+    Inset/   …
+    Cutout/  …  (+ .mat-glass .morph-cutout overrides for the frosted floor)
+  Theme/
+    theme.css        // palette + glass palette tokens (--glass-bg/-blur/-rim) light
+    theme.dark.css   // dark overrides incl. glass palette
+```
+
+The concat-bundle target globs `**/*.css` (`ABox.Morph.csproj`), so new files ship
+automatically — location is organizational only.
+
+## 10. Tradeoffs & risks (honest)
+
+- **Sparse catalog, not a full matrix.** Some (material, style) cells are weak (glass-inset).
+  The catalog model lets a material omit them; don't force-fill. Resolve throws on a real miss.
+- **Glass needs a backdrop.** `backdrop-filter: blur()` blurs what's *behind* the surface, so
+  Glass reads as glass only over texture (a Cutout floor, a gradient, an image) — over flat
+  `--bg` it's a faint tint. Design consideration, not a blocker; pairs naturally with Cutout.
+- **`backdrop-filter` perf + platform.** GPU-expensive, worst when animated during a FLIP.
+  Mitigate by keeping blur modest or dropping it during the transition. Windows WebView2 is
+  fine; verify low-end Android in the MAUI head (the Playwright/MAUI probes can check).
+- **Migration churn is one-time and mechanical.** Moving `--morph-shadow-*` and `--surface`
+  fill from `:root` into `.mat-neu`, and adding `mat-neu` to the host. Low risk; the visual
+  output for existing call sites must be byte-for-byte unchanged (snapshot via the
+  `morph-layout.spec.mjs` visual baseline).
+- **Closed enums.** `MorphMaterial`/`MorphStyle` stay closed (consumers can't add a material
+  without forking). Acceptable: these are first-party visual languages. An open registry-only
+  path is a later option if external extension is ever wanted (ties to the extensibility note
+  in `morph-implementation-audit.md`).
+
+## 11. Migration plan (phased, each independently shippable)
+
+1. **Extract the material layer (no behavior change).** Introduce `.mat-neu`, move the
+   neu-specific tokens from `theme.css :root` into it, add `mat-neu` to the host via
+   `MorphShape`, and refactor `raised.css`/`inset.css`/`cutout.css` to consume the role tokens
+   (`--surface-fill`/`--depth-*`/`--surface-rim`/`--surface-blur`). Verify the visual baseline
+   is unchanged. **Pure refactor — neumorphic only.**
+2. **Add the material axis API.** `MorphMaterial` enum, `MorphMaterialScope` cascade, the
+   `Material` param on `MorphSurface`, the catalog/registration, back-compat default. Still
+   only neumorphic registered. No visual change.
+3. **Add the Glass material.** `GlassMaterial` + `mat-glass.css` + glass palette tokens
+   (light/dark) + the catalog (Raised/Cutout, Inset optional), lifting the PR-42 glass CSS.
+   Add a glass sample (incl. glass-on-cutout + a reduced-motion check) to the demo gallery.
+4. **(Optional) Per-material transition overrides** if Glass wants a different tempo.
+
+## 12. Open questions
+
+- Catalog miss policy: hard throw, or per-material fallback style (e.g. glass-inset → glass-raised)?
+- Does `MorphStyle` stay a single enum with runtime catalog validation, or move to a
+  registry-only string identity (more extensible, less type-safe in Razor)?
+- Should `MorphMaterial` participate in the `MorphSequence` storyboard at all, or is it purely
+  visual (current assumption: purely visual, timing stays on the style/transition axis)?
+- Glass during FLIP: keep `backdrop-filter` live while scaling, or swap to a cheap fallback for
+  the transition frames? (perf spike needed)
