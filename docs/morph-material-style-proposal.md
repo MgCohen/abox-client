@@ -13,6 +13,63 @@ Grounded in the current code: `MorphStyle.cs`, `Surface/MorphSurface.razor`,
 
 ---
 
+## Where this stands — read first
+
+*This section is the durable state map: read it cold and you know what exists, what's canonical, and
+what's left. The numbered sections below are the design rationale.*
+
+**What it is.** Morph surfaces have two orthogonal axes: a **material** (the rendering vocabulary —
+look + motion: Neumorphic, Glass) and a **style** (the surface treatment — Raised, Inset, Cutout),
+under the existing **theme** (light/dark). You pick a material (cascade or per-surface) and a style;
+the pair resolves to an implementation. The animation engine (FLIP + phase machine) is **material-
+and style-blind** — it only reads `.morph-item` geometry — so adding a material touches no engine code.
+
+**The canonical model (§5.1 — the load-bearing decision).** The unit of implementation is the
+**(material, style) cell**, *not* the style. A style *name* ("raised") is shared API — a label and a
+catalog/registry key, not load-bearing at the logic level and not a shared implementation.
+`neu-raised` and `glass-raised` are *different* implementations that recur in name only; they are
+peers and never reference each other. A material exposes an **opt-in** token vocabulary its cells may
+consume (`--surface-fill`, …); nothing is forced into a neutral shared class.
+
+**What's shipped (phases 1–3) and where it lives:**
+
+| Concept | Code | Status |
+|---|---|---|
+| Material enum (the names) | `Material/MorphMaterial.cs` → `{Neumorphic, Glass}` + `CssClass()` | ✅ |
+| Material cascade | `Material/MorphMaterialScope.razor` | ✅ |
+| Catalog (offered styles) + fail-loud | `Material/MaterialCatalogEntry.cs`, `Neumorphic/GlassMaterial.cs`, `MorphOptions.EnsureStyle` | ✅ |
+| Resolution (param → cascade → default) + validation | in `MorphRaised/Inset/Cutout` (`OnParametersSet`) | ✅ |
+| Host stamps cell class + `.mat-{name}` token class | `Engine/MorphShape.razor` | ✅ |
+| Tier-2 role token (`--surface-fill`) | `Material/mat-neu.css`, `Material/mat-glass.css` | ✅ |
+| Neu cells (look + `--lift` motion) | `Styles/{Raised,Inset,Cutout}/*.css` (`.neu-*`) | ✅ |
+| Glass cells (blur/opacity motion) | `Material/mat-glass.css` | ⚠️ **transitional** |
+| Glass palette tokens (light/dark) | `Theme/theme.css`, `Theme/theme.dark.css` (`--glass-*`) | ✅ |
+| Registration | `ServiceCollectionExtensions.AddMorph` (wires neu + glass) | ✅ |
+| Demo | `ABox.Morph.Demo/Pages/Glass.razor`, `Pages/Styles.razor` (catalog matrix tab) | ✅ |
+| Tests | `tests/ABox.Morph.Tests/MorphMaterialTests.cs` (CssClass + catalog) | ✅ |
+
+**The one gap between doc and code (⚠️).** The shipped glass is the *transitional* form: it is
+implemented as compound `.mat-glass.neu-raised` overrides that **piggyback on the neu cell's class**,
+because the style classes were never renamed (`.neu-*` still carries the material name). That is the
+one place the code does not yet match the canonical cell model. **Step 4 closes it.**
+
+**What's left (all post-phase-3):**
+
+- **Step 4 — decouple cells to the canonical model (§11.4).** The next implementation step. Give each
+  cell its own class (`.glass-raised`, `.glass-cutout`), stamp the cell class from the pair
+  (`{material}-{style}`), regroup CSS by material (§9), and update the handful of consumers that use
+  `neu-*` as a styling hook. Folds in: **L1** (expose more role tokens — `--surface-blur`,
+  `--depth-*` — so cells share more vocabulary, §5.3) and **L2** (add a reduced-motion exercise to the
+  demo; the per-cell guard already exists, the demo just doesn't show it).
+- **Step 5 — per-material tempo override (§11.5, optional)** if a material wants different timing (§7.1).
+
+**Already fixed from the layering review** (so we don't re-litigate): **M1** — glass now owns its
+motion across all five engine phases (it was snapping in on the async-load `Rising` route); **N1** —
+the style layer no longer falls back to the Tier-1 `--surface` palette token. **M2** (the `.neu-*`
+naming / cross-material coupling) is *not* a patch — it is dissolved by step 4 above.
+
+---
+
 ## 1. Problem
 
 Today a surface is picked from a single flat enum (`MorphStyle.cs:3-8`):
