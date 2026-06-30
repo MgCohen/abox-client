@@ -1,7 +1,12 @@
 @namespace ABox.Morph
 @inject MorphOptions Options
 
-<MorphShape Class="@($"neu-cutout {Class}")" Material="ResolvedMaterial" Vars="@Options.Resolve(CutoutStyle.Name).Vars" Step="@Step">
+@* Two style hooks on the host: `morph-cutout` carries the style's material-neutral structure (the
+   box + the aperture motion, which animates the inner floor/ring); the cell class (`neu-cutout` /
+   `glass-cutout`) carries only this material's look (floor surface, ring bevel). The aperture is the
+   cutout's signature and identical in every material, so it lives once on the neutral class — the
+   cells are disjoint peers that re-skin, not re-animate (proposal §5/§9). *@
+<MorphShape Class="@($"morph-cutout {ResolvedMaterial.CellClass(CutoutStyle.Name)} {Class}")" Material="ResolvedMaterial" Vars="@Options.Resolve(CutoutStyle.Name).Vars" Step="@Step">
     <div class="@($"cutout-floor {Class}")">@ChildContent</div>
     <div class="cutout-ring"></div>
 </MorphShape>

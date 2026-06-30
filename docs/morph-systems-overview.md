@@ -5,8 +5,9 @@ source. Morph is a theme-agnostic Blazor animation/transition library (an RCL): 
 engine, a set of visual styles, a token-driven look, and the infrastructure that ties them to
 the consuming heads. The matrix at the end (§7) summarizes all of it at a glance.
 
-Scope note: this lists what is **built today**. The proposed (not-yet-built) *material axis*
-(making material a first-class, multi-valued dimension) is called out separately in §8.
+Scope note: this lists what is **built today** — which now includes the *material axis* (material as
+a first-class, multi-valued dimension: Neumorphic + Glass; proposal phases 1–3 + step 4). The only
+material-axis item still unbuilt is the optional per-material timing override, called out in §8.
 
 ## 0. A note on *kinds*
 
@@ -76,13 +77,15 @@ and a pre-paint anti-flash script. The library ships the tokens; the app owns th
 **3. Material axis** — *(Material — first-class, two materials)* — `Material/MorphMaterial.cs`
 (enum), `Material/mat-{neu,glass}.css` (role tokens), the neu cells in `Styles/*` + the glass
 cells in `Material/mat-glass.css`, `MaterialCatalogEntry` + `MorphOptions.EnsureStyle` (catalog).
-Once nameless and baked-in, the material is now a selectable axis (proposal phases 1–3): Neumorphic
-(default) + Glass, chosen by a `MorphMaterialScope` cascade or a per-surface `Material` param,
-orthogonal to style. The canonical model is the **(material, style) cell** as the unit of
-implementation (proposal §5.1) — "raised" is a shared *name*, but neu-raised and glass-raised are
-different implementations sharing only the engine seams and any role tokens they opt into. The
-shipped glass is still the *transitional* compound-selector form (`.mat-glass.neu-raised`);
-step 4 decouples it into independent `.glass-raised` cells.
+Once nameless and baked-in, the material is now a selectable axis (proposal phases 1–3 + step 4):
+Neumorphic (default) + Glass, chosen by a `MorphMaterialScope` cascade or a per-surface `Material`
+param, orthogonal to style. The canonical model is the **(material, style) cell** as the unit of
+implementation (proposal §5.1) — "raised" is a shared *name*, but `neu-raised` and `glass-raised` are
+different implementations sharing only the engine seams and any role tokens they opt into. The cells
+are **decoupled peers**: the style component stamps the cell class from the resolved pair
+(`MorphMaterial.CellClass`), and `.glass-*` is independent of `.neu-*` (disjoint classes, no compound
+overrides). The one shared layer is **cutout's** material-neutral structure — its aperture motion
+lives on a neutral `.morph-cutout` class, with each cell re-skinning only the floor/ring.
 
 ## 3. Surface & component layer
 
@@ -237,14 +240,15 @@ stack (§1).
 
 See `docs/morph-material-style-proposal.md` for the full design. In short:
 
-- **Material axis** *(design only)* — promote the implicit Neumorphic material (#3) to a
-  first-class dimension separate from style, so the visual language (Neumorphic, Glass, …) is
-  chosen independently of the concrete style (Raised, Inset, Cutout — which stay peers, *not* an
-  elevation sub-axis). Each material owns its own **style catalog**, **token vocabulary** (a new
-  material token tier between Theme and Style), and **appearance animation** (its own enter/exit
-  keyframes — neu animates `--lift`; glass would animate opacity + `backdrop-filter` blur). Lands
-  via a phased migration (extract the material layer with zero visual change → add the Material
-  API/enum → add Glass → optional per-material timing).
+- **Material axis** *(SHIPPED — proposal phases 1–3 + step 4; see §2.3 system #3)* — the implicit
+  Neumorphic material (#3) is now a first-class dimension separate from style: the visual language
+  (Neumorphic, Glass) is chosen independently of the concrete style (Raised, Inset, Cutout — which
+  stay peers, *not* an elevation sub-axis). Each material owns its **style catalog**, **token
+  vocabulary** (a material token tier between Theme and Style), and **appearance animation** (its own
+  enter/exit keyframes — neu animates `--lift`; glass animates opacity + `backdrop-filter` blur). The
+  unit of implementation is the **(material, style) cell** (`.neu-raised`, `.glass-raised` — disjoint
+  peers); cutout's aperture motion is shared material-neutral structure on `.morph-cutout`. Only
+  per-material timing (below) remains unbuilt.
 - **Per-material timing override** *(design only)* — a material may override a style's tempo by
   registering a `TransitionDefinition` under a composite key `"{material}/{style}"`; `Resolve`
   falls back style → default. (Extends system #12.)

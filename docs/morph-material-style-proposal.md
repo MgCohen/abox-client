@@ -1,8 +1,8 @@
 # Morph: Material × Style — Design Proposal
 
-**Status:** phases 1–3 shipped (Neumorphic + Glass), in the *transitional* compound-selector form.
-§5 revised so the **(material, style) cell** is the canonical unit (§5.1); step 4 decouples the
-shipped glass into independent cell classes to match. Step 5 (per-material tempo) optional.
+**Status:** phases 1–3 + step 4 shipped (Neumorphic + Glass). The **(material, style) cell** is the
+canonical unit (§5.1) and the code now matches it: each cell is its own class (`.neu-raised`,
+`.glass-raised`, …), no compound-selector piggybacking. Step 5 (per-material tempo) optional.
 **Scope:** introduce a *material* axis to Morph's surface system so the visual language
 (Neumorphic, Glass, …) is separated from the concrete surface styles (Raised, Inset, Cutout, …),
 with a shared token vocabulary per material and the base engine untouched.
@@ -39,34 +39,35 @@ consume (`--surface-fill`, …); nothing is forced into a neutral shared class.
 | Material cascade | `Material/MorphMaterialScope.razor` | ✅ |
 | Catalog (offered styles) + fail-loud | `Material/MaterialCatalogEntry.cs`, `Neumorphic/GlassMaterial.cs`, `MorphOptions.EnsureStyle` | ✅ |
 | Resolution (param → cascade → default) + validation | in `MorphRaised/Inset/Cutout` (`OnParametersSet`) | ✅ |
-| Host stamps cell class + `.mat-{name}` token class | `Engine/MorphShape.razor` | ✅ |
-| Tier-2 role token (`--surface-fill`) | `Material/mat-neu.css`, `Material/mat-glass.css` | ✅ |
+| Host stamps cell class (`{mat}-{style}`) + `.mat-{name}` token class | `Engine/MorphShape.razor`, style components via `MorphMaterial.CellClass` | ✅ |
+| Tier-2 role tokens (`--surface-fill`, `--surface-blur`) | `Material/mat-neu.css`, `Material/mat-glass.css` | ✅ |
 | Neu cells (look + `--lift` motion) | `Styles/{Raised,Inset,Cutout}/*.css` (`.neu-*`) | ✅ |
-| Glass cells (blur/opacity motion) | `Material/mat-glass.css` | ⚠️ **transitional** |
+| Glass cells (blur/opacity motion), peers of neu | `Material/mat-glass.css` (`.glass-raised`, `.glass-cutout`) | ✅ |
+| Cutout neutral structure (box + aperture motion) | `Styles/Cutout/cutout.css` (`.morph-cutout`) | ✅ |
 | Glass palette tokens (light/dark) | `Theme/theme.css`, `Theme/theme.dark.css` (`--glass-*`) | ✅ |
 | Registration | `ServiceCollectionExtensions.AddMorph` (wires neu + glass) | ✅ |
-| Demo | `ABox.Morph.Demo/Pages/Glass.razor`, `Pages/Styles.razor` (catalog matrix tab) | ✅ |
-| Tests | `tests/ABox.Morph.Tests/MorphMaterialTests.cs` (CssClass + catalog) | ✅ |
+| Demo | `ABox.Morph.Demo/Pages/Glass.razor`, `Pages/Styles.razor` (catalog matrix + reduced-motion note) | ✅ |
+| Tests | `tests/ABox.Morph.Tests/MorphMaterialTests.cs` (CssClass + CellClass + catalog) | ✅ |
 
-**The one gap between doc and code (⚠️).** The shipped glass is the *transitional* form: it is
-implemented as compound `.mat-glass.neu-raised` overrides that **piggyback on the neu cell's class**,
-because the style classes were never renamed (`.neu-*` still carries the material name). That is the
-one place the code does not yet match the canonical cell model. **Step 4 closes it.**
+**Doc and code now agree.** The earlier transitional gap — glass implemented as compound
+`.mat-glass.neu-raised` overrides piggybacking on the neu cell's class — is closed. Each (material,
+style) pair is its own class, stamped by the style component from the resolved pair via
+`MorphMaterial.CellClass(style)` (`{prefix}-{style}`). `.glass-raised` and `.neu-raised` are disjoint
+peers: a surface is only ever one of them, so they never collide on specificity (no `!important`, no
+bundle-order dependence). The one asymmetry is **cutout**: its aperture motion is the *style's*
+material-neutral signature, so it lives once on a neutral `.morph-cutout` structural class (stamped
+alongside the cell), and each cell only re-skins the floor/ring — see §9.
 
-**What's left (all post-phase-3):**
+**What's left (all post-step-4):**
 
-- **Step 4 — decouple cells to the canonical model (§11.4).** The next implementation step. Give each
-  cell its own class (`.glass-raised`, `.glass-cutout`), stamp the cell class from the pair
-  (`{material}-{style}`), regroup CSS by material (§9), and update the handful of consumers that use
-  `neu-*` as a styling hook. Folds in: **L1** (expose more role tokens — `--surface-blur`,
-  `--depth-*` — so cells share more vocabulary, §5.3) and **L2** (add a reduced-motion exercise to the
-  demo; the per-cell guard already exists, the demo just doesn't show it).
 - **Step 5 — per-material tempo override (§11.5, optional)** if a material wants different timing (§7.1).
 
-**Already fixed from the layering review** (so we don't re-litigate): **M1** — glass now owns its
-motion across all five engine phases (it was snapping in on the async-load `Rising` route); **N1** —
-the style layer no longer falls back to the Tier-1 `--surface` palette token. **M2** (the `.neu-*`
-naming / cross-material coupling) is *not* a patch — it is dissolved by step 4 above.
+**Already fixed from the layering review** (so we don't re-litigate): **M1** — glass owns its motion
+across all five engine phases (it was snapping in on the async-load `Rising` route); **M2** — the
+`.neu-*` naming / cross-material coupling is dissolved: glass is now `.glass-*` peers, not overrides
+of neu; **N1** — the style layer no longer falls back to the Tier-1 `--surface` palette token; **L1**
+— the role-token seam now carries `--surface-blur` as well as `--surface-fill` (each read by both
+glass cells); **L2** — the demo's Styles tab documents the per-cell reduced-motion guard.
 
 ---
 
@@ -459,10 +460,16 @@ src/ABox.Morph/
     theme.dark.css   // dark overrides incl. glass palette
 ```
 
-The concat-bundle target globs `**/*.css` (`ABox.Morph.csproj`), so new files ship automatically —
-location is organizational. (Current code is mid-migration: the neu cells still sit in `Styles/*`
-as `neu-*.css` and the glass cells in `Material/mat-glass.css` as transitional `.mat-glass.neu-*`
-compound overrides; §11 step 5 moves them into this layout and decouples them.)
+The concat-bundle target globs `**/*.css` (`ABox.Morph.csproj`), so location is purely
+organizational — the bundle is the same bytes wherever a `.css` sits. The layout above is the
+*target* grouping; the shipped code keeps the cells where they were authored rather than relocating
+them (no behavior benefit, and the bundle doesn't care): the **neu cells** stay co-located with their
+style components (`Styles/Raised/raised.css`, etc.) and the **glass cells** live together in
+`Material/mat-glass.css` (`.glass-raised`, `.glass-cutout`). What step 4 *did* change is the model,
+not the filenames: the classes are decoupled peers (`.glass-*` no longer overrides `.neu-*`), and
+the cutout's neutral structure (box + aperture motion) sits on `.morph-cutout` in
+`Styles/Cutout/cutout.css`, with each cell re-skinning only the floor/ring. Moving files into the
+per-material folders above is an optional later tidy, not a correctness step.
 
 ## 10. Tradeoffs & risks (honest)
 
@@ -500,12 +507,10 @@ compound overrides; §11 step 5 moves them into this layout and decouples them.)
 > those components, leaving `MorphShape` a host that stamps the resolved classes. Glass offers
 > Raised + Cutout, not Inset.
 >
-> **Model note (this revision).** §5 was rewritten to make the **(material, style) cell** the
-> canonical unit (§5.1), replacing the earlier "neutral `.morph-raised` skinned by token swap"
-> sketch. The shipped glass code is the *transitional* form of that: glass is implemented as
-> compound `.mat-glass.neu-raised` overrides that piggyback on the neu cell's class. Step 4 below
-> finishes the migration to the canonical model — independent cell classes (`glass-raised`), no
-> cross-material coupling.
+> **Model note.** §5 makes the **(material, style) cell** the canonical unit (§5.1), replacing the
+> earlier "neutral `.morph-raised` skinned by token swap" sketch. Step 4 (now shipped) brought the
+> code to that model: glass is independent cell classes (`.glass-raised`, `.glass-cutout`), no
+> compound `.mat-glass.neu-*` piggybacking, no cross-material coupling.
 
 1. **Extract the material layer (no behavior change).** Introduce `.mat-neu`, move the
    neu-specific *static* tokens from `theme.css :root` into it, add `mat-neu` to the host via
@@ -519,16 +524,24 @@ compound overrides; §11 step 5 moves them into this layout and decouples them.)
    only neumorphic registered. No visual change.
 3. **Add the Glass material.** `GlassMaterial` + `mat-glass.css` + glass palette tokens
    (light/dark) + the catalog (Raised/Cutout, Inset optional), lifting the PR-42 glass CSS.
-   Add a glass sample (incl. glass-on-cutout) + the Styles catalog tab to the demo. *(Shipped in
-   the transitional compound-selector form — see step 4.)*
-4. **Decouple cells to the canonical model (§5.1).** Give each (material, style) its own class:
-   the glass cells become `.glass-raised` / `.glass-cutout` (peers), no longer compound overrides
-   of `.neu-*`. The style component stamps the cell class from the resolved pair
-   (`{material}-{style}`) instead of a fixed `neu-*` + material override. Regroup the cell CSS
-   under its material (§9 layout). Update the few consumers that use `neu-*` as a styling hook
-   (demo `<img class="thumb neu-raised">`, client `splash.css`) — a public-class touch, so done as
-   its own reviewed step. Add a reduced-motion exercise to the demo (the §7 guard exists per cell;
-   the demo should show it). No engine change; the visual output is unchanged.
+   Add a glass sample (incl. glass-on-cutout) + the Styles catalog tab to the demo.
+4. **Decouple cells to the canonical model (§5.1) — DONE.** Each (material, style) is its own class:
+   glass is `.glass-raised` / `.glass-cutout`, disjoint peers of `.neu-*`, no compound overrides. The
+   style component stamps the cell class from the resolved pair via `MorphMaterial.CellClass(style)`
+   (`{prefix}-{style}`). **Cutout asymmetry:** its aperture motion is the style's material-neutral
+   signature, so it moved onto a neutral `.morph-cutout` structural class (box + the floor/ring
+   aperture + content reveal + reduced-motion guard), stamped alongside the cell; each cell
+   (`.neu-cutout`, `.glass-cutout`) re-skins only the floor surface and ring bevel. Raised/Inset have
+   no shared structure, so their cells fully own their motion (glass-raised restates its
+   content-reveal trigger — the documented peer-model duplication, §10). Folded in: **L1** — the
+   Tier-2 seam now binds `--surface-blur` as well as `--surface-fill`, each read by both glass cells
+   (a value is tokenized when ≥2 cells read it; single-consumer glass inputs stay palette-direct,
+   §5.3); **L2** — the Styles tab documents the per-cell reduced-motion guard. Verified: the rendered
+   output is byte-for-byte identical before/after (Playwright stills on `/styles` light+dark and
+   `/glass`), and a motion probe confirms the aperture + material-swap transitions fire and settle
+   clean. *Consumers left as-is:* the demo's `<img class="thumb neu-raised/neu-inset">` thumbnails
+   keep using the neu cell as a deliberate static skin (those classes survive unchanged; the dormant
+   animation triggers never fire without a stage/layout ancestor), so no consumer churn was needed.
 5. **(Optional) Per-material transition overrides** if a material wants a different tempo (§7.1).
 
 ## 12. Open questions

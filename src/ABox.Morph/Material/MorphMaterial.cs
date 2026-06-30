@@ -28,13 +28,32 @@ public enum MorphMaterial
 internal static class MorphMaterialExtensions
 {
     /// <summary>
-    /// The host CSS class that binds this material's surface role tokens (see <c>Material/mat-*.css</c>).
-    /// Stamped onto the <c>.morph-item</c> by <c>MorphShape</c>; the style CSS reads the role tokens it sets.
+    /// The material's short prefix — the first half of every <i>cell</i> class it forms with a style
+    /// (<c>{prefix}-{style}</c>, e.g. <c>neu-raised</c>, <c>glass-cutout</c>). The (material, style)
+    /// cell is the unit of CSS implementation (<c>docs/morph-material-style-proposal.md</c> §5): the
+    /// style component stamps this class onto the surface, and the cell's look + motion lives under it.
+    /// Two materials' cells of the same style are <b>peers</b> — same style <i>name</i>, disjoint
+    /// classes, no shared base and no cross-reference.
     /// </summary>
-    public static string CssClass(this MorphMaterial material) => material switch
+    public static string CellPrefix(this MorphMaterial material) => material switch
     {
-        MorphMaterial.Neumorphic => "mat-neu",
-        MorphMaterial.Glass => "mat-glass",
+        MorphMaterial.Neumorphic => "neu",
+        MorphMaterial.Glass => "glass",
         _ => throw new ArgumentOutOfRangeException(nameof(material), material, "Unknown Morph material."),
     };
+
+    /// <summary>
+    /// The cell class for this material rendered in the given <paramref name="style"/> — the
+    /// <c>{prefix}-{style}</c> join of <see cref="CellPrefix"/> and the style's name. Stamped by the
+    /// style component onto the surface; the matching CSS cell (e.g. <c>glass-raised</c>) carries its
+    /// look and motion.
+    /// </summary>
+    public static string CellClass(this MorphMaterial material, string style) => $"{material.CellPrefix()}-{style}";
+
+    /// <summary>
+    /// The host class that binds this material's shared surface <i>role tokens</i> (Tier 2, see
+    /// <c>Material/mat-*.css</c>) — <c>mat-{prefix}</c>. Stamped onto the <c>.morph-item</c> by
+    /// <c>MorphShape</c> alongside the cell class; a cell reads the role tokens the material binds here.
+    /// </summary>
+    public static string CssClass(this MorphMaterial material) => $"mat-{material.CellPrefix()}";
 }

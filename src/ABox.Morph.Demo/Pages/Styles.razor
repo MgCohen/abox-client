@@ -45,6 +45,13 @@
     }
 </div>
 
+<p class="sm-foot">
+    Every cell guards its own motion: under <code>prefers-reduced-motion: reduce</code> the surfaces
+    settle to their final look with no enter/exit animation — the guard lives per (material, style)
+    cell, so each peer honours it independently. Toggle your OS "reduce motion" setting and reload to
+    see the matrix render static.
+</p>
+
 @code {
     private record MaterialRow(MorphMaterial Material, string Label, MaterialCatalogEntry Catalog);
     private record StyleCol(MorphStyle Style, string Name, string Label);
