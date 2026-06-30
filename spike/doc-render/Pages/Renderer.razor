@@ -104,12 +104,18 @@
         new("theme-glass", "Glass"),
         new("theme-morph", "Morph"),
         new("theme-terminal", "Terminal"),
-        // Cutout frame — the paper becomes a deep Morph "cut-out" floor; these four restyle only the
+        // Cutout frame — the paper becomes a deep Morph "cut-out" floor; these restyle only the
         // block content riding on it (the frame is shared). See app.css "CUTOUT FRAME".
         new("theme-cut-morph", "Cutout · Morph"),
-        new("theme-cut-glass", "Cutout · Glass"),
         new("theme-cut-wire", "Cutout · Wire"),
         new("theme-cut-paper", "Cutout · Paper"),
+        // Cutout · Glass is the chosen direction — five variations, each shifting both the glass
+        // material AND the content render style (labels/titles/members). See app.css "CUTOUT · GLASS".
+        new("theme-cut-glass", "Glass · Frost"),
+        new("theme-cut-glass-tint", "Glass · Tint"),
+        new("theme-cut-glass-clear", "Glass · Clear"),
+        new("theme-cut-glass-crystal", "Glass · Crystal"),
+        new("theme-cut-glass-deep", "Glass · Deep"),
     ];
 
     private string _theme = "";
