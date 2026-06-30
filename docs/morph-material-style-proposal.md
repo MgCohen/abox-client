@@ -242,6 +242,39 @@ blur/opacity. Treat material as a fixed property of a surface for a given screen
 material-to-material morphs are out of scope here (they'd need an appearance cross-fade layer
 the engine doesn't have).
 
+### 7.3 Per-screen overrides (`MorphSequence`) — orthogonal and material-blind
+Morph already ships a per-screen override: **`MorphSequence`** scripts a single screen's
+enter/exit **order/cadence** (background → header → cards) by cascading a `MorphTimeline` that
+emits `--seq-enter`/`--seq-exit` onto tagged shapes, replacing the default depth-delay formula
+(`engine.css:13-21`; `Sequence/MorphSequence.razor`). It overrides **choreography** — part (b)
+above — which is shared and material-blind. Therefore:
+
+- It keeps working **unchanged** under any material; a material/style never needs to know it
+  exists (a shape with no `Step` just keeps the default morph).
+- **Material, Style, and Sequence compose** as three orthogonal choices: pick the material
+  (look + animation vocabulary), pick the style per surface, and optionally script the order
+  with `MorphSequence`.
+
+What `MorphSequence` does **not** override: the `TransitionDefinition` (durations/eases/
+appearance) or the material — it *reorders*, it doesn't *redefine*. So the full resolution
+picture in the material × style world is:
+
+| Choice | What it sets | Resolution |
+|---|---|---|
+| **Material** | look + animation vocabulary | param → `MorphMaterial` cascade → default Neumorphic |
+| **Style** | the surface treatment | `MorphSurface.Style` |
+| **Transition def** | durations, eases, stagger | style default → per-material override (§7.1) |
+| **Sequence** | per-screen enter/exit order/cadence | opt-in `MorphSequence` + `Step` |
+
+> **Future extension (out of scope).** Swapping the **`TransitionDefinition` itself** per screen
+> (e.g. "this screen enters slower / with a different easing") is *not* a current feature —
+> today a transition resolves only by style name (`Options.Resolve(<X>Style.Name)`), globally.
+> If wanted, it would slot in as one more **resolution source** for the transition def — a
+> `Transition`/tempo override param on `MorphStage`/`MorphSurface` that beats the resolved name.
+> Worth designing so the per-material key (§7.1) and a future per-screen override share **one**
+> resolver (e.g. precedence: per-instance override → per-material → style default) rather than
+> accreting ad-hoc lookups.
+
 ## 8. API design
 
 ### Enums + registry (consistent with today's pattern)
