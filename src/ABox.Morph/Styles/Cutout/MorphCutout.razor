@@ -1,7 +1,7 @@
 @namespace ABox.Morph
 @inject MorphOptions Options
 
-<MorphShape Class="@($"neu-cutout {Class}")" Vars="@Options.Resolve(CutoutStyle.Name).Vars" Step="@Step">
+<MorphShape Class="@($"neu-cutout mat-neu {Class}")" Vars="@Options.Resolve(CutoutStyle.Name).Vars" Step="@Step">
     <div class="@($"cutout-floor {Class}")">@ChildContent</div>
     <div class="cutout-ring"></div>
 </MorphShape>

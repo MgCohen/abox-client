@@ -1,7 +1,7 @@
 @namespace ABox.Morph
 @inject MorphOptions Options
 
-<MorphShape Class="@($"neu-raised {Class}")" Vars="@Options.Resolve(RaisedStyle.Name).Vars" Step="@Step">@ChildContent</MorphShape>
+<MorphShape Class="@($"neu-raised mat-neu {Class}")" Vars="@Options.Resolve(RaisedStyle.Name).Vars" Step="@Step">@ChildContent</MorphShape>
 
 @code {
     [Parameter] public string? Class { get; set; }
