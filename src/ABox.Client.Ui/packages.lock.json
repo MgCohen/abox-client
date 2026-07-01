@@ -4,9 +4,9 @@
     "net10.0": {
       "ABox.Api": {
         "type": "Direct",
-        "requested": "[0.0.2, )",
-        "resolved": "0.0.2",
-        "contentHash": "UDZh65rhPjgxgdJ0liGG4/AdsKgiAGdVcuzSVC6tIj79IvGhuuezNayEXxVE+TcJjzCjlotTBwE6tYWf/6KETw=="
+        "requested": "[0.0.3, )",
+        "resolved": "0.0.3",
+        "contentHash": "MbnBNoIBHaBkzV09mDOm2UFr3txwnPynGZ2HgCpoxip5W7x4lpSL1m6HDLNxw45MsltC3ktpCwUHyNCNldHO3w=="
       },
       "Microsoft.AspNetCore.Components.Web": {
         "type": "Direct",
