@@ -1,0 +1,89 @@
+@page "/glass"
+@namespace ABox.Morph.Demo.Pages
+
+<MorphRaised Class="page-head">
+    <h1 class="page-title">Glass</h1>
+    <p class="page-sub">A second <em>material</em> — the same Raised / Cutout styles, re-skinned by a <code>MorphMaterialScope</code> with zero engine change. Glass reads as glass over texture.</p>
+</MorphRaised>
+
+@* Headline: glass surfaces resting on a (neumorphic) cut-out floor. The purple floor is the
+   texture the backdrop blur bites on — flat backgrounds leave glass a faint tint (proposal §10).
+   One scope flips the whole subtree to glass; each surface still picks its own style. *@
+<MorphRaised Class="section-head"><h2 class="section">Glass on a cut-out floor · cascade</h2></MorphRaised>
+<MorphCutout Class="glass-stage">
+    <div class="glass-floor-body">
+        <MorphMaterialScope Value="MorphMaterial.Glass">
+            <div class="grid">
+                <MorphRaised Class="card">
+                    <h2>Frosted pane</h2>
+                    <p class="lead">Raised style, glass material. The purple floor behind blurs through the pane.</p>
+                </MorphRaised>
+                <MorphRaised Class="card">
+                    <h2>One scope</h2>
+                    <p class="lead">Every surface inside the scope goes glass — style stays a per-surface choice.</p>
+                </MorphRaised>
+            </div>
+        </MorphMaterialScope>
+    </div>
+</MorphCutout>
+
+@* Per-surface override: the Material param flips one surface neu ⇄ glass, no scope. A surviving
+   surface re-skins by snapping, not tweening — material is a fixed property per screen (§7.2). *@
+<MorphRaised Class="section-head">
+    <h2 class="section">Per-surface material · swap</h2>
+    <button class="swap" @onclick="ToggleMat">Material: @_mat</button>
+</MorphRaised>
+<MorphStage Screen="_matKey" Context="k">
+    <MorphCutout Class="glass-stage">
+        <div class="glass-floor-body">
+            <MorphRaised Class="card" Material="_mat">
+                <h2>@_mat · card #@(k + 1)</h2>
+                <p class="lead">Same <code>MorphRaised</code>; the <code>Material</code> param chooses neu or glass.</p>
+            </MorphRaised>
+        </div>
+    </MorphCutout>
+</MorphStage>
+
+@* The Cutout catalog entry for glass: the floor itself is frosted. Backed by a demo gradient so the
+   frost has texture to read against. The aperture open/close motion is unchanged — it is the
+   style's signature, not the material's. *@
+<MorphRaised Class="section-head">
+    <h2 class="section">Glass cut-out · frosted floor</h2>
+    <button class="swap" @onclick="ToggleCut">Reopen (panel @(_cut + 1))</button>
+</MorphRaised>
+<div class="glass-backdrop">
+    <MorphStage Screen="_cut" Context="c">
+        <MorphMaterialScope Value="MorphMaterial.Glass">
+            <MorphCutout Class="cutout-panel">
+                <div class="cutout-body">
+                    <div class="cutout-head">
+                        <strong>Panel @(c + 1)</strong>
+                        <span>frosted floor · opens from a point</span>
+                    </div>
+                </div>
+            </MorphCutout>
+        </MorphMaterialScope>
+    </MorphStage>
+</div>
+
+<p class="glass-foot">
+    <strong>Per-material tempo (§7.1).</strong> Glass-raised here enters a touch slower with a calm
+    ease-out — the frost settling in, where neu-raised springs up with an overshoot. Same Raised
+    <em>style</em> and choreography (stagger/scatter); only the material's tempo differs, registered
+    with <code>AddMaterialTransition(Glass, …)</code>. Swap a card above or revisit the page to feel
+    it. The library default is no override — a material reuses the style tempo unless it opts in.
+</p>
+
+@code {
+    private MorphMaterial _mat = MorphMaterial.Glass;
+    private int _matKey;
+    private int _cut;
+
+    private void ToggleMat()
+    {
+        _mat = _mat == MorphMaterial.Glass ? MorphMaterial.Neumorphic : MorphMaterial.Glass;
+        _matKey++;
+    }
+
+    private void ToggleCut() => _cut = _cut == 0 ? 1 : 0;
+}

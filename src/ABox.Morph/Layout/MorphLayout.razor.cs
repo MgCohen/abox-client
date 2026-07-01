@@ -9,7 +9,7 @@ namespace ABox.Morph;
 // .morph-item-enter/-exit rules). Reuses the shipped completion/generation kernel
 // (PhaseCompletion + WaitForAnimationsAsync) rather than duplicating it — it composes the
 // kernel, it does not inherit MorphStageBase (whose depth/load/error semantics don't apply).
-public partial class MorphLayout<TItem, TKey>
+public partial class MorphLayout<TItem, TKey> : IDisposable
 {
     [Inject] private MorphOptions Options { get; set; } = default!;
     [Inject] private MorphInterop Interop { get; set; } = default!;
@@ -26,6 +26,7 @@ public partial class MorphLayout<TItem, TKey>
     private ElementReference _stage;
     private readonly List<Entry> _rendered = [];
     private readonly PhaseCompletion _completion = new();
+    private readonly CancellationTokenSource _cts = new();
     private Dictionary<string, Rect>? _first;
     private bool _initialized;
 
@@ -81,21 +82,25 @@ public partial class MorphLayout<TItem, TKey>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Scheduled once per generation; only when a transition is pending (_first captured).
-        if (_first is null || !_completion.TryBeginWait(out var generation))
+        if (_first is null || _cts.IsCancellationRequested || !_completion.TryBeginWait(out var generation))
             return;
 
         try
         {
             // PLAY — survivors invert+play to their LAST box; enterers/leavers are skipped (the
             // former have no FIRST, the latter are pinned at FIRST so they don't move).
-            await Interop.PlayFlipAsync(_stage, _first, Options.LayoutMs, Options.LayoutEase);
+            await Interop.PlayFlipAsync(_stage, _first, Options.LayoutMs, Options.LayoutEase).WaitAsync(_cts.Token);
             // One await covers both the FLIP transforms and the CSS enter/exit keyframes.
-            await Interop.WaitForAnimationsAsync(_stage);
+            await Interop.WaitForAnimationsAsync(_stage).WaitAsync(_cts.Token);
         }
         catch (JSException)
         {
             // AbortError: a newer transition cancelled the in-flight animations; the generation
             // check below discards this superseded run.
+        }
+        catch (OperationCanceledException)
+        {
+            return;   // disposed mid-transition — drop the continuation without settling
         }
 
         if (!_completion.IsCurrent(generation))
@@ -141,4 +146,13 @@ public partial class MorphLayout<TItem, TKey>
         ItemPhase.Leave => $"z-index:1;{entry.Pin}",
         _ => string.Empty,
     };
+
+    // Cancels an in-flight FLIP/animation await so a layout torn down mid-transition doesn't leave
+    // a continuation dangling (holding the instance until the JS await resolves — or forever, on a
+    // dropped circuit). The generation kernel still guards superseded (non-disposal) transitions.
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+    }
 }

@@ -1,0 +1,20 @@
+/* Material: Neumorphic — the role-token layer.
+ *
+ * Phase 1 of the material × style axis (docs/morph-material-style-proposal.md §5, §11.1):
+ * the look that every staged surface renders today is *neumorphic*, but that was implicit —
+ * the styles bound the palette tokens (`--surface`) directly, so "raised" silently meant
+ * "neumorphic-raised". This class names that material and gives its styles a material-neutral
+ * **role token** to read instead of the palette token.
+ *
+ * Scope here is deliberately minimal and byte-for-byte invisible: `--surface-fill` resolves to
+ * exactly today's `--surface`, so a surface stamped `.mat-neu` paints the same pixels. The seam
+ * this establishes — a `mat-{name}` class on the host + token indirection in the style CSS — is
+ * what a second material (Glass) later swaps to re-skin the same styles (§3).
+ *
+ * NOT relocated here: the `--lift`-driven depth shadows in raised.css / inset.css. Those are the
+ * surface's *animated* form, which is material-specific motion (§7c), not a static binding — they
+ * stay inline until the material-motion phase. The control-atom bevels (`--morph-shadow-*` in
+ * theme.css) belong to the control atoms, not this surface material, and stay put too. */
+.mat-neu {
+    --surface-fill: var(--surface);   /* opaque neumorphic fill — identical to today's --surface */
+}

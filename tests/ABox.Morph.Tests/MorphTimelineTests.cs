@@ -218,7 +218,7 @@ public class MorphTimelineTests
     public void The_options_cadence_is_used_when_no_hold_is_given()
     {
         // Proves SequenceStepMs is the wired default hold, not a magic constant in the solver.
-        var options = new MorphOptions([]) { SequenceStepMs = 750 };
+        var options = new MorphOptions([], []) { SequenceStepMs = 750 };
 
         var t = MorphTimeline.Create(
             MorphSequenceDirection.Enter, [new("a"), new("b")], null, options.SequenceStepMs);

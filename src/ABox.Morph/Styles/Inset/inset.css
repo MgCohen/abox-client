@@ -1,5 +1,5 @@
 .neu-inset {
-    background: var(--surface);
+    background: var(--surface-fill);
     box-shadow:
         inset calc(var(--lift) * 5px) calc(var(--lift) * 5px) calc(var(--lift) * 10px) var(--shadow-dark),
         inset calc(var(--lift) * -5px) calc(var(--lift) * -5px) calc(var(--lift) * 10px) var(--shadow-light);

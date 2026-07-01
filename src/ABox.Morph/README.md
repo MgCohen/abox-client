@@ -79,14 +79,19 @@ to the right component via a compile-checked switch expression (not
 
 A new style is one self-contained folder under `Styles/` plus two one-line edits:
 
-1. `Styles/<X>/Morph<X>.razor` — wrap `MorphShape` with the style's class (+ any
-   scaffold divs the look needs; see the cut-out), and project its timing:
-   `Vars="@Options.Resolve(<X>Style.Name).Vars"`.
-2. `wwwroot/<x>.css` — the `.neu-<x>` recipe, its `@keyframes`, and the phase
-   rules: `.morph-stage[data-phase="exit"|"enter"] .neu-<x> { animation: … var(--enter-dur) … }`.
+1. `Styles/<X>/Morph<X>.razor` — wrap `MorphShape`, stamping the **cell class** for the
+   resolved material (+ any scaffold divs the look needs; see the cut-out), and project the
+   material-aware timing:
+   `Class="@($"{ResolvedMaterial.CellClass(<X>Style.Name)} {Class}")"` and
+   `Vars="@Options.Resolve(ResolvedMaterial, <X>Style.Name).Vars"`.
+2. `wwwroot/<x>.css` — the default material's cell recipe `.neu-<x>`, its `@keyframes`, and the
+   phase rules: `.morph-stage[data-phase="exit"|"enter"] .neu-<x> { animation: … var(--enter-dur) … }`.
+   A second material adds its own peer cell `.<mat>-<x>` (e.g. `.glass-<x>`) — disjoint, never a
+   compound override of `.neu-<x>` (proposal §5.1).
 3. `Styles/<X>/<X>Style.cs` — a `TransitionDefinition` (timing/easing only; its
    `Vars` emit generic `--enter-dur`/`--exit-dur`/`--layer`/`--scatter`/eases) and
-   an `AddX()` that calls `AddTransition(...)`.
+   an `AddX()` that calls `AddTransition(...)`. A material may override this style's tempo with
+   `AddMaterialTransition(<material>, …)` (§7.1); `Resolve(material, style)` prefers it, else the default.
 4. Add the enum value to `MorphStyle` and a switch arm to `MorphSurface`; compose
    `AddX()` into `AddMorph`.
 

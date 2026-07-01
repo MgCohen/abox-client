@@ -1,6 +1,5 @@
 @namespace ABox.Morph
 @inherits MorphStageBase
-@implements IDisposable
 
 <div class="morph-stage" data-phase="@DataPhase" style="--max-depth:@MaxDepth" @ref="StageElement">
     <CascadingValue Value="RootContext" IsFixed="true">
@@ -47,9 +46,10 @@
             Settle();
     }
 
-    public void Dispose()
+    public override void Dispose()
     {
         _registration?.Dispose();
         Nav.LocationChanged -= OnLocationChanged;
+        base.Dispose();   // cancels any in-flight phase wait (MorphStageBase)
     }
 }

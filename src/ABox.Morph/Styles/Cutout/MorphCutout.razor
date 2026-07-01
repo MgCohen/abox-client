@@ -1,15 +1,32 @@
 @namespace ABox.Morph
 @inject MorphOptions Options
 
-<MorphShape Class="@($"neu-cutout {Class}")" Vars="@Options.Resolve(CutoutStyle.Name).Vars" Step="@Step">
+@* Two style hooks on the host: `morph-cutout` carries the style's material-neutral structure (the
+   box + the aperture motion, which animates the inner floor/ring); the cell class (`neu-cutout` /
+   `glass-cutout`) carries only this material's look (floor surface, ring bevel). The aperture is the
+   cutout's signature and identical in every material, so it lives once on the neutral class — the
+   cells are disjoint peers that re-skin, not re-animate (proposal §5/§9). *@
+<MorphShape Class="@($"morph-cutout {ResolvedMaterial.CellClass(CutoutStyle.Name)} {Class}")" Material="ResolvedMaterial" Vars="@Options.Resolve(ResolvedMaterial, CutoutStyle.Name).Vars" Step="@Step">
     <div class="@($"cutout-floor {Class}")">@ChildContent</div>
     <div class="cutout-ring"></div>
 </MorphShape>
 
 @code {
+    // Material cascaded by a MorphMaterialScope ancestor. A value type with no provider stays at its
+    // default — default(MorphMaterial) is Neumorphic — so an ordinary screen needs no scope.
+    [CascadingParameter] private MorphMaterial CascadedMaterial { get; set; }
+
     [Parameter] public string? Class { get; set; }
+
+    // Per-surface override; beats the cascade. Null means "use the cascade (or the default)".
+    [Parameter] public MorphMaterial? Material { get; set; }
 
     [Parameter] public string? Step { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private MorphMaterial ResolvedMaterial => Material ?? CascadedMaterial;
+
+    // Fail loud if the resolved material does not offer this style — the catalog contract (§3).
+    protected override void OnParametersSet() => Options.EnsureStyle(ResolvedMaterial, CutoutStyle.Name);
 }
