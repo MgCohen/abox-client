@@ -1,0 +1,58 @@
+name: Build client (contract check)
+
+# Compile-checks the main client whenever a PR touches it, its shared Morph engine, or
+# the ABox.Api contract pin. Unlike the deploy workflows (which are gated on a `preview:`
+# label and so SKIP on Dependabot PRs), this one ALWAYS runs — so a breaking ABox.Api
+# bump fails the PR *before* merge instead of only surfacing on the post-merge production
+# deploy. There's no compile-time safety across the wire otherwise: a DTO shape mismatch
+# is a runtime JSON error, and this build is the earliest place a *binding* break shows up.
+#
+# Builds only the shared UI (RCL) — that's where all contract-typed code lives (the heads
+# are thin hosts, per README "one UI, three heads"), so it's the focused, MAUI-free check.
+
+on:
+  pull_request:
+    paths:
+      - 'src/ABox.Client.Ui/**'
+      - 'src/ABox.Morph/**'
+      - 'nuget.config'
+      - '.github/workflows/build-client.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: build-client-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Restore & build ABox.Client.Ui
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      # nuget.config reads %GH_TOKEN% for the github-abox feed (the ABox.Api package).
+      # GH_PACKAGES_TOKEN lives in BOTH the Actions and Dependabot secret stores, so this
+      # check authenticates on Dependabot-authored PRs too (they use the Dependabot store).
+      GH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.*.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # --locked-mode also fails if Dependabot's packages.lock.json update is inconsistent
+      # with the csproj pin, so the lockfile half of a bump gets validated too.
+      - name: Restore (locked mode)
+        run: dotnet restore src/ABox.Client.Ui/ABox.Client.Ui.csproj --locked-mode
+
+      - name: Build
+        run: dotnet build src/ABox.Client.Ui/ABox.Client.Ui.csproj --no-restore -c Release
