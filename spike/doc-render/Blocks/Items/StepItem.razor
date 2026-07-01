@@ -1,0 +1,23 @@
+@namespace DocRender.Blocks.Items
+@using DocRender.Parsing
+
+@* One ordered step within a procedure — its enforced ordinal id (lifted from the "N. …" heading),
+   the imperative, an optional Condition label, and optional detail body. Rendered inside an <ol>. *@
+<li class="step" data-type="step">
+    <div class="step-head">
+        <span class="step-id">@(Step.Attr("id") ?? "•")</span>
+        <h4 class="step-title">@Step.Title</h4>
+    </div>
+    @if (Step.Attr("condition") is { } condition)
+    {
+        <p class="step-condition"><span class="label-tag">Condition</span> @condition</p>
+    }
+    @if (Step.Body.Length > 0)
+    {
+        <div class="step-body"><MarkdownView Markdown="@Step.Body" /></div>
+    }
+</li>
+
+@code {
+    [Parameter, EditorRequired] public DocBlock Step { get; set; } = default!;
+}

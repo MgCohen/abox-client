@@ -68,6 +68,7 @@ public sealed record DocCatalog(
                 Description: Str(b, "description") ?? "",
                 Collection: Truthy(Str(b, "collection")),
                 Group: Str(b, "group"),
+                Composes: ParseStringList(b, "composes"),
                 Attrs: ParseAttrs(b),
                 Labels: ParseLabels(b),
                 BodyType: b.TryGetProperty("body", out var body) ? Str(body, "type") : null,
@@ -164,12 +165,15 @@ public sealed record DocCatalog(
 }
 
 /// <summary>A block definition from the catalog. <see cref="Collection"/> blocks carry a
-/// <see cref="Group"/> heading and repeat as members; singular blocks render once.</summary>
+/// <see cref="Group"/> heading and repeat as members; singular blocks render once. A block that
+/// <see cref="Composes"/> another type nests it (e.g. a <c>procedure</c> member composes <c>step</c>
+/// sub-members).</summary>
 public sealed record CatalogBlock(
     string Type,
     string Description,
     bool Collection,
     string? Group,
+    IReadOnlyList<string> Composes,
     IReadOnlyDictionary<string, CatalogAttr> Attrs,
     IReadOnlyDictionary<string, CatalogLabel> Labels,
     string? BodyType,

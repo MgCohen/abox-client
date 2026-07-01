@@ -72,11 +72,22 @@ public static partial class DocParser
                 // on the line right after "## Heading", before its first "### " member.
                 var (cid, cgroup, _, _) = ParseLeading(section.Content);
 
+                // A collection whose member type composes a child (procedure → step) nests a third
+                // heading level; ordinary collections stay two-level.
+                var childType = BlockCatalog.ComposedChild(type);
+
                 var members = new List<DocBlock>();
                 foreach (var member in SplitOnHeading(section.Content, level: 3))
                 {
-                    var (mid, _, mattrs, mbody) = ParseLeading(member.Content);
-                    members.Add(new DocBlock(type, mid, member.Heading, mattrs, mbody, []));
+                    if (childType is null)
+                    {
+                        var (mid, _, mattrs, mbody) = ParseLeading(member.Content);
+                        members.Add(new DocBlock(type, mid, member.Heading, mattrs, mbody, []));
+                    }
+                    else
+                    {
+                        members.Add(ParseComposedMember(type, childType, member));
+                    }
                 }
                 blocks.Add(new DocBlock(type, cid, section.Heading, EmptyAttrs, "", members) { Group = cgroup });
             }
@@ -139,9 +150,54 @@ public static partial class DocParser
         return (id, group, attrs, body);
     }
 
+    /// <summary>
+    /// Parse one member of a <em>composed</em> collection (e.g. a <c>procedure</c> within
+    /// <c>## Procedures</c>): its own leading attrs + preamble body come from the text before the first
+    /// sub-heading, and each following sub-heading (<c>#### N. …</c>) becomes a <paramref name="childType"/>
+    /// sub-member (e.g. a <c>step</c>) whose enforced ordinal id is lifted out of the heading.
+    /// </summary>
+    private static DocBlock ParseComposedMember(string type, string childType, Section member)
+    {
+        var (mid, _, mattrs, mbody) = ParseLeading(Preamble(member.Content, level: 4));
+
+        var subs = new List<DocBlock>();
+        foreach (var sub in SplitOnHeading(member.Content, level: 4))
+        {
+            var (subId, subTitle) = SplitOrdinal(sub.Heading);
+            var (_, _, sattrs, sbody) = ParseLeading(sub.Content);
+            if (subId is not null) sattrs["id"] = subId;   // ordinal is in the heading, not a meta line
+            subs.Add(new DocBlock(childType, null, subTitle, sattrs, sbody, []));
+        }
+
+        return new DocBlock(type, mid, member.Heading, mattrs, mbody, subs);
+    }
+
     // ---- helpers ---------------------------------------------------------------------
 
     private readonly record struct Section(string Heading, string Content);
+
+    /// <summary>The text of a member before its first sub-heading of <paramref name="level"/> — the
+    /// member's own body, with its composed sub-members (which start at that level) excluded.</summary>
+    private static string Preamble(string content, int level)
+    {
+        var prefix = new string('#', level) + " ";
+        var deeper = new string('#', level + 1) + " ";
+        var buf = new StringBuilder();
+        foreach (var line in content.Split('\n'))
+        {
+            if (line.StartsWith(prefix) && !line.StartsWith(deeper)) break;
+            buf.Append(line).Append('\n');
+        }
+        return buf.ToString();
+    }
+
+    /// <summary>Lift a leading ordinal id out of a step heading: "1. Locate the file" → ("1",
+    /// "Locate the file"); "1.2.a Branch" → ("1.2.a", "Branch"). No ordinal → (null, whole heading).</summary>
+    private static (string? id, string title) SplitOrdinal(string heading)
+    {
+        var m = StepOrdinal().Match(heading.Trim());
+        return m.Success ? (m.Groups[1].Value, m.Groups[2].Value.Trim()) : (null, heading.Trim());
+    }
 
     /// <summary>Split text into sections at exactly <paramref name="level"/> "#" headings.</summary>
     private static List<Section> SplitOnHeading(string text, int level)
@@ -196,4 +252,9 @@ public static partial class DocParser
     // A leading "key: value": key is a bare identifier (letters/digits/-/_), then a colon-space.
     [GeneratedRegex(@"^([A-Za-z][\w-]*):\s+(.+)$")]
     private static partial Regex KeyValue();
+
+    // A step heading's enforced ordinal: "N", "N.M", or "N.M.a" (catalog id pattern), then the
+    // imperative. The ordinal's trailing dot ("1. Foo") is optional to tolerate "1.2 Foo".
+    [GeneratedRegex(@"^(\d+(?:\.\d+)*(?:\.[a-z])?)\.?\s+(.+)$")]
+    private static partial Regex StepOrdinal();
 }

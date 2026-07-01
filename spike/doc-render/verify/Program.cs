@@ -24,6 +24,7 @@ var registered = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 {
     "summary", "context", "expected-result", "analysis", "outcome", "verification",
     "scope", "decision", "question", "phase", "open-question", "quotation",
+    "procedure", "criterion",
 };
 bool Registered(string type) => registered.Contains(type);
 
@@ -32,6 +33,8 @@ string[] files =
     "git-feature.plan.md",
     "claude-stop-hook.plan.md",
     "odysseus.research.md",
+    "doc-render.guide.md",
+    "docs.rubric.md",
 ];
 
 var failures = 0;
@@ -57,8 +60,10 @@ foreach (var file in files)
         {
             var attrs = m.Attrs.Count == 0 ? "" : "  {" + string.Join(", ", m.Attrs.Select(a => $"{a.Key}={a.Value}")) + "}";
             var mIdText = m.Id is { } mid ? $"#{mid}" : "-";
-            Console.WriteLine($"             - {mIdText,-4} \"{Trunc(m.Title, 44)}\"{attrs}");
-            if (m.Body.Length == 0) { Console.WriteLine("               !! EMPTY BODY"); failures++; }
+            var subText = m.Members.Count > 0 ? $"  steps={m.Members.Count}" : "";
+            Console.WriteLine($"             - {mIdText,-4} \"{Trunc(m.Title, 44)}\"{attrs}{subText}");
+            // A composed member (a procedure) carries sub-members instead of a body — not empty.
+            if (m.Members.Count == 0 && m.Body.Length == 0) { Console.WriteLine("               !! EMPTY BODY"); failures++; }
         }
 
         if (b.Members.Count == 0 && b.Body.Length == 0) { Console.WriteLine("               !! EMPTY BODY"); failures++; }
@@ -81,6 +86,29 @@ Check("odysseus is research with question+outcome", () =>
     return d.DocType == "research"
         && d.Blocks.Any(b => b.Type == "question")
         && d.Blocks.Any(b => b.Type == "outcome");
+});
+Check("guide is a guide with procedures", () =>
+{
+    var d = ParseFile("doc-render.guide.md");
+    return d.DocType == "guide" && d.Blocks.Any(b => b.Type == "procedure");
+});
+Check("guide procedures nest steps with heading ordinals", () =>
+{
+    var procs = Members("doc-render.guide.md", "procedure");
+    return procs.Count >= 2
+        && procs.All(p => p.Members.Count > 0)                                   // every procedure has steps
+        && procs.All(p => p.Members.All(s => s.Type == "step"))                  // sub-members are steps
+        && procs.All(p => p.Members.All(s => s.Attr("id") is { Length: > 0 }));  // ordinal lifted from "N. …"
+});
+Check("guide procedures carry context + outcome labels", () =>
+    Members("doc-render.guide.md", "procedure")
+        .All(p => p.Attr("context") is not null && p.Attr("outcome") is not null));
+Check("rubric is a rubric with criteria + testType", () =>
+{
+    var d = ParseFile("docs.rubric.md");
+    return d.DocType == "rubric"
+        && d.FrontMatter.ContainsKey("testType")
+        && Members("docs.rubric.md", "criterion").Count >= 3;
 });
 
 Console.WriteLine(failures == 0 ? "\nPARSER OK — every block resolves to a render, no empty bodies."

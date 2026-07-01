@@ -21,6 +21,10 @@ public static class BlockCatalog
     // Every singular (non-collection) block type in the catalog.
     private static HashSet<string> _singularTypes = new(StringComparer.OrdinalIgnoreCase);
 
+    // A block type → the sub-member type it composes (catalog blocks[*].composes), e.g.
+    // procedure → step. Drives the parser's third nesting level.
+    private static Dictionary<string, string> _composedChild = new(StringComparer.OrdinalIgnoreCase);
+
     private static bool _loaded;
 
     /// <summary>
@@ -32,6 +36,7 @@ public static class BlockCatalog
     {
         var groupToType = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var singularTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var composedChild = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var block in catalog.Blocks.Values)
         {
@@ -46,12 +51,22 @@ public static class BlockCatalog
             {
                 singularTypes.Add(block.Type);
             }
+
+            // A member type that composes a child (procedure → step) drives the parser's 3rd level.
+            if (block.Composes.Count > 0)
+                composedChild[block.Type] = block.Composes[0];
         }
 
         _groupToType = groupToType;
         _singularTypes = singularTypes;
+        _composedChild = composedChild;
         _loaded = true;
     }
+
+    /// <summary>The sub-member type this type composes (e.g. <c>procedure</c> → <c>step</c>), or null
+    /// if it composes nothing. Members of a collection whose member type composes a child are parsed
+    /// with a third nesting level.</summary>
+    public static string? ComposedChild(string type) => _composedChild.GetValueOrDefault(type);
 
     public readonly record struct Resolution(string Type, bool IsCollection);
 

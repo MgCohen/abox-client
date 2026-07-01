@@ -36,17 +36,17 @@ touching its siblings.
 | `Catalog/BlockCatalog.cs` | Group→type / singular-type resolver the parser needs, **derived** from the parsed catalog (`LoadFrom`) — no longer hand-transcribed. |
 | `Catalog/DoctypeCatalog.cs` | Per-doctype knowledge the envelopes need (`required` set + `status` enum/default), **derived** from the parsed catalog. |
 | `Parsing/DocModel.cs` | `DocInstance` / `DocBlock` — the neutral tree the renders consume. |
-| `Parsing/DocParser.cs` | Markdown instance → block tree (front matter, `##`/`###`, `<!-- id -->`, attr lines, body; skips the generated INDEX). |
-| `Blocks/*.razor` | **One render per block type** (12 1:1 components) + `UnknownBlock` fallback, on Morph primitives. Bodies render via Markdig. |
+| `Parsing/DocParser.cs` | Markdown instance → block tree (front matter, `##`/`###`, `<!-- id -->`, attr lines, body; skips the generated INDEX). Handles the `procedure`→`step` third nesting level (`####`, ordinal lifted from the heading). |
+| `Blocks/*.razor` | **One render per block type** (14 1:1 components) + `UnknownBlock` fallback, on Morph primitives. Bodies render via Markdig. |
 | `Blocks/BlockBase.cs`, `Blocks/Layouts/*.razor` | Shared logic (the `Block` param + attr helpers) and shared markup (`ProseLayout`, group-wrapper `CollectionLayout`) the 1:1 block renders delegate to. |
-| `Blocks/Items/*.razor` | Per-type item renders (`PlainItem`, `PhaseItem`, `OpenQuestionItem`, `QuotationItem`) — one member of a collection, split out so an item can stand alone (gallery) as well as inside its group. |
+| `Blocks/Items/*.razor` | Per-type item renders (`PlainItem`, `PhaseItem`, `OpenQuestionItem`, `QuotationItem`, `ProcedureItem`, `StepItem`) — one member of a collection, split out so an item can stand alone (gallery) as well as inside its group. |
 | `Rendering/GroupView.razor` | Renders a **group** (segment): a labelled container bundling blocks of *different* types. `DocGroup` is a proposed shape — the server owns the group feature; the catalog/sample docs we have don't emit it, so the gallery renders one from fabricated data. |
-| `Envelopes/*.razor` | **One envelope per doctype** (`FeaturePlanDoc`, `ResearchDoc`) + `GenericDoc` fallback; `DocEnvelopeBase` + `Layouts/EnvelopeLayout` are the shared seam. |
+| `Envelopes/*.razor` | **One envelope per doctype** (`FeaturePlanDoc`, `ResearchDoc`, `GuideDoc`, `RubricDoc`) + `GenericDoc` fallback; `DocEnvelopeBase` + `Layouts/EnvelopeLayout` are the shared seam. |
 | `Rendering/BlockRegistry.cs` | The static `type → render` map (1:1). Unknown type → `UnknownBlock`. |
 | `Rendering/DoctypeRegistry.cs` | The static `docType → envelope` map (1:1). Unknown doctype → `GenericDoc`. |
 | `Rendering/{BlockView,DocView}.razor` | Dispatch one block / wrap the composed body in its doctype envelope. |
 | `Pages/DocsPage.razor` | The spike page — fetches a bundled instance (server stand-in) and composes it. |
-| `wwwroot/sample-docs/` | 3 real instances (2 `feature-plan`, 1 `research`). The catalog itself now comes from the `ABox.Api` package, not a file here. |
+| `wwwroot/sample-docs/` | 5 real instances (2 `feature-plan`, 1 `research`, 1 `guide`, 1 `rubric`). The catalog itself now comes from the `ABox.Api` package, not a file here. |
 
 ## Run
 

@@ -14,6 +14,8 @@ public static class DoctypeRegistry
     {
         ["feature-plan"] = typeof(FeaturePlanDoc),
         ["research"] = typeof(ResearchDoc),
+        ["guide"] = typeof(GuideDoc),
+        ["rubric"] = typeof(RubricDoc),
     };
 
     public static Type Resolve(string docType) =>
