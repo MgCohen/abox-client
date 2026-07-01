@@ -26,7 +26,7 @@
   <ItemGroup>
     <!-- The published doc-engine catalog (embedded in this marker assembly), loaded via Assembly.Load
          in DocCatalogProvider. Restore needs GH_TOKEN (github-abox feed). -->
-    <PackageReference Include="ABox.Api" Version="0.0.2" />
+    <PackageReference Include="ABox.Api" Version="0.0.3" />
   </ItemGroup>
 
 </Project>

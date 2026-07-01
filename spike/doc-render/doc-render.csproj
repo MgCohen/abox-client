@@ -30,7 +30,7 @@
     <!-- The published server doc-engine contract: a marker assembly carrying the embedded
          doc-catalog.json the spike now parses at runtime (see Catalog/DocCatalogProvider.cs).
          Restore needs GH_TOKEN (nuget.config / github-abox feed); CI passes it in preview-deploy.yml. -->
-    <PackageReference Include="ABox.Api" Version="0.0.2" />
+    <PackageReference Include="ABox.Api" Version="0.0.3" />
   </ItemGroup>
 
   <ItemGroup>
