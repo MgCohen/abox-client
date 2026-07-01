@@ -6,10 +6,12 @@
 
 ## The model it proves
 
-The catalog (`doc-catalog.json`) is a **build-time spec, like the vendored contract DLLs** — we
-read it *now* and hand-write a render per block type. It is **not** shipped to the client to be
-deserialized at runtime. At runtime the only input is a document; we identify its block types and
-dispatch each to the render we already wrote.
+The catalog is the **published server contract**: the spike parses it at runtime from the embedded
+`ABox.Api.doc-catalog.json` in the `ABox.Api` package (`Catalog/DocCatalogProvider.cs`) — the single
+source of truth, no hand-transcribed copy. What stays **build-time** is the *rendering*: we read the
+catalog once and hand-write a render per block type. At runtime the input is a document; we identify
+its block types and dispatch each to the render we already wrote. Types the catalog defines but we
+have no render for (e.g. `criterion`, `rule`) degrade to the unknown-block fallback.
 
 ```
 build time (us, reading the catalog)        runtime (a document arrives)
@@ -29,8 +31,10 @@ touching its siblings.
 
 | Path | Role |
 |------|------|
-| `Catalog/BlockCatalog.cs` | Catalog knowledge the parser needs (group→type, singular types), hand-transcribed from `doc-catalog.json`. |
-| `Catalog/DoctypeCatalog.cs` | Per-doctype knowledge the envelopes need: `required` set + doc-level `status` enum/default. |
+| `Catalog/DocCatalog.cs` | The catalog model + JSON parser (ported from the client's `Features/Docs`). Parses the packaged `doc-catalog.json` into blocks/doctypes. |
+| `Catalog/DocCatalogProvider.cs` | Loads the embedded `ABox.Api.doc-catalog.json` from the `ABox.Api` package at startup and parses it once. |
+| `Catalog/BlockCatalog.cs` | Group→type / singular-type resolver the parser needs, **derived** from the parsed catalog (`LoadFrom`) — no longer hand-transcribed. |
+| `Catalog/DoctypeCatalog.cs` | Per-doctype knowledge the envelopes need (`required` set + `status` enum/default), **derived** from the parsed catalog. |
 | `Parsing/DocModel.cs` | `DocInstance` / `DocBlock` — the neutral tree the renders consume. |
 | `Parsing/DocParser.cs` | Markdown instance → block tree (front matter, `##`/`###`, `<!-- id -->`, attr lines, body; skips the generated INDEX). |
 | `Blocks/*.razor` | **One render per block type** (12 1:1 components) + `UnknownBlock` fallback, on Morph primitives. Bodies render via Markdig. |
@@ -42,7 +46,7 @@ touching its siblings.
 | `Rendering/DoctypeRegistry.cs` | The static `docType → envelope` map (1:1). Unknown doctype → `GenericDoc`. |
 | `Rendering/{BlockView,DocView}.razor` | Dispatch one block / wrap the composed body in its doctype envelope. |
 | `Pages/DocsPage.razor` | The spike page — fetches a bundled instance (server stand-in) and composes it. |
-| `wwwroot/sample-docs/` | The catalog + 3 real instances (2 `feature-plan`, 1 `research`). |
+| `wwwroot/sample-docs/` | 3 real instances (2 `feature-plan`, 1 `research`). The catalog itself now comes from the `ABox.Api` package, not a file here. |
 
 ## Run
 

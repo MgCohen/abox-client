@@ -19,6 +19,14 @@
     <Compile Include="..\Parsing\DocModel.cs" Link="Parsing\DocModel.cs" />
     <Compile Include="..\Parsing\DocParser.cs" Link="Parsing\DocParser.cs" />
     <Compile Include="..\Catalog\BlockCatalog.cs" Link="Catalog\BlockCatalog.cs" />
+    <Compile Include="..\Catalog\DocCatalog.cs" Link="Catalog\DocCatalog.cs" />
+    <Compile Include="..\Catalog\DocCatalogProvider.cs" Link="Catalog\DocCatalogProvider.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The published doc-engine catalog (embedded in this marker assembly), loaded via Assembly.Load
+         in DocCatalogProvider. Restore needs GH_TOKEN (github-abox feed). -->
+    <PackageReference Include="ABox.Api" Version="0.0.2" />
   </ItemGroup>
 
 </Project>

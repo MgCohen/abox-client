@@ -1,10 +1,10 @@
 namespace DocRender.Catalog;
 
 /// <summary>
-/// Build-time transcription of <c>doc-catalog.json</c> — the bit the parser needs to map a
-/// markdown <c>##</c> header back to a block <c>type</c>. The catalog is a compile-time spec
-/// (like the vendored contract DLLs): we read it now and encode what we need as code, rather
-/// than shipping the JSON to be deserialized at runtime.
+/// Maps a markdown <c>##</c> header back to a block <c>type</c> — the bit the parser needs. The tables
+/// are no longer hand-transcribed: <see cref="LoadFrom"/> <em>derives</em> them from the parsed
+/// <see cref="DocCatalog"/> (loaded from the ABox.Api package), so the catalog is the single source of
+/// truth and can grow server-side without editing this file.
 ///
 /// Two header shapes in the instances:
 ///   • singular block — the header is the block type's display label (<c>## Summary</c> → <c>summary</c>,
@@ -15,23 +15,43 @@ namespace DocRender.Catalog;
 /// </summary>
 public static class BlockCatalog
 {
-    /// <summary>Collection <c>group</c> (the <c>##</c> header) → block <c>type</c>. From catalog <c>blocks[*].group</c>.</summary>
-    private static readonly Dictionary<string, string> GroupToType = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["Scope"] = "scope",
-        ["Decisions"] = "decision",
-        ["Phases"] = "phase",
-        ["Questions"] = "question",
-        ["Quotations"] = "quotation",
-        ["Open Questions"] = "open-question",
-    };
+    // Collection group (the "##" header) → block type. Derived from catalog blocks[*].group.
+    private static Dictionary<string, string> _groupToType = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Every singular block type in the catalog (the non-collection ones).</summary>
-    private static readonly HashSet<string> SingularTypes = new(StringComparer.OrdinalIgnoreCase)
+    // Every singular (non-collection) block type in the catalog.
+    private static HashSet<string> _singularTypes = new(StringComparer.OrdinalIgnoreCase);
+
+    private static bool _loaded;
+
+    /// <summary>
+    /// Populate the resolver from the parsed catalog. Call once at startup (WASM <c>Program.cs</c> and
+    /// the <c>verify/</c> harness) before any parse. A collection block contributes its
+    /// <c>group → type</c> mapping; a singular block contributes its type to the kebab-matched set.
+    /// </summary>
+    public static void LoadFrom(DocCatalog catalog)
     {
-        "summary", "context", "verification",
-        "expected-result", "analysis", "outcome",
-    };
+        var groupToType = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var singularTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var block in catalog.Blocks.Values)
+        {
+            if (block.Collection)
+            {
+                // A collection header is its group label; skip a collection with no group (can't be
+                // matched from a header) rather than guess.
+                if (!string.IsNullOrWhiteSpace(block.Group))
+                    groupToType[block.Group] = block.Type;
+            }
+            else
+            {
+                singularTypes.Add(block.Type);
+            }
+        }
+
+        _groupToType = groupToType;
+        _singularTypes = singularTypes;
+        _loaded = true;
+    }
 
     public readonly record struct Resolution(string Type, bool IsCollection);
 
@@ -42,11 +62,15 @@ public static class BlockCatalog
     /// </summary>
     public static Resolution? Resolve(string header)
     {
-        if (GroupToType.TryGetValue(header.Trim(), out var collectionType))
+        if (!_loaded)
+            throw new InvalidOperationException(
+                "BlockCatalog.Resolve called before LoadFrom — call BlockCatalog.LoadFrom(catalog) at startup.");
+
+        if (_groupToType.TryGetValue(header.Trim(), out var collectionType))
             return new Resolution(collectionType, IsCollection: true);
 
         var kebab = Kebab(header);
-        if (SingularTypes.Contains(kebab))
+        if (_singularTypes.Contains(kebab))
             return new Resolution(kebab, IsCollection: false);
 
         return null;

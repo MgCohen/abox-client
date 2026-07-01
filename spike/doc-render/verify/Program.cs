@@ -1,4 +1,8 @@
+using DocRender.Catalog;
 using DocRender.Parsing;
+
+// Derive the parser's block resolver from the real catalog (the ABox.Api package), same as the app.
+BlockCatalog.LoadFrom(DocCatalogProvider.Load());
 
 // Output is redirected to the repo's /artifacts sink, so walk up to find the bundled docs.
 var docsDir = FindDocsDir(AppContext.BaseDirectory)

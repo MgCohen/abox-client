@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
   <!-- THROWAWAY spike — block-based document renderer. NOT in ABox.Client.slnx, never builds
-       with the real client. Reads the server's doc-catalog (build-time spec, like the vendored
-       contract DLLs) and renders documents received at runtime by dispatching each block to a
+       with the real client. Parses the server's doc-catalog at runtime from the ABox.Api package
+       (Catalog/DocCatalogProvider.cs) and renders documents by dispatching each block to a
        hand-authored render. Delete this whole folder to revert. -->
 
   <PropertyGroup>
@@ -27,6 +27,16 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.7" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.7" PrivateAssets="all" />
     <PackageReference Include="Markdig" Version="0.37.0" />
+    <!-- The published server doc-engine contract: a marker assembly carrying the embedded
+         doc-catalog.json the spike now parses at runtime (see Catalog/DocCatalogProvider.cs).
+         Restore needs GH_TOKEN (nuget.config / github-abox feed); CI passes it in preview-deploy.yml. -->
+    <PackageReference Include="ABox.Api" Version="0.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ABox.Api is a type-less marker assembly reached via Assembly.Load, so the WASM trimmer drops
+         it (and its embedded catalog) on publish unless rooted. -->
+    <TrimmerRootAssembly Include="ABox.Api" />
   </ItemGroup>
 
   <ItemGroup>
