@@ -30,7 +30,7 @@
        from the github-abox source (see ../../nuget.config); Dependabot raises a PR when a new
        version publishes. Replaces the old vendored lib/contracts DLLs + sync-contracts.ps1. -->
   <ItemGroup>
-    <PackageReference Include="ABox.Api" Version="0.0.2" />
+    <PackageReference Include="ABox.Api" Version="0.0.3" />
   </ItemGroup>
 
 </Project>
