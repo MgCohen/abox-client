@@ -11,19 +11,23 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-// In dev the WASM DevServer is a different origin than the ABox server, so HostBaseAddress
-// (from appsettings.json) points at the Host. If the Host ever serves this bundle itself,
-// drop the override and same-origin BaseAddress takes over.
-var configBase = builder.Configuration["HostBaseAddress"]
-                 ?? builder.HostEnvironment.BaseAddress;
+// Prod topology (docs/auth-phase1-gating.md): the app and API share ONE origin — a Cloudflare
+// Pages Function proxies "<app origin>/api/*" to ABox.Server — so the Access cookie is first-party.
+// HostBaseAddress is therefore a RELATIVE path ("api/") resolved against this app's own origin.
+// A dev can still set an ABSOLUTE HostBaseAddress (e.g. http://localhost:5179/) to hit a server
+// directly, and the localStorage override below still wins for trusted hosts.
+var configBase = builder.Configuration["HostBaseAddress"];
 
 // Resolved lazily: the localStorage override (read post-build, below) lands before the
 // HttpClient is first constructed, so the provider sees the final value.
-var resolvedBase = new Uri(configBase);
+var resolvedBase =
+    string.IsNullOrWhiteSpace(configBase) ? new Uri(builder.HostEnvironment.BaseAddress)
+    : Uri.TryCreate(configBase, UriKind.Absolute, out var absoluteBase) ? absoluteBase
+    : new Uri(new Uri(builder.HostEnvironment.BaseAddress), configBase);
 
-// Gating (docs/auth-phase1-gating.md): send API calls as credentialed cross-origin requests so
-// the Cloudflare Access cookie flows, and probe/redirect for login via the browser. Registered
-// before AddAboxClientUi so it wins over the shared no-op default.
+// Gating (docs/auth-phase1-gating.md): the API is same-origin behind Cloudflare Access, so the
+// first-party cookie flows automatically; BrowserAccessAuth drives the sign-in affordance and the
+// probe. Registered before AddAboxClientUi so it wins over the shared no-op default.
 builder.Services.AddScoped<IAccessAuth, BrowserAccessAuth>();
 builder.Services.AddAboxClientUi(
     () => resolvedBase,

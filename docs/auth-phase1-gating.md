@@ -2,139 +2,85 @@
 
 Phase 1 of the [auth plan](auth-access-plan.md): **only allowlisted people get data.** No per-user
 identity yet (that's phase 2). This doc is the runbook — the Cloudflare steps you do in the
-dashboard (the real gate, which can't live in this repo) and the client wiring that's already done
-here.
+dashboard (the real gate, which can't live in this repo) and the client wiring in this repo.
 
-## Where we actually are (the surprise)
+## Where we actually are
 
-The named tunnel is up and serving, but **a tunnel only *exposes* the origin — it is not a gate.**
-Right now the API is wide open:
+The named tunnel exposes ABox.Server at `api.duckduckweasel.com`, and Cloudflare **Access** gates it
+with an email allowlist (verified: an unauthenticated `curl …/projects` returns a `302` to the team
+login, not data). What follows is how the browser app completes a login against that gate.
 
-```
-$ curl -i https://api.duckduckweasel.com/projects
-HTTP/2 200
-[{"id":"…","name":"card-framework", … }]      # full data, no login, to anyone
-```
+## Topology (same-origin, via the edge)
 
-Cloudflare **Access** is a separate policy layer that hasn't been applied. Phase 1 = put an Access
-application in front of `api.duckduckweasel.com` and allowlist who may pass.
+We started cross-origin (app on Pages `abox-app.pages.dev`, API on the tunnel `api.duckduckweasel.com`)
+and hit a wall:
 
-## Topology (decided)
+- The Access session cookie is **per-origin**, and browsers won't attach it to a **cross-origin**
+  `fetch` — `SameSite=Lax` blocks it, and even `SameSite=None` gets blocked as a third-party cookie.
+  So an authenticated user's data probe still failed and the sign-in banner never cleared.
+- Cross-origin sign-in also can't return to the SPA: Access only redirects post-login to a **relative
+  path on the gated origin** (absolute / cross-origin `redirect_url` → `400`).
 
-- **App:** `https://abox-app.pages.dev` (Cloudflare Pages, public — the "public shell")
-- **API:** `https://api.duckduckweasel.com` (tunnel → ABox.Server) — **gate this**
-- **Cross-origin** (app ≠ api), so credentialed CORS is required. We chose to keep the split and
-  handle CORS rather than move to same-origin (revisit later if CORS gets painful).
+So phase 1 lands on **same-origin, stitched at the Cloudflare edge** — with **no app-server ↔ client
+coupling**:
 
-The shell stays public on purpose: a static WASM bundle can never be the security boundary, so we
-gate the **data**, not the visuals. An unauthenticated visitor sees the app chrome but gets zero
-data. See [auth-access-plan.md](auth-access-plan.md) for the why.
+- **One host:** `https://app.duckduckweasel.com`
+  - `/` and assets → the Pages app (this client, static; the shell stays **public**).
+  - `/api/*` → a **Pages Function** (`src/ABox.Client.Web/functions/api/[[path]].js`) that proxies to
+    ABox.Server, authenticating to the server's Access gate with a **service token**.
+- **Access gates `app.duckduckweasel.com/api/*`** with the email allowlist. The cookie is now
+  **first-party**, so every `/api` fetch carries it — no CORS, no third-party-cookie problem.
+- The server stays API-only and the client stays independent; Cloudflare stitches them. More clients
+  later = more Pages projects/Functions, not server changes.
 
-## Part A — Cloudflare dashboard (the actual gate — your hands)
+## Part A — Cloudflare dashboard (your hands)
 
-Do these in the Cloudflare **Zero Trust** dashboard. Free up to 50 users.
+1. **API Access app (already done).** Self-hosted Access app on `api.duckduckweasel.com` + email
+   allowlist. **Add a Service Auth policy:** create a service token (Access → Service Auth) and add a
+   policy on this app with Action **Service Auth** → Include that token. This lets the Pages Function
+   reach the API.
+2. **Custom domain.** Workers & Pages → the `abox-app` project → **Custom domains** → add
+   **`app.duckduckweasel.com`**.
+3. **Front Access app.** Add a self-hosted Access app on **`app.duckduckweasel.com`** scoped to path
+   **`/api`** (i.e. `/api/*`), with the email allowlist policy. Public-shell: the app root is *not*
+   gated, only the data path.
+4. **Pages secrets.** On the `abox-app` Pages project → Settings → environment variables, set
+   `ACCESS_CLIENT_ID` and `ACCESS_CLIENT_SECRET` to the service token from step 1. The Function reads
+   them; they never live in the repo.
 
-1. **Note your team name.** Zero Trust → Settings → Custom Pages (or the URL) shows
-   `‹team›.cloudflareaccess.com`. Write `‹team›` down — we need it in step 6 and again in phase 2.
-2. **Create a self-hosted Access application** for the API.
-   - Access → Applications → Add an application → **Self-hosted**.
-   - Application domain: **`api.duckduckweasel.com`** (the whole host; or scope to `/` paths).
-3. **Add a policy — the allowlist.**
-   - Action **Allow**; Include → **Emails** → add each person's address (you + friends).
-   - Pick a **login method**: **One-time PIN** (Cloudflare emails a code — zero IdP setup, easiest
-     for friends) or **Google**. Set under Settings → Authentication; can be changed later.
-   - Set **Session Duration** long (e.g. 1 week+) so re-login is rare.
-4. **CORS — required because app ≠ api.** On the Access application's settings:
-   - Allow origin **`https://abox-app.pages.dev`** (exact, not `*` — `*` is incompatible with
-     credentials).
-   - **Allow credentials = on** (so the browser may send the `CF_Authorization` cookie).
-   - Allow the methods/headers the app uses (GET + JSON content-type to start).
-   - Make sure the **`OPTIONS` preflight** is handled by Access (it must answer the preflight
-     instead of bouncing it to login, or the browser reports a CORS error). Cloudflare has a
-     setting for this on the Access app.
-5. **Verify the gate is live.** Re-run the curl — it should **no longer** return data:
-   ```
-   $ curl -i https://api.duckduckweasel.com/projects
-   HTTP/2 302        # redirect to the Access login  → gated ✓   (was 200 with data)
-   ```
-   And in a browser, signing in as an allowlisted email should let the app load data; a
-   non-allowlisted email should be blocked.
-6. **Hand me the team name** (and tell me when the Access app exists) so we can finish the login
-   redirect — see Part B step 3.
+## Part B — client wiring (this repo)
 
-## Part B — client wiring (this repo — already done on this branch)
-
-1. **Credentialed cross-origin calls.** `BrowserCredentialsHandler` (web head) sets
-   `BrowserRequestCredentials.Include` on every API request, so the Access cookie rides along once
-   Part A is on. Wired via the new `messageHandlerFactory` hook on `AddAboxClientUi`. Web/WASM
-   only — the MAUI native client manages its own cookies. Inert until Part A is enabled (calls
-   still return 200 today).
-2. **Sign-in affordance.** `IAccessAuth` (shared UI) + `BrowserAccessAuth` (web head) silently
-   probe the gated API on load; if the probe fails (401 / login redirect / network error), the
-   `LoginGate` banner appears with a **Sign in** button. Other heads get `AlwaysAuthenticated` (no
-   gate). The probe reuses the `projects` read — no new server endpoint needed.
-3. **The redirect — via a server return-hop (the important subtlety).**
-   `BrowserAccessAuth.SignInAsync()` top-level-navigates to the Access team login endpoint
-   (`AccessLoginUrl`), passing `kid=<AccessAud>` (the gated app's Audience tag — Access needs it to
-   resolve the application; without it the login URL 404s "Unable to find your Access application").
-
-   **Why we can't just return to the SPA.** Probing the live Access app showed it only honors a
-   **relative path on the gated API origin** as `redirect_url` — an absolute URL, even same-origin
-   (`https://api.duckduckweasel.com/…`), and any cross-origin URL (`https://abox-app.pages.dev/`) are
-   both rejected with `400`. So Access will never redirect the browser back to the SPA's origin
-   directly. The app (`abox-app.pages.dev`) and API (`api.duckduckweasel.com`) are different origins,
-   and the Access cookie belongs to the API origin.
-
-   **The bounce.** The client therefore sets `redirect_url=<AccessReturnPath>?to=<app origin>`
-   (a relative path, so Access accepts it). After login Access sets the cookie for the API origin and
-   302s to e.g. `https://api.duckduckweasel.com/auth/return?to=https%3A%2F%2Fabox-app.pages.dev%2F`.
-   That request now carries the cookie, and a small **generic** server endpoint on the API validates
-   `to` against an allowlist and 302s the browser back to the SPA (see Part A-B server note below).
-   Back on the app, credentialed cross-origin calls to the API carry the cookie → CORS (Part A 4) →
-   data loads. `to` = `NavigationManager.BaseUri`, so prod / a branch preview / localhost each return
-   to themselves, provided the server allowlists that origin.
-
-   Config (`appsettings.json`): `AccessLoginUrl`, `AccessAud`, `AccessReturnPath` (default
-   `/auth/return`). Either of `AccessLoginUrl`/`AccessAud` empty ⇒ the button reports "Sign-in isn't
-   available yet" instead of silently doing nothing.
-
-4. **Server return-hop endpoint (ABox.Server — the one out-of-repo piece).** The API must expose a
-   generic, client-agnostic redirect at `AccessReturnPath` (it lives on the gated origin, so it's
-   already behind Access). It never imports or serves any client — clients are decoupled; supporting
-   more clients is just more allowlist entries. Reference implementation (minimal API):
-
-   ```csharp
-   // Post-login return hop. Access only redirects to a relative path on this (gated) origin, so
-   // clients send users to /auth/return?to=<client origin>; once the Access cookie is set we bounce
-   // back. `to` is allowlisted so this can't become an open redirect.
-   var allowed = builder.Configuration.GetSection("Auth:AllowedReturnOrigins").Get<string[]>() ?? [];
-   app.MapGet("/auth/return", (string? to) =>
-       !string.IsNullOrWhiteSpace(to)
-       && Uri.TryCreate(to, UriKind.Absolute, out var dest)
-       && allowed.Contains(dest.GetLeftPart(UriPartial.Authority), StringComparer.OrdinalIgnoreCase)
-           ? Results.Redirect(dest.ToString())
-           : Results.BadRequest("Invalid return target."));
-   ```
-
-   with e.g. `"Auth": { "AllowedReturnOrigins": [ "https://abox-app.pages.dev" ] }`. For branch
-   previews, either add each preview origin or widen the check to a suffix match on
-   `.abox-previews.pages.dev` (still an allowlist, not an open redirect). The CORS allowlist on the
-   Access app (Part A 4) must likewise include any origin that will read data.
+1. **Same-origin base.** `HostBaseAddress` = `api/` (relative), resolved against the app's own origin
+   (`Program.cs`), so the client reads `/api/*` on its own host. A dev can set an **absolute**
+   `HostBaseAddress` (e.g. `http://localhost:5179/`) or the `aboxApiBase` localStorage override to hit
+   a server directly.
+2. **The Pages Function** (`src/ABox.Client.Web/functions/api/[[path]].js`) proxies `/api/*` →
+   ABox.Server with the service-token headers (dropping the `/api` prefix), and handles the sign-in
+   bounce: `/api/auth/login` → `302` to `/`. It's shipped to the Pages deploy by
+   `scripts/deploy-cloudflare-pages.sh`, which copies a project's `functions/` dir into the upload
+   root — it is not part of the .NET build.
+3. **Sign-in.** `LoginGate` + `BrowserAccessAuth` probe `/api/projects`; on failure the banner shows a
+   **Sign in** button that navigates the top-level window to `AccessSignInPath` (`/api/auth/login`).
+   That path is Access-gated, so Cloudflare logs the user in, then the Function `302`s back to `/`.
+   The cookie is first-party, so the reloaded app's `/api` reads succeed and the gate clears. No team
+   login URL / `kid` / server return-hop needed — all retired with the cross-origin approach.
 
 ## Definition of done (phase 1)
 
-- [x] Access application on `api.duckduckweasel.com` with an email-allowlist policy (Part A 2–3).
-- [x] CORS configured for `https://abox-app.pages.dev` with credentials + preflight (Part A 4).
-- [x] `curl …/projects` returns a login redirect, not data (Part A 5) — verified 302 to
-      `quiet-silence-08c1.cloudflareaccess.com`, response carries `access-control-allow-credentials: true`.
-- [x] `AccessLoginUrl` filled in; **Sign in** redirects to Access and returns into the app (B 3).
-- [ ] Allowlisted email loads data in the browser; non-allowlisted is blocked (manual browser check).
+- [x] API Access app + email allowlist, plus a **Service Auth** policy for the proxy token (Part A 1).
+- [ ] `app.duckduckweasel.com` custom domain on the `abox-app` Pages project (Part A 2).
+- [ ] Front Access app scoping `app.duckduckweasel.com/api/*` to the email allowlist (Part A 3).
+- [ ] `ACCESS_CLIENT_ID` / `ACCESS_CLIENT_SECRET` set as Pages secrets (Part A 4).
+- [ ] Deploy; an allowlisted email loads data at `https://app.duckduckweasel.com`, a non-allowlisted
+      email is blocked.
 
 ## Out of scope (later)
 
 - **Phase 2 — identity:** ABox.Server validating the `Cf-Access-Jwt-Assertion` JWT and scoping
   data per verified email (server-repo work), plus greet-by-name via `get-identity`. See
-  [auth-access-plan.md](auth-access-plan.md) §"Goal #2".
+  [auth-access-plan.md](auth-access-plan.md) §"Goal #2". Note the Function currently authenticates to
+  the API with a **service token**, so the user's identity isn't forwarded yet — phase 2 would pass
+  the user's Access JWT through instead.
 - **MAUI gating:** native heads need a different login flow (no browser cookie); not addressed here.
 - **Splash login UX polish:** the plan's "probe near the end of the splash / skip splash on
   return" choreography. Phase 1 uses a simple in-shell banner; the splash itself is untouched.
