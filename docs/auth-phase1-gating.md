@@ -73,11 +73,23 @@ Do these in the Cloudflare **Zero Trust** dashboard. Free up to 50 users.
    probe the gated API on load; if the probe fails (401 / login redirect / network error), the
    `LoginGate` banner appears with a **Sign in** button. Other heads get `AlwaysAuthenticated` (no
    gate). The probe reuses the `projects` read — no new server endpoint needed.
-3. **The redirect (done).** `BrowserAccessAuth.SignInAsync()` navigates to the `AccessLoginUrl`
-   config value in `appsettings.json`, now set to the team login URL:
-   `https://quiet-silence-08c1.cloudflareaccess.com/cdn-cgi/access/login/api.duckduckweasel.com?redirect_url=https://abox-app.pages.dev/`
-   (team domain read off the live Access 302). If `AccessLoginUrl` is ever cleared, the button
-   reports "Sign-in isn't available yet" instead of silently doing nothing.
+3. **The redirect (done).** `BrowserAccessAuth.SignInAsync()` navigates to the Access team login
+   endpoint from `AccessLoginUrl` in `appsettings.json`:
+   `https://quiet-silence-08c1.cloudflareaccess.com/cdn-cgi/access/login/api.duckduckweasel.com`
+   (team domain read off the live Access 302). It appends `redirect_url=<current app origin>`
+   (`NavigationManager.BaseUri`) at click time, so login returns to wherever the user signed in
+   from — prod, a branch preview, or localhost — rather than hard-pinning prod. Access still only
+   honors redirect targets it's configured to allow. If `AccessLoginUrl` is ever cleared, the
+   button reports "Sign-in isn't available yet" instead of silently doing nothing.
+
+   **Branch previews and the full data round-trip.** The sign-in redirect now returns to the
+   preview origin, but a preview only loads *data* if two more things are true, both Cloudflare-side
+   (dashboard): (a) the preview origin is in the Access app's **CORS allowed origins** — credentialed
+   CORS can't use `*`, so add the exact origin or a `*.abox-previews.pages.dev` subdomain wildcard,
+   and make sure Access answers the `OPTIONS` preflight (preflight carries no cookie, so an
+   unconfigured Access app 403s it); and (b) Cloudflare allows that origin as a login redirect
+   target. Prod (`abox-app.pages.dev`) already has all of this; previews are opt-in per the notes
+   above.
 
 ## Definition of done (phase 1)
 
