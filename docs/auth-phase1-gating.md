@@ -73,23 +73,53 @@ Do these in the Cloudflare **Zero Trust** dashboard. Free up to 50 users.
    probe the gated API on load; if the probe fails (401 / login redirect / network error), the
    `LoginGate` banner appears with a **Sign in** button. Other heads get `AlwaysAuthenticated` (no
    gate). The probe reuses the `projects` read — no new server endpoint needed.
-3. **The redirect (done).** `BrowserAccessAuth.SignInAsync()` navigates to the Access team login
-   endpoint from `AccessLoginUrl` in `appsettings.json`:
-   `https://quiet-silence-08c1.cloudflareaccess.com/cdn-cgi/access/login/api.duckduckweasel.com`
-   (team domain read off the live Access 302). It appends `redirect_url=<current app origin>`
-   (`NavigationManager.BaseUri`) at click time, so login returns to wherever the user signed in
-   from — prod, a branch preview, or localhost — rather than hard-pinning prod. Access still only
-   honors redirect targets it's configured to allow. If `AccessLoginUrl` is ever cleared, the
-   button reports "Sign-in isn't available yet" instead of silently doing nothing.
+3. **The redirect — via a server return-hop (the important subtlety).**
+   `BrowserAccessAuth.SignInAsync()` top-level-navigates to the Access team login endpoint
+   (`AccessLoginUrl`), passing `kid=<AccessAud>` (the gated app's Audience tag — Access needs it to
+   resolve the application; without it the login URL 404s "Unable to find your Access application").
 
-   **Branch previews and the full data round-trip.** The sign-in redirect now returns to the
-   preview origin, but a preview only loads *data* if two more things are true, both Cloudflare-side
-   (dashboard): (a) the preview origin is in the Access app's **CORS allowed origins** — credentialed
-   CORS can't use `*`, so add the exact origin or a `*.abox-previews.pages.dev` subdomain wildcard,
-   and make sure Access answers the `OPTIONS` preflight (preflight carries no cookie, so an
-   unconfigured Access app 403s it); and (b) Cloudflare allows that origin as a login redirect
-   target. Prod (`abox-app.pages.dev`) already has all of this; previews are opt-in per the notes
-   above.
+   **Why we can't just return to the SPA.** Probing the live Access app showed it only honors a
+   **relative path on the gated API origin** as `redirect_url` — an absolute URL, even same-origin
+   (`https://api.duckduckweasel.com/…`), and any cross-origin URL (`https://abox-app.pages.dev/`) are
+   both rejected with `400`. So Access will never redirect the browser back to the SPA's origin
+   directly. The app (`abox-app.pages.dev`) and API (`api.duckduckweasel.com`) are different origins,
+   and the Access cookie belongs to the API origin.
+
+   **The bounce.** The client therefore sets `redirect_url=<AccessReturnPath>?to=<app origin>`
+   (a relative path, so Access accepts it). After login Access sets the cookie for the API origin and
+   302s to e.g. `https://api.duckduckweasel.com/auth/return?to=https%3A%2F%2Fabox-app.pages.dev%2F`.
+   That request now carries the cookie, and a small **generic** server endpoint on the API validates
+   `to` against an allowlist and 302s the browser back to the SPA (see Part A-B server note below).
+   Back on the app, credentialed cross-origin calls to the API carry the cookie → CORS (Part A 4) →
+   data loads. `to` = `NavigationManager.BaseUri`, so prod / a branch preview / localhost each return
+   to themselves, provided the server allowlists that origin.
+
+   Config (`appsettings.json`): `AccessLoginUrl`, `AccessAud`, `AccessReturnPath` (default
+   `/auth/return`). Either of `AccessLoginUrl`/`AccessAud` empty ⇒ the button reports "Sign-in isn't
+   available yet" instead of silently doing nothing.
+
+4. **Server return-hop endpoint (ABox.Server — the one out-of-repo piece).** The API must expose a
+   generic, client-agnostic redirect at `AccessReturnPath` (it lives on the gated origin, so it's
+   already behind Access). It never imports or serves any client — clients are decoupled; supporting
+   more clients is just more allowlist entries. Reference implementation (minimal API):
+
+   ```csharp
+   // Post-login return hop. Access only redirects to a relative path on this (gated) origin, so
+   // clients send users to /auth/return?to=<client origin>; once the Access cookie is set we bounce
+   // back. `to` is allowlisted so this can't become an open redirect.
+   var allowed = builder.Configuration.GetSection("Auth:AllowedReturnOrigins").Get<string[]>() ?? [];
+   app.MapGet("/auth/return", (string? to) =>
+       !string.IsNullOrWhiteSpace(to)
+       && Uri.TryCreate(to, UriKind.Absolute, out var dest)
+       && allowed.Contains(dest.GetLeftPart(UriPartial.Authority), StringComparer.OrdinalIgnoreCase)
+           ? Results.Redirect(dest.ToString())
+           : Results.BadRequest("Invalid return target."));
+   ```
+
+   with e.g. `"Auth": { "AllowedReturnOrigins": [ "https://abox-app.pages.dev" ] }`. For branch
+   previews, either add each preview origin or widen the check to a suffix match on
+   `.abox-previews.pages.dev` (still an allowlist, not an open redirect). The CORS allowlist on the
+   Access app (Part A 4) must likewise include any origin that will read data.
 
 ## Definition of done (phase 1)
 
