@@ -1,8 +1,16 @@
-# spike/doc-render — block-based document renderer
+# spike/hosted/doc-render — block-based document renderer
 
 **Throwaway spike.** Proves the render model for the server's block-based document engine. Not in
-`ABox.Client.slnx`; never builds with the real client. **To revert: delete this whole folder**
-(the parser harness lives inside it, under `verify/`).
+`ABox.Client.slnx`; never builds with the real client. **To revert: delete this whole folder** and
+its one-line entry in the demo's `Spikes/SpikeManifest.cs` (the parser harness lives inside this
+folder, under `verify/`).
+
+**Hosted, not standalone.** This is a Razor Class Library **hosted inside `ABox.Morph.Demo`** at
+`/spikes/doc-render`, lazy-loaded on navigation (it used to be its own WASM app + Cloudflare project).
+The demo's `spike/hosted/*` glob picks it up as a project reference; `SpikeManifest` lists it on the
+`/spikes` index and names the assemblies to lazy-load; the demo's `<BlazorWebAssemblyLazyLoad>` entries
+keep it out of the demo's eager boot set. Its pages opt into the spike's own `MainLayout` (chrome +
+scoped CSS via `HeadContent` + one-time catalog load). See `docs/spike-hosting-plan.md`.
 
 ## The model it proves
 
@@ -50,19 +58,21 @@ touching its siblings.
 
 ## Run
 
+Run the demo host and open the spike from the `Spikes` nav (or go straight to the route):
+
 ```
-dotnet run --project spike/doc-render --urls http://localhost:5280   # then open the URL
+dotnet run --project src/ABox.Morph.Demo          # → http://localhost:5210/spikes/doc-render
 ```
 
 ## Verify
 
-`verify/` is a console harness (a child folder, excluded from this WASM project's globs) that links
-the parser sources and prints the parsed tree for all three docs, asserting block/member/attr facts
+`verify/` is a console harness (a child folder, excluded from the library's globs) that links
+the parser sources and prints the parsed tree for all docs, asserting block/member/attr facts
 (phase statuses, open-question leans, quotation sources) and that every block resolves to a
 registered render:
 
 ```
-dotnet run --project spike/doc-render/verify
+dotnet run --project spike/hosted/doc-render/verify
 ```
 
 The render itself was checked live (Playwright over the running app): all three docs compose with

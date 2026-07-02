@@ -1,6 +1,6 @@
 ---
 docType: guide
-source: spike/doc-render/README.md
+source: spike/hosted/doc-render/README.md
 ---
 
 ## Summary
@@ -32,9 +32,9 @@ Add a fixture in `Demo/Fixtures.cs` and surface it in `Pages/Gallery.razor`.
 context: Your branch has an open PR and you want a shareable, always-current running build.
 outcome: A preview URL is posted on the PR and refreshes on every push; remove the label to tear it down.
 #### 1. Add the preview label
-Set the `preview:spike/doc-render` label on the PR (GitHub MCP `issue_write` or `gh pr edit --add-label`).
+Set the `preview:demo` label on the PR (GitHub MCP `issue_write` or `gh pr edit --add-label`) — the demo host carries every hosted spike, this one included.
 #### 2. Push a commit
-CI builds and deploys the spike, then comments the `*.abox-previews.pages.dev` URL on the PR.
+CI builds and deploys the demo, then comments the `*.abox-previews.pages.dev` URL on the PR.
 
 ## Open Questions
 

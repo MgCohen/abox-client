@@ -319,6 +319,12 @@ h2 {
     color: #fff;
 }
 
+/* Explore gallery: the card's Open button sizes to itself (the card is a stretch flex column, so a
+   child button would otherwise span the full width and read as a banner, not a button). */
+.explore-open {
+    align-self: flex-start;
+}
+
 .swap {
     margin-bottom: 18px;
     margin-right: 8px;

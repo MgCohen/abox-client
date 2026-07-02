@@ -103,7 +103,7 @@ public static class Fixtures
         Procedure("Arming a live preview",
             "Your branch has an open PR and you want a shareable running build.",
             "A preview URL is posted on the PR and refreshes on every push.",
-            Step("1", "Add the preview label", "Set `preview:spike/doc-render` on the PR."),
+            Step("1", "Add the preview label", "Set `preview:demo` on the PR — the demo host and every spike in it preview together."),
             Step("2", "Push a commit", "CI deploys and comments the URL.")));
 
     public static readonly DocBlock Criteria = Collection("criterion", "Criteria",

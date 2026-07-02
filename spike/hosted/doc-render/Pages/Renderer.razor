@@ -1,5 +1,6 @@
-@page "/"
-@page "/renderer"
+@page "/spikes/doc-render"
+@page "/spikes/doc-render/renderer"
+@layout DocRender.Layout.MainLayout
 @namespace DocRender.Pages
 @using DocRender.Parsing
 @using DocRender.Rendering
@@ -150,7 +151,7 @@
         _error = null;
         try
         {
-            _raw = await Http.GetStringAsync($"sample-docs/{file}");
+            _raw = await Http.GetStringAsync($"_content/doc-render/sample-docs/{file}");
             _doc = DocParser.Parse(_raw);
             _standardHtml = Markdig.Markdown.ToHtml(_raw, StandardPipeline);
         }

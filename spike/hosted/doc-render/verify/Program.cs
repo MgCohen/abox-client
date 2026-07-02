@@ -6,11 +6,11 @@ BlockCatalog.LoadFrom(DocCatalogProvider.Load());
 
 // Output is redirected to the repo's /artifacts sink, so walk up to find the bundled docs.
 var docsDir = FindDocsDir(AppContext.BaseDirectory)
-    ?? throw new DirectoryNotFoundException("Could not locate spike/doc-render/wwwroot/sample-docs");
+    ?? throw new DirectoryNotFoundException("Could not locate spike/hosted/doc-render/wwwroot/sample-docs");
 
 static string? FindDocsDir(string start)
 {
-    var rel = Path.Combine("spike", "doc-render", "wwwroot", "sample-docs");
+    var rel = Path.Combine("spike", "hosted", "doc-render", "wwwroot", "sample-docs");
     for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
     {
         var candidate = Path.Combine(dir.FullName, rel);

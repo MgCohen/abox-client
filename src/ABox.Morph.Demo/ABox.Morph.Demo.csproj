@@ -13,4 +13,31 @@
     <ProjectReference Include="..\ABox.Morph\ABox.Morph.csproj" />
   </ItemGroup>
 
+  <!-- Hosted spikes. The glob picks up every RCL under spike/hosted/ automatically (the `hosted/`
+       convention keeps it from grabbing non-hosted spike apps like spike/web). Each is lazy-loaded
+       on navigation into /spikes/{slug} (App.razor + Spikes/SpikeManifest.cs), so its assembly and
+       any deps unique to it stay OUT of the demo's eager boot set. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\spike\hosted\*\*.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Defer these out of the eager boot set — the demo's base download stays flat regardless of how
+         many spikes exist. Must list a spike's own assembly AND its unique (non-shared) deps; keep in
+         sync with SpikeManifest's Assemblies. (doc-render) -->
+    <BlazorWebAssemblyLazyLoad Include="doc-render.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Markdig.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="ABox.Api.wasm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Trimmer roots for the lazy spike assemblies. The publish trimmer only sees these via the
+         runtime manifest (reflection), not a static reference, so without rooting it would empty
+         them. Rooting keeps their members but does NOT pull them into the eager set (that's
+         BlazorWebAssemblyLazyLoad's job). ABox.Api is additionally reached via Assembly.Load. -->
+    <TrimmerRootAssembly Include="doc-render" />
+    <TrimmerRootAssembly Include="ABox.Api" />
+    <TrimmerRootAssembly Include="Markdig" />
+  </ItemGroup>
+
 </Project>

@@ -35,8 +35,6 @@ jobs:
             pages_project: abox-app
           - project_path: src/ABox.Morph.Demo
             pages_project: abox-demo
-          - project_path: spike/doc-render
-            pages_project: abox-doc-render
     uses: ./.github/workflows/deploy-pages.yml
     with:
       project_path: ${{ matrix.project_path }}

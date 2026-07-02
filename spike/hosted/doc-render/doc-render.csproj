@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- THROWAWAY spike — block-based document renderer. NOT in ABox.Client.slnx. Now a Razor Class
+       Library HOSTED inside ABox.Morph.Demo at /spikes/doc-render (lazy-loaded on navigation), rather
+       than its own WASM app. Parses the server's doc-catalog at runtime from the ABox.Api package
+       (Catalog/DocCatalogProvider.cs) and renders documents by dispatching each block to a
+       hand-authored render. Delete this whole folder to revert (and its manifest entry in the demo). -->
+
+  <PropertyGroup>
+    <RootNamespace>DocRender</RootNamespace>
+    <!-- AssemblyName drives the RCL static-asset base (_content/doc-render/...) referenced by the
+         components — keep it in sync with those paths. -->
+    <AssemblyName>doc-render</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The root Directory.Build.props pins warnings-as-errors for the real build; this spike opts
+         out of that strictness so it stays low-friction and disposable. Staying its own csproj (an
+         RCL, not folded into the demo assembly) is what lets it keep this relaxed policy. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- The parser harness lives in verify/ (a console Exe). Keep its sources out of this library's
+       default globs so it isn't compiled into the browser build. -->
+  <ItemGroup>
+    <Compile Remove="verify\**" />
+    <Content Remove="verify\**" />
+    <None Remove="verify\**" />
+    <EmbeddedResource Remove="verify\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Component-library primitives (HeadContent/NavLink/EventCallback/IJSRuntime). The host app
+         (the demo) supplies the WebAssembly runtime; an RCL only needs Components.Web. -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.7" />
+    <PackageReference Include="Markdig" Version="0.37.0" />
+    <!-- The published server doc-engine contract: a marker assembly carrying the embedded
+         doc-catalog.json the spike parses at runtime (see Catalog/DocCatalogProvider.cs). Restore
+         needs GH_TOKEN (nuget.config / github-abox feed); the host's build passes it in.
+         NOTE: the WASM trimmer root for ABox.Api lives in the HOST (demo) csproj — trimmer roots
+         don't flow from an RCL to the consuming app's publish. -->
+    <PackageReference Include="ABox.Api" Version="0.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Morph primitives (MorphCard/MorphChip/...) for free visuals. Stable library, no
+         client/server coupling. We do NOT reference ABox.Client.Ui — the spike stays isolated. -->
+    <ProjectReference Include="..\..\..\src\ABox.Morph\ABox.Morph.csproj" />
+  </ItemGroup>
+
+</Project>
