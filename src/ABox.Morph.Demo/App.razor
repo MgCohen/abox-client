@@ -1,4 +1,16 @@
-<Router AppAssembly="@typeof(App).Assembly">
+@using System.Reflection
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.WebAssembly.Services
+@using ABox.Morph.Demo.Spikes
+@inject LazyAssemblyLoader Loader
+
+@* The demo also hosts spikes at /spikes/{slug}. Those pages live in separate RCLs that are lazy-
+   loaded on navigation, so the demo's initial download stays flat as spikes accumulate. On the first
+   navigation into a spike, OnNavigateAsync pulls its assemblies (via the manifest) and hands them to
+   the Router as AdditionalAssemblies so their @@page routes resolve. *@
+<Router AppAssembly="@typeof(App).Assembly"
+        AdditionalAssemblies="@_lazyLoaded"
+        OnNavigateAsync="@OnNavigateAsync">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
     </Found>
@@ -8,3 +20,25 @@
         </LayoutView>
     </NotFound>
 </Router>
+
+@code {
+    private readonly List<Assembly> _lazyLoaded = new();
+    private readonly HashSet<string> _loadedSlugs = new();
+
+    private async Task OnNavigateAsync(NavigationContext context)
+    {
+        // Paths look like "spikes/doc-render" or "spikes/doc-render/gallery".
+        var segments = context.Path.Trim('/').Split('/');
+        if (segments.Length < 2 || segments[0] != "spikes") return;
+
+        var slug = segments[1];
+        if (_loadedSlugs.Contains(slug)) return;
+
+        var spike = SpikeManifest.Find(slug);
+        if (spike is null) return;
+
+        var assemblies = await Loader.LoadAssembliesAsync(spike.Assemblies);
+        _lazyLoaded.AddRange(assemblies);
+        _loadedSlugs.Add(slug);
+    }
+}

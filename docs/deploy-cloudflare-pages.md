@@ -79,7 +79,11 @@ Apps wired up today (all rows of the matrix in `deploy-production.yml`):
 | --- | --- | --- | --- |
 | Morph demo / sandbox | `src/ABox.Morph.Demo` | `abox-demo` | No — fully self-contained |
 | Main client | `src/ABox.Client.Web` | `abox-app` | Yes — loads with empty data until the API is reachable (see §7) |
-| Doc-render (spike) | `spike/doc-render` | `abox-doc-render` | No — references only `ABox.Morph` |
+
+> **Spikes are no longer their own production apps.** They are hosted *inside* the
+> Morph demo at `/spikes/<slug>` (lazy-loaded), so they deploy for free with `abox-demo`
+> — no matrix row, no separate Pages project. `abox-doc-render` was retired when
+> `spike/doc-render` moved under the demo host. See `docs/spike-hosting-plan.md`.
 
 > **Previews are separate from this table.** The rows above are *production* apps,
 > each with its own Pages project, published on push to `main`. To preview **any
@@ -150,7 +154,7 @@ Wrangler is installed globally already; if not: `npm install -g wrangler`.
 Just use git — the single production workflow (`deploy-production.yml`) handles it:
 
 - **Push to `main`** → production deploy of **every** app in the matrix
-  (`abox-app`, `abox-demo`, `abox-doc-render`). No `paths:` filter: each push
+  (`abox-app`, `abox-demo`). No `paths:` filter: each push
   redeploys all apps, so production always matches `main`. Unchanged static
   bundles re-upload as a cheap no-op. The matrix legs run in parallel and one
   app's failure does not cancel the others (`fail-fast: false`).
@@ -167,9 +171,10 @@ entirely by a PR label, so it works on any branch and any app.
 
 - **Arm it (once):** add a `preview:<app>` label to the PR. The label *value*
   picks what to build:
-  - `preview:demo` → `src/ABox.Morph.Demo`
+  - `preview:demo` → `src/ABox.Morph.Demo` (also previews every hosted spike at
+    `/spikes/<slug>` — they live inside the demo now)
   - `preview:client` → `src/ABox.Client.Web`
-  - `preview:<path>` → any literal project path, e.g. `preview:spike/doc-render`
+  - `preview:<path>` → any literal project path, e.g. `preview:spike/web`
 - The deploy lands at `https://<branch>.abox-previews.pages.dev` and the URL is
   **commented on the PR**. The shared `abox-previews` Pages project is **created
   automatically on first use** — no dashboard step.
