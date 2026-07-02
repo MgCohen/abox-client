@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Configuration;
 using Microsoft.JSInterop;
 using ABox.Client.Ui.Core.Auth;
@@ -11,7 +12,7 @@ namespace ABox.Client.Web;
 /// sign-in. This only drives UI — the real gate is the Access policy on the API. See
 /// <c>docs/auth-phase1-gating.md</c>.
 /// </summary>
-internal sealed class BrowserAccessAuth(HttpClient http, IConfiguration config, IJSRuntime js) : IAccessAuth
+internal sealed class BrowserAccessAuth(HttpClient http, IConfiguration config, IJSRuntime js, NavigationManager nav) : IAccessAuth
 {
     // The canonical gated read used as the auth probe. Returns 200 with data when authenticated.
     private const string ProbePath = "projects";
@@ -39,15 +40,21 @@ internal sealed class BrowserAccessAuth(HttpClient http, IConfiguration config, 
 
     public async Task<bool> SignInAsync()
     {
-        // TODO(auth phase 1): set "AccessLoginUrl" in appsettings.json once the Cloudflare Access
-        // app exists — the team login URL that redirects back to the app. Until then sign-in isn't
-        // wired (no Access app to log into): return false so the UI can say so rather than leaving
-        // the button silently dead. See docs/auth-phase1-gating.md → Part B step 3.
+        // "AccessLoginUrl" is the Cloudflare Access team login endpoint (no query string). Empty ⇒
+        // sign-in isn't wired: return false so the UI can say so rather than leaving the button
+        // silently dead. See docs/auth-phase1-gating.md → Part B step 3.
         var loginUrl = config["AccessLoginUrl"];
         if (string.IsNullOrWhiteSpace(loginUrl))
             return false;
 
-        await js.InvokeVoidAsync("location.assign", loginUrl);
+        // Return to whichever origin the user signed in from — prod, a branch preview, or localhost
+        // — instead of hard-pinning one deployment. BaseUri is the app's own host (not attacker-
+        // controllable in any way that matters), and Access still only honors redirect targets it's
+        // configured to allow, so an off-list origin is refused by Cloudflare, not by us.
+        var separator = loginUrl.Contains('?') ? '&' : '?';
+        var target = $"{loginUrl}{separator}redirect_url={Uri.EscapeDataString(nav.BaseUri)}";
+
+        await js.InvokeVoidAsync("location.assign", target);
         return true;
     }
 }
