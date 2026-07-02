@@ -1,0 +1,15 @@
+@namespace DocRender.Envelopes
+@inherits DocEnvelopeBase
+
+@* Envelope for rubric documents — the per-test-type judge criteria. Surfaces the required testType. *@
+<EnvelopeLayout Kind="Rubric" Status="@Status" Source="@Source" Missing="Missing">
+    @if (Front("testType") is { } testType)
+    {
+        <p class="doc-meta">test type · <strong>@testType</strong></p>
+    }
+    @ChildContent
+</EnvelopeLayout>
+
+@code {
+    protected override DoctypeSpec Spec => DoctypeCatalog.Get("rubric")!;
+}

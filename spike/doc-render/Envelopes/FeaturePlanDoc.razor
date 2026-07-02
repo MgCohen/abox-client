@@ -7,5 +7,5 @@
 </EnvelopeLayout>
 
 @code {
-    protected override DoctypeSpec Spec => DoctypeCatalog.FeaturePlan;
+    protected override DoctypeSpec Spec => DoctypeCatalog.Get("feature-plan")!;
 }

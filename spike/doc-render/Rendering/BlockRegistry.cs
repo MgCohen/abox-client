@@ -32,6 +32,11 @@ public static class BlockRegistry
         ["open-question"] = typeof(OpenQuestionBlock),
         ["quotation"] = typeof(QuotationBlock),
 
+        // Guide/rubric families (ABox.Api 0.0.3). procedure nests steps (rendered by ProcedureItem →
+        // StepItem, not dispatched here); criterion is a plain titled collection.
+        ["procedure"] = typeof(ProcedureBlock),
+        ["criterion"] = typeof(CriterionBlock),
+
         // PREVIEW renders — exploring types we may or may not have demand for. Not yet in the
         // server catalog; registered here so the gallery exercises them. See
         // docs/doc-engine-render-findings.md for the schema hand-off.

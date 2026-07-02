@@ -1,0 +1,8 @@
+@namespace DocRender.Blocks
+@inherits BlockBase
+
+@* procedure — a guide's how-to menu; each member carries context, ordered steps, and an outcome
+   (ProcedureItem). The steps are the member's own composed sub-members (catalog: procedure→step). *@
+<CollectionLayout Title="@Block.Title" Label="@Block.Type" Type="@Block.Type">
+    @foreach (var m in Block.Members) { <ProcedureItem Member="m" /> }
+</CollectionLayout>

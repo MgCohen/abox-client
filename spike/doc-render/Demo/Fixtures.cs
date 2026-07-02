@@ -29,6 +29,21 @@ public static class Fixtures
     public static DocBlock Collection(string type, string title, params DocBlock[] members) =>
         new(type, null, title, NoAttrs, "", members);
 
+    /// <summary>One procedure — a how-to member carrying Context/Outcome labels and composed step
+    /// sub-members (the guide family, ABox.Api 0.0.3).</summary>
+    public static DocBlock Procedure(string title, string context, string outcome, params DocBlock[] steps) =>
+        new("procedure", null, title,
+            new Dictionary<string, string> { ["context"] = context, ["outcome"] = outcome }, "", steps);
+
+    /// <summary>One ordered step within a procedure: an enforced ordinal id, an imperative, an optional
+    /// Condition label, and optional detail body.</summary>
+    public static DocBlock Step(string id, string title, string body, string? condition = null)
+    {
+        var attrs = new Dictionary<string, string> { ["id"] = id };
+        if (condition is not null) attrs["condition"] = condition;
+        return new DocBlock("step", null, title, attrs, body, []);
+    }
+
     // ----- Singular prose blocks (one per registered prose render) ----------------------------
 
     public static readonly DocBlock[] Singular =
@@ -77,8 +92,27 @@ public static class Fixtures
         Member("Completion is model-declared, not timed", "\"The agent declares when the job is done… Never trail off mid-task.\"", ("source", "src/agent_loop.py")),
         Member("Tools execute immediately upon detection", "\"There is no approval step — the loop is autonomous-only.\"", ("source", "Odysseus README")));
 
+    // Guide/rubric families (ABox.Api 0.0.3). procedure nests steps; criterion is a plain collection.
+    public static readonly DocBlock Procedures = Collection("procedure", "Procedures",
+        Procedure("Adding a block render",
+            "A catalog type has no render yet, so it degrades to the fallback.",
+            "The block renders through the live registry; see it on /gallery.",
+            Step("1", "Create the component", "Add `Blocks/FooBlock.razor` with `@inherits BlockBase`."),
+            Step("2", "Register the type", "Add `[\"foo\"] = typeof(FooBlock)` to `BlockRegistry`."),
+            Step("3", "Give it a visual identity", "Add a `[data-type=\"foo\"]` palette + icon line.", condition: "only if you want a distinct accent")),
+        Procedure("Arming a live preview",
+            "Your branch has an open PR and you want a shareable running build.",
+            "A preview URL is posted on the PR and refreshes on every push.",
+            Step("1", "Add the preview label", "Set `preview:spike/doc-render` on the PR."),
+            Step("2", "Push a commit", "CI deploys and comments the URL.")));
+
+    public static readonly DocBlock Criteria = Collection("criterion", "Criteria",
+        Member("Reads standalone", "Makes sense with no external context — no references to a source dump or prior chat."),
+        Member("Right block for the content", "Each piece sits in the block type that fits it; nothing forced into the wrong shape."),
+        Member("No filler", "Every block carries real substance; no empty or ceremonial sections."));
+
     public static readonly DocBlock[] Collections =
-        [Scope, Decisions, Questions, Phases, OpenQuestions, Quotations];
+        [Scope, Decisions, Questions, Phases, OpenQuestions, Quotations, Procedures, Criteria];
 
     /// <summary>One member of each collection type, to show the item render standalone (no group wrapper).</summary>
     public static readonly (string type, DocBlock member)[] StandaloneItems =

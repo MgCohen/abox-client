@@ -1,0 +1,33 @@
+@namespace DocRender.Blocks.Items
+@using DocRender.Parsing
+
+@* One procedure — a self-contained how-to: a Context label, its ordered steps (StepItem), and an
+   Outcome label. Context/Outcome are the block's labels (carried as leading attrs on the wire);
+   steps are its composed sub-members. Standalone-capable; used by ProcedureBlock's group render. *@
+<MorphCard Class="block-member procedure">
+    <Header><h3 class="member-title">@Member.Title</h3></Header>
+    <ChildContent>
+        @if (Member.Attr("context") is { } context)
+        {
+            <p class="proc-label"><span class="label-tag">Context</span> @context</p>
+        }
+        @if (Member.Body.Length > 0)
+        {
+            <MarkdownView Markdown="@Member.Body" />
+        }
+        @if (Member.Members.Count > 0)
+        {
+            <ol class="step-list">
+                @foreach (var s in Member.Members) { <StepItem Step="s" /> }
+            </ol>
+        }
+        @if (Member.Attr("outcome") is { } outcome)
+        {
+            <p class="proc-label proc-outcome"><span class="label-tag">Outcome</span> @outcome</p>
+        }
+    </ChildContent>
+</MorphCard>
+
+@code {
+    [Parameter, EditorRequired] public DocBlock Member { get; set; } = default!;
+}
