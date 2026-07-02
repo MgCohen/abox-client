@@ -26,10 +26,11 @@ Four moving parts, all in `src/ABox.Morph.Demo/`:
    apps like `spike/web`.
 
 2. **Manifest (`Spikes/SpikeManifest.cs`).** A plain list of
-   `Spike(Slug, Title, Summary, Assemblies)`. It drives the `/spikes` index cards **and** tells the
-   router which `.wasm` files to lazy-load for a slug. It is deliberately a hand-written string list,
-   **not** a runtime reflection scan — reflecting over a spike's assembly to read its title would
-   force that assembly to load eagerly and defeat the whole point of lazy loading.
+   `Spike(Slug, Title, Summary, Assemblies)`. It tells the router which `.wasm` files to lazy-load for
+   a slug, and (projected into `Explorations/ExplorationCatalog.cs`) supplies the spike's card on the
+   root gallery. It is deliberately a hand-written string list, **not** a runtime reflection scan —
+   reflecting over a spike's assembly to read its title would force that assembly to load eagerly and
+   defeat the whole point of lazy loading.
 
 3. **Lazy loading (`App.razor` + csproj).** `<BlazorWebAssemblyLazyLoad>` entries in the csproj move
    a spike's assemblies out of the eager boot set. `App.razor`'s `Router.OnNavigateAsync` sees a
@@ -37,8 +38,10 @@ Four moving parts, all in `src/ABox.Morph.Demo/`:
    `LazyAssemblyLoader` before the page renders. **Net effect: the demo's base download stays flat no
    matter how many spikes exist** — a spike only downloads when someone opens it.
 
-4. **Index + services.** `Pages/Spikes.razor` renders the `/spikes` index from the manifest alone
-   (no spike code loaded). `Program.cs` registers the three host services any spike may reuse:
+4. **Gallery + services.** The app's root is a gallery of "explorations" — `Pages/Explore.razor`
+   renders it from `ExplorationCatalog` (the Morph library + the spikes projected from `SpikeManifest`),
+   loading no spike code until a card is opened. `Program.cs` registers the host services any spike may
+   reuse:
    two services — `LazyAssemblyLoader` and an `HttpClient` (for a spike to fetch its own
    `_content/<slug>/…` assets) — plus the `HeadOutlet` root component (so a spike can inject scoped
    `<head>` content).
@@ -186,7 +189,7 @@ The **only** cross-cutting things to keep in sync when a spike changes:
 
 - **Build:** `dotnet build src/ABox.Morph.Demo` — should be 0 warnings / 0 errors.
 - **Lazy loading held:** the spike's `.wasm` must appear under `lazyAssembly` (not the eager
-  `assembly`/`coreAssembly`) in the boot config — i.e. `/spikes` loads without fetching it, and it
+  `assembly`/`coreAssembly`) in the boot config — i.e. the root gallery `/` loads without fetching it, and it
   only downloads when you open the spike. (Check the Network tab, or grep the boot config embedded in
   `_framework/dotnet.js`.)
 - **A spike with its own harness** (like `doc-render/verify/`) runs independently:
