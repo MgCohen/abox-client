@@ -1,6 +1,7 @@
 @page "/"
 @namespace ABox.Morph.Demo.Pages
 @using ABox.Morph.Demo.Explorations
+@inject NavigationManager Nav
 
 @* Root launcher. The app is a gallery of "explorations" — an independent library (Morph) and the
    hosted throwaway spikes, as peer cards. Pure metadata off ExplorationCatalog: renders without
@@ -19,7 +20,8 @@
                 <span class="chip">@(x.Kind == ExplorationKind.Library ? "library" : "spike")</span>
             </div>
             <p class="muted">@x.Summary</p>
-            <a class="btn primary" href="@x.Route.TrimStart('/')">Open</a>
+            <MorphButton Variant="MorphButtonVariant.Primary" Class="explore-open"
+                         @onclick="() => Nav.NavigateTo(x.Route)">Open</MorphButton>
         </MorphRaised>
     }
 </div>

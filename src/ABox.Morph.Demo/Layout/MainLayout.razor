@@ -1,14 +1,10 @@
 @namespace ABox.Morph.Demo.Layout
 @inherits LayoutComponentBase
 
-@* The app's minimal global shell. Since the app inverted to a gallery of explorations, the global
-   chrome is just a brand that returns to the root gallery — each exploration (Morph, a spike) brings
-   its own inner nav via its own layout. Used by the root gallery and any page without its own layout. *@
+@* The app's minimal global shell. Since the app inverted to a gallery of explorations, there's no
+   global chrome — each exploration (Morph, a spike) brings its own inner nav via its own layout.
+   Body rides a MorphRouteStage so the root gallery gets the same vertical rhythm (.morph-stage flow
+   gap) and page transitions as the rest of the app. Used by the gallery + any page without a layout. *@
 <div class="shell">
-    <header class="topbar">
-        <a class="brand" href="">ABox · Sandbox</a>
-    </header>
-    <main class="content">
-        @Body
-    </main>
+    <MorphRouteStage Body="@Body" />
 </div>
