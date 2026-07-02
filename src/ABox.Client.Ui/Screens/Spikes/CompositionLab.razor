@@ -11,47 +11,47 @@
 
 @* 1 — the signature stack: a big purple cutout, an inset well inside, raised objects in the well *@
 <span class="sp-lbl">1 · Purple cutout → inset well → raised objects</span>
-<MorphCutout>
+<MorphSurface Style="@Neu.Cutout">
     <div class="sp-cut">
         <span class="sp-lbl-on">This sprint · Atlas Orchestrator</span>
-        <MorphPanel Style="MorphStyle.Inset">
+        <MorphPanel Style="Neu.Inset">
             <div class="sp-row" style="gap:18px;flex-wrap:wrap">
                 <MorphDial Value="86" Display="86%" Label="success" />
-                <MorphRaised Class="sp-tile"><b>14</b><span>open runs</span></MorphRaised>
-                <MorphRaised Class="sp-tile"><b>6</b><span>open PRs</span></MorphRaised>
-                <MorphRaised Class="sp-tile"><b>3</b><span>need you</span></MorphRaised>
+                <MorphSurface Style="@Neu.Raised" Class="sp-tile"><b>14</b><span>open runs</span></MorphSurface>
+                <MorphSurface Style="@Neu.Raised" Class="sp-tile"><b>6</b><span>open PRs</span></MorphSurface>
+                <MorphSurface Style="@Neu.Raised" Class="sp-tile"><b>3</b><span>need you</span></MorphSurface>
             </div>
         </MorphPanel>
     </div>
-</MorphCutout>
+</MorphSurface>
 
 @* 2 — container vs object, both directions *@
 <span class="sp-lbl">2 · Container &amp; objects — both nesting directions</span>
 <MorphGrid Columns="2">
     <MorphPanel>
         <span class="sp-lbl">Raised section · inset objects</span>
-        <MorphPanel Style="MorphStyle.Inset" Class="sp-obj"><div class="sp-spread"><span class="sp-title">Plan changes</span><SpikeStatus State="RunState.Done" /></div></MorphPanel>
-        <MorphPanel Style="MorphStyle.Inset" Class="sp-obj"><div class="sp-spread"><span class="sp-title">Implement</span><SpikeStatus State="RunState.Running" /></div></MorphPanel>
-        <MorphPanel Style="MorphStyle.Inset" Class="sp-obj"><div class="sp-spread"><span class="sp-title">Run tests</span><SpikeStatus State="RunState.Pending" /></div></MorphPanel>
+        <MorphPanel Style="Neu.Inset" Class="sp-obj"><div class="sp-spread"><span class="sp-title">Plan changes</span><SpikeStatus State="RunState.Done" /></div></MorphPanel>
+        <MorphPanel Style="Neu.Inset" Class="sp-obj"><div class="sp-spread"><span class="sp-title">Implement</span><SpikeStatus State="RunState.Running" /></div></MorphPanel>
+        <MorphPanel Style="Neu.Inset" Class="sp-obj"><div class="sp-spread"><span class="sp-title">Run tests</span><SpikeStatus State="RunState.Pending" /></div></MorphPanel>
     </MorphPanel>
-    <MorphPanel Style="MorphStyle.Inset">
+    <MorphPanel Style="Neu.Inset">
         <span class="sp-lbl">Inset lane · raised objects</span>
-        <MorphRaised Class="sp-obj"><div class="sp-spread"><span class="sp-title">Builder</span><MorphChip>working</MorphChip></div></MorphRaised>
-        <MorphRaised Class="sp-obj"><div class="sp-spread"><span class="sp-title">Planner</span><MorphChip>idle</MorphChip></div></MorphRaised>
-        <MorphRaised Class="sp-obj"><div class="sp-spread"><span class="sp-title">Reviewer</span><MorphChip>idle</MorphChip></div></MorphRaised>
+        <MorphSurface Style="@Neu.Raised" Class="sp-obj"><div class="sp-spread"><span class="sp-title">Builder</span><MorphChip>working</MorphChip></div></MorphSurface>
+        <MorphSurface Style="@Neu.Raised" Class="sp-obj"><div class="sp-spread"><span class="sp-title">Planner</span><MorphChip>idle</MorphChip></div></MorphSurface>
+        <MorphSurface Style="@Neu.Raised" Class="sp-obj"><div class="sp-spread"><span class="sp-title">Reviewer</span><MorphChip>idle</MorphChip></div></MorphSurface>
     </MorphPanel>
 </MorphGrid>
 
 @* 3 — cutout as a wide contrast hero, with a raised element popping off the purple *@
 <span class="sp-lbl">3 · Cutout as a contrast hero</span>
-<MorphCutout>
+<MorphSurface Style="@Neu.Cutout">
     <div class="sp-cut">
         <div class="sp-spread" style="gap:20px">
             <div>
                 <h2 class="sp-on-title">Ready to ship</h2>
                 <p class="sp-on-sub">2 pull requests are green and waiting for your approval.</p>
             </div>
-            <MorphRaised Class="sp-cta-raised">Review →</MorphRaised>
+            <MorphSurface Style="@Neu.Raised" Class="sp-cta-raised">Review →</MorphSurface>
         </div>
     </div>
-</MorphCutout>
+</MorphSurface>

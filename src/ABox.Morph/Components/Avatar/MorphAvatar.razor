@@ -2,7 +2,7 @@
 
 @* A round inset surface for initials, an icon, or an image. Inherits the inset press/animation.
    Size is a token (--morph-avatar-size); add the "big" class for the larger preset. *@
-<MorphInset Class="@($"morph-avatar {Class}")">@ChildContent</MorphInset>
+<MorphSurface Style="@Neu.Inset" Class="@($"morph-avatar {Class}")">@ChildContent</MorphSurface>
 
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }

@@ -2,13 +2,13 @@
 @layout ShowcaseLayout
 @namespace ABox.Morph.Demo.Pages
 
-<MorphRaised Class="page-head">
+<MorphSurface Style="@Neu.Raised" Class="page-head">
     <h1 class="page-title">Layout transition · MorphLayout</h1>
     <p class="page-sub">Rearrange, don't replace: survivors glide (FLIP), leavers melt, enterers
         extrude — one coordinated, interrupt-safe transition. Sibling to MorphStage.</p>
-</MorphRaised>
+</MorphSurface>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">Reflow · add / remove / reorder / resize</h2>
     <div class="btn-row">
         <button class="swap" @onclick="Next">Next layout</button>
@@ -16,19 +16,19 @@
         <button class="swap" @onclick="Rapid">Rapid ×7</button>
         <button class="swap" @onclick="Reset">Reset</button>
     </div>
-</MorphRaised>
+</MorphSurface>
 
 <MorphLayout Items="_items" ItemKey="@(c => c.Id)" Class="layout-grid" Context="card">
     <MorphSurface Style="card.Style" Class="@(card.Big ? "card big" : "card")">
         <h2>@card.Title</h2>
-        <p class="muted">@card.Id · @card.Style</p>
+        <p class="muted">@card.Id · @card.Style.Name</p>
     </MorphSurface>
 </MorphLayout>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">Shared-element move · hero within a screen</h2>
     <span class="page-sub">Click a tile — that one element flies to the front and grows (move + resize at once).</span>
-</MorphRaised>
+</MorphSurface>
 
 <MorphLayout Items="Hero" ItemKey="@(c => c.Id)" Class="hero-grid" Context="tile">
     <MorphSurface Style="tile.Style" Class="@(tile.Id == _heroId ? "card hero" : "card")">
@@ -42,14 +42,14 @@
 
     private static readonly Card[] Pool =
     [
-        new("A", "Alpha",   MorphStyle.Raised),
-        new("B", "Bravo",   MorphStyle.Inset),
-        new("C", "Charlie", MorphStyle.Raised),
-        new("D", "Delta",   MorphStyle.Inset),
-        new("E", "Echo",    MorphStyle.Raised),
-        new("F", "Foxtrot", MorphStyle.Inset),
-        new("G", "Golf",    MorphStyle.Raised),
-        new("H", "Hotel",   MorphStyle.Inset),
+        new("A", "Alpha",   Neu.Raised),
+        new("B", "Bravo",   Neu.Inset),
+        new("C", "Charlie", Neu.Raised),
+        new("D", "Delta",   Neu.Inset),
+        new("E", "Echo",    Neu.Raised),
+        new("F", "Foxtrot", Neu.Inset),
+        new("G", "Golf",    Neu.Raised),
+        new("H", "Hotel",   Neu.Inset),
     ];
 
     // Each arrangement is a different membership + order; the starred key is enlarged, so a
@@ -101,10 +101,10 @@
     // their order. One Items change, so it MOVES (reorder) and RESIZES (the hero class) at once.
     private static readonly Card[] HeroPool =
     [
-        new("A", "Alpha",   MorphStyle.Raised),
-        new("B", "Bravo",   MorphStyle.Inset),
-        new("C", "Charlie", MorphStyle.Raised),
-        new("D", "Delta",   MorphStyle.Inset),
+        new("A", "Alpha",   Neu.Raised),
+        new("B", "Bravo",   Neu.Inset),
+        new("C", "Charlie", Neu.Raised),
+        new("D", "Delta",   Neu.Inset),
     ];
 
     private string _heroId = "A";

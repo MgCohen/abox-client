@@ -2,13 +2,13 @@
 
 @* A stat tile: a big value over a small caption, pressed into an inset surface.
    Project-neutral, no logic — pass already-formatted strings. *@
-<MorphInset Class="@($"morph-stat {Class}")">
+<MorphSurface Style="@Neu.Inset" Class="@($"morph-stat {Class}")">
     <div class="morph-stat-value">@Value</div>
     @if (Label is not null)
     {
         <div class="morph-stat-label">@Label</div>
     }
-</MorphInset>
+</MorphSurface>
 
 @code {
     [Parameter, EditorRequired] public string Value { get; set; } = default!;

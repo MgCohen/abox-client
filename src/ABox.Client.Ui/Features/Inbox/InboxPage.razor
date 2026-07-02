@@ -30,13 +30,13 @@
 
 @if (_loading)
 {
-    <MorphPanel Style="MorphStyle.Inset">
+    <MorphPanel Style="Neu.Inset">
         <span class="muted">Loading…</span>
     </MorphPanel>
 }
 else if (_error is not null)
 {
-    <MorphPanel Style="MorphStyle.Inset">
+    <MorphPanel Style="Neu.Inset">
         <strong>Couldn't reach the server</strong>
         <span class="muted">@_error</span>
         <div class="btn-row">
@@ -46,7 +46,7 @@ else if (_error is not null)
 }
 else if (_items is null || _items.Length == 0)
 {
-    <MorphPanel Style="MorphStyle.Inset">
+    <MorphPanel Style="Neu.Inset">
         <strong>Inbox zero</strong>
         <span class="muted">Nothing here yet — add a note above.</span>
     </MorphPanel>

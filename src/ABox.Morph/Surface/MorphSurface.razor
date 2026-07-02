@@ -1,18 +1,28 @@
 @namespace ABox.Morph
 
-@(Style switch
-{
-    MorphStyle.Cutout => CutoutFrag,
-    MorphStyle.Inset  => InsetFrag,
-    _                 => RaisedFrag,
-})
+@* The single surface entry point: renders a MorphStyle token onto the MorphShape host. The token
+   carries its material, look (cell class), motion (transition vars) and structure — one axis, the
+   material is implied. A cut-out style renders the aperture frame (floor + ring); a flat style
+   renders its children directly. *@
+<MorphShape Class="@HostClass" Material="Resolved.Material" Vars="@Resolved.Transition.Vars" Step="@Step">
+    @if (Resolved.Structure == MorphStructure.Cutout)
+    {
+        <div class="@($"cutout-floor {Class}")">@ChildContent</div>
+        <div class="cutout-ring"></div>
+    }
+    else
+    {
+        @ChildContent
+    }
+</MorphShape>
 
 @code {
-    [Parameter] public MorphStyle Style { get; set; } = MorphStyle.Raised;
+    // Default style cascaded by a MorphStyleScope ancestor. Null (no scope) → the library default.
+    [CascadingParameter] private MorphStyle? CascadedStyle { get; set; }
 
-    // The material to render the style in. Null (default) resolves at the host: a MorphMaterialScope
-    // cascade if present, else the default Neumorphic. Set it to override the cascade for this surface.
-    [Parameter] public MorphMaterial? Material { get; set; }
+    // The style to render. Null resolves at the host: the MorphStyleScope cascade if present, else
+    // the library default (Neu.Raised). Set it to override the cascade for this surface.
+    [Parameter] public MorphStyle? Style { get; set; }
 
     [Parameter] public string? Class { get; set; }
 
@@ -20,7 +30,12 @@
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    private RenderFragment RaisedFrag => @<MorphRaised Class="@Class" Material="@Material" Step="@Step">@ChildContent</MorphRaised>;
-    private RenderFragment InsetFrag => @<MorphInset Class="@Class" Material="@Material" Step="@Step">@ChildContent</MorphInset>;
-    private RenderFragment CutoutFrag => @<MorphCutout Class="@Class" Material="@Material" Step="@Step">@ChildContent</MorphCutout>;
+    private MorphStyle Resolved => Style ?? CascadedStyle ?? Neu.Raised;
+
+    // A cut-out adds the material-neutral `morph-cutout` structure class (the aperture motion lives on
+    // it); a flat surface carries only its cell class. `Class` is stamped on the host either way — and
+    // additionally on the floor for a cut-out, matching the pre-token markup byte-for-byte.
+    private string HostClass => Resolved.Structure == MorphStructure.Cutout
+        ? $"morph-cutout {Resolved.CellClass} {Class}"
+        : $"{Resolved.CellClass} {Class}";
 }

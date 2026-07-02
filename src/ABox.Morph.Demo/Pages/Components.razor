@@ -2,33 +2,33 @@
 @layout ShowcaseLayout
 @namespace ABox.Morph.Demo.Pages
 
-<MorphRaised Class="page-head">
+<MorphSurface Style="@Neu.Raised" Class="page-head">
     <h1 class="page-title">Base components</h1>
     <p class="page-sub">Project-neutral building blocks on top of Morph surfaces — no business logic.
         This catalog grows as the set fills in.</p>
-</MorphRaised>
+</MorphSurface>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">MorphPanel · the generic surface container</h2>
-</MorphRaised>
+</MorphSurface>
 <MorphGrid Columns="3">
-    <MorphPanel Style="MorphStyle.Raised">
+    <MorphPanel Style="Neu.Raised">
         <strong>Raised</strong>
         <span class="muted">Default. A box that rises off the surface.</span>
     </MorphPanel>
-    <MorphPanel Style="MorphStyle.Inset">
+    <MorphPanel Style="Neu.Inset">
         <strong>Inset</strong>
         <span class="muted">Pressed into the surface.</span>
     </MorphPanel>
-    <MorphPanel Style="MorphStyle.Cutout">
+    <MorphPanel Style="Neu.Cutout">
         <strong>Cut-out</strong>
         <span>Opens from a point; content reads light on the floor.</span>
     </MorphPanel>
 </MorphGrid>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">MorphCard · structured (title · subtitle · body · footer)</h2>
-</MorphRaised>
+</MorphSurface>
 <MorphGrid>
     <MorphCard Title="Raised card" Subtitle="title + subtitle + body + footer">
         <ChildContent>
@@ -41,7 +41,7 @@
         </Footer>
     </MorphCard>
 
-    <MorphCard Style="MorphStyle.Inset" Title="Inset card" Subtitle="same structure, pressed in">
+    <MorphCard Style="Neu.Inset" Title="Inset card" Subtitle="same structure, pressed in">
         <p class="muted">Switch the surface with one parameter — the structure is identical.</p>
     </MorphCard>
 
@@ -74,9 +74,9 @@
     </Actions>
 </MorphHeader>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">MorphButton · raised → inset on press</h2>
-</MorphRaised>
+</MorphSurface>
 <MorphPanel>
     <div class="row">
         <MorphButton>Secondary</MorphButton>
@@ -89,9 +89,9 @@
     <span class="muted">A native &lt;button&gt; — @@onclick, disabled, type, aria-* splat straight through.</span>
 </MorphPanel>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">MorphChip · MorphAvatar · MorphStat</h2>
-</MorphRaised>
+</MorphSurface>
 <MorphGrid>
     <MorphCard Title="Chips" Subtitle="small raised pills">
         <div class="row">
@@ -115,23 +115,23 @@
     <MorphStat Value="86%" Label="success" />
 </MorphGrid>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">MorphGrid · N-column layout primitive</h2>
-</MorphRaised>
+</MorphSurface>
 <MorphPanel>
     <p class="muted">Every row on this page is a <code>&lt;MorphGrid&gt;</code> — <code>Columns</code> sets the
         track count (2 by default). It replaces the hand-rolled <code>.grid</code> markup the demo used to repeat.</p>
     <MorphGrid Columns="4">
-        <MorphPanel Style="MorphStyle.Inset"><span class="muted">1</span></MorphPanel>
-        <MorphPanel Style="MorphStyle.Inset"><span class="muted">2</span></MorphPanel>
-        <MorphPanel Style="MorphStyle.Inset"><span class="muted">3</span></MorphPanel>
-        <MorphPanel Style="MorphStyle.Inset"><span class="muted">4</span></MorphPanel>
+        <MorphPanel Style="Neu.Inset"><span class="muted">1</span></MorphPanel>
+        <MorphPanel Style="Neu.Inset"><span class="muted">2</span></MorphPanel>
+        <MorphPanel Style="Neu.Inset"><span class="muted">3</span></MorphPanel>
+        <MorphPanel Style="Neu.Inset"><span class="muted">4</span></MorphPanel>
     </MorphGrid>
 </MorphPanel>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">MorphDial · read-only gauge (non-interactive)</h2>
-</MorphRaised>
+</MorphSurface>
 <MorphPanel>
     <div class="row dial-row">
         <MorphDial Value="72" Display="72%" Label="cpu" />
@@ -143,9 +143,9 @@
         dial control is separate.</span>
 </MorphPanel>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">MorphToggle · MorphSlider · interactive controls (@@bind)</h2>
-</MorphRaised>
+</MorphSurface>
 <MorphGrid>
     <MorphCard Title="MorphToggle" Subtitle="native checkbox · CSS-only switch">
         <div class="row">
@@ -164,27 +164,27 @@
     </MorphCard>
 </MorphGrid>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">MorphImage · picture in a Morph frame</h2>
-</MorphRaised>
+</MorphSurface>
 <MorphGrid>
     <MorphCard Title="Inset frame" Subtitle="default — pressed under glass">
         <MorphImage Src="img/sample.svg" Alt="Sample artwork" />
     </MorphCard>
     <MorphCard Title="Raised frame" Subtitle="Style=Raised — lifts off the surface">
-        <MorphImage Src="img/sample.svg" Alt="Sample artwork" Style="MorphStyle.Raised" />
+        <MorphImage Src="img/sample.svg" Alt="Sample artwork" Style="Neu.Raised" />
     </MorphCard>
 </MorphGrid>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">MorphCircle · round surface (raised by default)</h2>
-</MorphRaised>
+</MorphSurface>
 <MorphPanel>
     <div class="row">
         <MorphCircle />
         <MorphCircle Class="big" />
-        <MorphCircle Style="MorphStyle.Inset" />
-        <MorphCircle Style="MorphStyle.Cutout" />
+        <MorphCircle Style="Neu.Inset" />
+        <MorphCircle Style="Neu.Cutout" />
         <MorphCircle><strong>★</strong></MorphCircle>
     </div>
     <span class="muted">The round counterpart to MorphPanel: raised / inset / cut-out. MorphAvatar is the

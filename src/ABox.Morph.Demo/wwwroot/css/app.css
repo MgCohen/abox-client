@@ -520,35 +520,36 @@ h2 {
     max-width: none;
 }
 
-/* Styles tab — the material × style catalog grid. A header row of style names, then one row per
-   material with a label cell + a surface per offered style; sparse cells render a placeholder. */
-.style-matrix {
-    display: grid;
-    grid-template-columns: auto repeat(3, 1fr);
-    gap: 16px;
-    align-items: stretch;
+/* Styles tab — each material owns a group of styles (a tree, not a matrix): a labeled header per
+   material, then a responsive row of live surfaces, one per style. No empty cells — a style exists
+   only where its material defines it. */
+.style-materials {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
     margin-top: 22px;
 }
 
-.sm-colhead {
-    align-self: center;
-    text-align: center;
-    font-weight: 600;
-    font-size: 15px;
-    letter-spacing: 0.02em;
-    color: var(--text-muted);
+.sm-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
 }
 
-.sm-rowhead {
-    align-self: center;
+.sm-grouphead {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding-right: 8px;
 }
 
-.sm-rowhead strong {
+.sm-grouphead strong {
     font-size: 17px;
+}
+
+.sm-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
 }
 
 .sm-offers {
@@ -601,30 +602,4 @@ h2 {
 .sm-label {
     font-weight: 600;
     font-size: 16px;
-}
-
-/* A real catalog gap — a (material, style) the material does not offer (EnsureStyle would throw). */
-.sm-empty {
-    width: 100%;
-    min-height: 112px;
-    border-radius: 18px;
-    border: 1.5px dashed var(--text-muted);
-    opacity: 0.6;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    text-align: center;
-}
-
-.sm-empty span {
-    font-weight: 600;
-    font-size: 13px;
-    color: var(--text-muted);
-}
-
-.sm-empty small {
-    font-size: 11px;
-    color: var(--text-muted);
 }

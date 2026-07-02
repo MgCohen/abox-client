@@ -8,30 +8,30 @@
 
 <MorphHeader Title="Agents" Subtitle="The workers the orchestrator dispatches." />
 
-<MorphCutout>
+<MorphSurface Style="@Neu.Cutout">
     <div class="sp-cut">
         <span class="sp-lbl-on">Working now · @SpikeData.AgentRoster.Count(a => a.State == RunState.Running) agents</span>
         <div class="sp-row" style="gap:14px;flex-wrap:wrap">
             @foreach (var a in SpikeData.AgentRoster.Where(a => a.State == RunState.Running))
             {
-                <MorphRaised Class="sp-agent-chip">
+                <MorphSurface Style="@Neu.Raised" Class="sp-agent-chip">
                     <MorphAvatar>@a.Name[..1]</MorphAvatar>
                     <div>
                         <div class="sp-title">@a.Name</div>
                         <p class="sp-muted">@a.Doing</p>
                     </div>
-                </MorphRaised>
+                </MorphSurface>
             }
         </div>
     </div>
-</MorphCutout>
+</MorphSurface>
 
 <MorphPanel>
     <span class="sp-lbl">All agents</span>
     <MorphGrid Columns="3">
         @foreach (var a in SpikeData.AgentRoster)
         {
-            <MorphPanel Style="MorphStyle.Inset" Class="sp-agent-obj">
+            <MorphPanel Style="Neu.Inset" Class="sp-agent-obj">
                 <div class="sp-row">
                     <MorphAvatar>@a.Name[..1]</MorphAvatar>
                     <div class="sp-grow">

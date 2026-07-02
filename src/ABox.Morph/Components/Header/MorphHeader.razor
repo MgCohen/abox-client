@@ -2,7 +2,7 @@
 
 @* A raised header band: a Title/Subtitle text block with an optional trailing Actions slot.
    Covers both the page header and the section header patterns. Project-neutral, no logic. *@
-<MorphRaised Class="@($"morph-header {Class}")">
+<MorphSurface Style="@Neu.Raised" Class="@($"morph-header {Class}")">
     <div class="morph-header-text">
         @if (Title is not null)
         {
@@ -18,7 +18,7 @@
     {
         <div class="morph-header-actions">@Actions</div>
     }
-</MorphRaised>
+</MorphSurface>
 
 @code {
     [Parameter] public string? Title { get; set; }

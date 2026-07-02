@@ -6,7 +6,7 @@
    ring, no JS, no input); the eventual *interactive* dial is a separate control. The arc is an
    SVG stroke (not a conic-gradient) so its ends get rounded caps, and the fill length rides on
    stroke-dasharray set inline. *@
-<MorphRaised Class="@($"morph-dial {Class}")">
+<MorphSurface Style="@Neu.Raised" Class="@($"morph-dial {Class}")">
     <svg class="morph-dial-arc" viewBox="0 0 100 100" aria-hidden="true">
         <circle class="morph-dial-track" cx="50" cy="50" r="42" />
         <circle class="morph-dial-fill" cx="50" cy="50" r="42" style="@FillStyle" />
@@ -18,7 +18,7 @@
             <span class="morph-dial-label">@Label</span>
         }
     </div>
-</MorphRaised>
+</MorphSurface>
 
 @code {
     /// <summary>Current value. Clamped to [0, Max] for the arc.</summary>

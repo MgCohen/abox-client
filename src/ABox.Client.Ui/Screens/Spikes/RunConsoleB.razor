@@ -27,7 +27,7 @@
         <div class="sp-col-sm">
             @foreach (var op in SpikeData.Operations)
             {
-                <MorphPanel Style="MorphStyle.Inset" Class="sp-kan-card">
+                <MorphPanel Style="Neu.Inset" Class="sp-kan-card">
                     <div class="sp-row">
                         <MorphDial Value="op.Progress" Display="@StepDisplay(op)" Class="sp-op-dial" />
                         <div class="sp-grow">
@@ -72,13 +72,13 @@
             </div>
         </MorphCard>
 
-        <MorphCutout>
+        <MorphSurface Style="@Neu.Cutout">
             <div class="sp-col-sm" style="padding:4px 6px">
                 <span class="sp-lbl">Now running</span>
                 <strong style="font-size:16px">Builder</strong>
                 <span>Writing OAuthHandler.cs</span>
             </div>
-        </MorphCutout>
+        </MorphSurface>
     </div>
 </MorphGrid>
 

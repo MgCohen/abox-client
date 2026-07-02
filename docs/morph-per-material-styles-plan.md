@@ -1,6 +1,8 @@
 # Morph: Per-Material Styles — Action Plan
 
-**Status:** proposed. **Supersedes** `docs/morph-material-style-proposal.md` (the "Material × Style
+**Status:** implemented. The open decision in §11 was taken as its default — **fully per-material**,
+no cross-material re-skin seam; "re-theme a subtree" is covered by the default-style cascade
+(`MorphStyleScope`, §4.4). **Supersedes** `docs/morph-material-style-proposal.md` (the "Material × Style
 matrix" model). That proposal shipped in full; this plan deliberately *reverses* two of its resolved
 decisions — the shared closed `MorphStyle` enum (§8/§12) and the sparse (material × style) catalog
 (§5.2) — for the reasons in §2. The old doc stays as the record of how we got here; this one owns the

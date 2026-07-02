@@ -6,15 +6,15 @@
 @* Root launcher. The app is a gallery of "explorations" — an independent library (Morph) and the
    hosted throwaway spikes, as peer cards. Pure metadata off ExplorationCatalog: renders without
    loading any spike code; a Spike card links into /spikes/<slug>, where the Router lazy-loads it. *@
-<MorphRaised Class="page-head">
+<MorphSurface Style="@Neu.Raised" Class="page-head">
     <h1 class="page-title">Explore</h1>
     <p class="page-sub">A gallery of things to poke at — the Morph library and the throwaway spikes. Each opens on demand.</p>
-</MorphRaised>
+</MorphSurface>
 
 <div class="grid">
     @foreach (var x in ExplorationCatalog.All)
     {
-        <MorphRaised Class="card">
+        <MorphSurface Style="@Neu.Raised" Class="card">
             <div class="row">
                 <h2>@x.Title</h2>
                 <span class="chip">@(x.Kind == ExplorationKind.Library ? "library" : "spike")</span>
@@ -22,6 +22,6 @@
             <p class="muted">@x.Summary</p>
             <MorphButton Variant="MorphButtonVariant.Primary" Class="explore-open"
                          @onclick="() => Nav.NavigateTo(x.Route)">Open</MorphButton>
-        </MorphRaised>
+        </MorphSurface>
     }
 </div>
