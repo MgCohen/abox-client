@@ -37,15 +37,17 @@ internal sealed class BrowserAccessAuth(HttpClient http, IConfiguration config, 
         }
     }
 
-    public async Task SignInAsync()
+    public async Task<bool> SignInAsync()
     {
         // TODO(auth phase 1): set "AccessLoginUrl" in appsettings.json once the Cloudflare Access
-        // app exists — the team login URL that redirects back to the app. Until then this is a
-        // no-op (no Access app to log into). See docs/auth-phase1-gating.md → "Wire the redirect".
+        // app exists — the team login URL that redirects back to the app. Until then sign-in isn't
+        // wired (no Access app to log into): return false so the UI can say so rather than leaving
+        // the button silently dead. See docs/auth-phase1-gating.md → Part B step 3.
         var loginUrl = config["AccessLoginUrl"];
         if (string.IsNullOrWhiteSpace(loginUrl))
-            return;
+            return false;
 
         await js.InvokeVoidAsync("location.assign", loginUrl);
+        return true;
     }
 }

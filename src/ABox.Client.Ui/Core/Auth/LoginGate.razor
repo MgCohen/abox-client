@@ -7,14 +7,19 @@
 @if (_checked && !_authenticated)
 {
     <div class="login-gate" role="alert">
-        <span class="login-gate__msg">Sign in to load your data.</span>
-        <button class="login-gate__btn" @onclick="SignInAsync">Sign in</button>
+        <span class="login-gate__msg">@_message</span>
+        <button class="login-gate__btn" @onclick="SignInAsync" disabled="@_signingIn">Sign in</button>
     </div>
 }
 
 @code {
+    private const string Prompt = "Sign in to load your data.";
+    private const string Unavailable = "Sign-in isn't available yet — please try again later.";
+
     private bool _checked;
     private bool _authenticated;
+    private bool _signingIn;
+    private string _message = Prompt;
 
     protected override async Task OnInitializedAsync()
     {
@@ -22,5 +27,19 @@
         _checked = true;
     }
 
-    private Task SignInAsync() => Auth.SignInAsync();
+    private async Task SignInAsync()
+    {
+        // Guard against a double-click starting two redirects while the first is in flight.
+        if (_signingIn)
+            return;
+
+        _signingIn = true;
+        // On success the browser navigates away, so control never returns here; only a
+        // not-wired sign-in (false) falls through, and we surface why instead of doing nothing.
+        var started = await Auth.SignInAsync();
+        if (!started)
+            _message = Unavailable;
+
+        _signingIn = false;
+    }
 }

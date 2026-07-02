@@ -73,20 +73,20 @@ Do these in the Cloudflare **Zero Trust** dashboard. Free up to 50 users.
    probe the gated API on load; if the probe fails (401 / login redirect / network error), the
    `LoginGate` banner appears with a **Sign in** button. Other heads get `AlwaysAuthenticated` (no
    gate). The probe reuses the `projects` read — no new server endpoint needed.
-3. **The redirect (the one TODO).** `BrowserAccessAuth.SignInAsync()` navigates to the
-   `AccessLoginUrl` config value in `appsettings.json`, currently empty → the button is a no-op
-   until set. Once the Access app exists we fill this in together. Likely shape:
-   `https://‹team›.cloudflareaccess.com/cdn-cgi/access/login/api.duckduckweasel.com?redirect_url=https://abox-app.pages.dev/`
-   — exact form depends on what the Access app exposes (app launcher / login URL); we'll confirm
-   against Cloudflare's app config rather than guess.
+3. **The redirect (done).** `BrowserAccessAuth.SignInAsync()` navigates to the `AccessLoginUrl`
+   config value in `appsettings.json`, now set to the team login URL:
+   `https://quiet-silence-08c1.cloudflareaccess.com/cdn-cgi/access/login/api.duckduckweasel.com?redirect_url=https://abox-app.pages.dev/`
+   (team domain read off the live Access 302). If `AccessLoginUrl` is ever cleared, the button
+   reports "Sign-in isn't available yet" instead of silently doing nothing.
 
 ## Definition of done (phase 1)
 
-- [ ] Access application on `api.duckduckweasel.com` with an email-allowlist policy (Part A 2–3).
-- [ ] CORS configured for `https://abox-app.pages.dev` with credentials + preflight (Part A 4).
-- [ ] `curl …/projects` returns a login redirect, not data (Part A 5).
-- [ ] `AccessLoginUrl` filled in; **Sign in** redirects to Access and returns into the app (B 3).
-- [ ] Allowlisted email loads data in the browser; non-allowlisted is blocked.
+- [x] Access application on `api.duckduckweasel.com` with an email-allowlist policy (Part A 2–3).
+- [x] CORS configured for `https://abox-app.pages.dev` with credentials + preflight (Part A 4).
+- [x] `curl …/projects` returns a login redirect, not data (Part A 5) — verified 302 to
+      `quiet-silence-08c1.cloudflareaccess.com`, response carries `access-control-allow-credentials: true`.
+- [x] `AccessLoginUrl` filled in; **Sign in** redirects to Access and returns into the app (B 3).
+- [ ] Allowlisted email loads data in the browser; non-allowlisted is blocked (manual browser check).
 
 ## Out of scope (later)
 

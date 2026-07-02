@@ -21,8 +21,12 @@ public interface IAccessAuth
     /// </summary>
     Task<bool> IsAuthenticatedAsync();
 
-    /// <summary>Begin the full-page redirect to the Cloudflare Access login.</summary>
-    Task SignInAsync();
+    /// <summary>
+    /// Begin the full-page redirect to the Cloudflare Access login. Returns <c>true</c> when a
+    /// redirect was actually started; <c>false</c> when sign-in isn't wired up yet (no configured
+    /// login URL) so the caller can tell the user instead of appearing to do nothing.
+    /// </summary>
+    Task<bool> SignInAsync();
 }
 
 /// <summary>
@@ -32,5 +36,5 @@ public interface IAccessAuth
 public sealed class AlwaysAuthenticated : IAccessAuth
 {
     public Task<bool> IsAuthenticatedAsync() => Task.FromResult(true);
-    public Task SignInAsync() => Task.CompletedTask;
+    public Task<bool> SignInAsync() => Task.FromResult(true);
 }
