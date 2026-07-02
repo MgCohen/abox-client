@@ -46,6 +46,14 @@ echo "==> Publishing ${PROJECT_PATH} (Release) -> ${OUT_DIR}"
 rm -rf "${OUT_DIR}"
 dotnet publish "${PROJECT_PATH}" -c Release -o "${OUT_DIR}"
 
+# Cloudflare Pages Functions: if the project ships a functions/ dir, place it at the deploy root
+# (alongside the static assets) so Pages compiles it. Only the web head uses this today, for the
+# same-origin /api/* proxy — see docs/auth-phase1-gating.md. Not part of the .NET build.
+if [ -d "${PROJECT_PATH}/functions" ]; then
+  echo "==> Including Pages Functions from ${PROJECT_PATH}/functions"
+  cp -r "${PROJECT_PATH}/functions" "${OUT_DIR}/wwwroot/functions"
+fi
+
 # Defensive: a secret pasted with a trailing newline/space would corrupt the
 # /accounts/<id>/ API route (Cloudflare error 7003 "object identifier is
 # invalid"). Strip stray whitespace from the credentials Wrangler reads from

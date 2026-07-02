@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Configuration;
 using Microsoft.JSInterop;
 using ABox.Client.Ui.Core.Auth;
@@ -6,16 +5,21 @@ using ABox.Client.Ui.Core.Auth;
 namespace ABox.Client.Web;
 
 /// <summary>
-/// Web-head <see cref="IAccessAuth"/> over Cloudflare Access. The probe is a credentialed read of
-/// the gated API: success ⇒ the Access session is valid; any failure (401, a redirect to the login
-/// the browser can't follow cross-origin, or a network error) ⇒ unauthenticated, so the UI offers
-/// sign-in. This only drives UI — the real gate is the Access policy on the API. See
+/// Web-head <see cref="IAccessAuth"/> over Cloudflare Access, same-origin edition. The app and the
+/// API share one origin (a Pages Function proxies <c>/api/*</c> to ABox.Server), so the Access
+/// cookie is first-party. The probe is a same-origin read of the gated API: success ⇒ the Access
+/// session is valid; any failure (the unauthenticated call is 302'd to the cross-origin login, which
+/// the browser won't expose to <c>fetch</c>) ⇒ unauthenticated, so the UI offers sign-in. This only
+/// drives UI — the real gate is the Access policy on <c>/api/*</c>. See
 /// <c>docs/auth-phase1-gating.md</c>.
 /// </summary>
-internal sealed class BrowserAccessAuth(HttpClient http, IConfiguration config, IJSRuntime js, NavigationManager nav) : IAccessAuth
+internal sealed class BrowserAccessAuth(HttpClient http, IConfiguration config, IJSRuntime js) : IAccessAuth
 {
-    // The canonical gated read used as the auth probe. Returns 200 with data when authenticated.
+    // The canonical gated read used as the auth probe. Relative to the /api/ base ⇒ /api/projects.
     private const string ProbePath = "projects";
+
+    // Same-origin path the Sign in button navigates to; overridable via config.
+    private const string DefaultSignInPath = "/api/auth/login";
 
     public async Task<bool> IsAuthenticatedAsync()
     {
@@ -26,8 +30,8 @@ internal sealed class BrowserAccessAuth(HttpClient http, IConfiguration config, 
         }
         catch (HttpRequestException)
         {
-            // Unauthenticated cross-origin calls surface as a network/CORS failure (Access answers
-            // with a redirect to its login, which the browser won't expose to fetch).
+            // Unauthenticated calls are 302'd to the cross-origin Access login, which the browser
+            // won't expose to fetch — surfaces as a network/opaque-redirect failure.
             return false;
         }
         catch (OperationCanceledException)
@@ -40,27 +44,13 @@ internal sealed class BrowserAccessAuth(HttpClient http, IConfiguration config, 
 
     public async Task<bool> SignInAsync()
     {
-        // "AccessLoginUrl" is the Cloudflare Access team login endpoint (no query string); "AccessAud"
-        // is the gated app's Audience tag (the `kid` Access needs to resolve the application). Either
-        // missing ⇒ sign-in isn't wired: return false so the UI can say so rather than leaving the
-        // button silently dead. See docs/auth-phase1-gating.md → Part B.
-        var loginUrl = config["AccessLoginUrl"];
-        var aud = config["AccessAud"];
-        if (string.IsNullOrWhiteSpace(loginUrl) || string.IsNullOrWhiteSpace(aud))
-            return false;
-
-        // Cloudflare Access only honors a *relative path on the gated API origin* as its post-login
-        // redirect_url — an absolute or cross-origin value is rejected (400), so we can't return to
-        // this SPA directly. Instead we bounce through a generic server endpoint on the API,
-        // "AccessReturnPath" (e.g. /auth/return?to=<client origin>): once the Access cookie is set,
-        // that endpoint validates the origin against its allowlist and 302s the browser back here.
-        // BaseUri is this deployment's own origin, so prod / a branch preview / localhost each return
-        // to themselves (provided the server allowlists them). See docs/auth-phase1-gating.md.
-        var returnPath = config["AccessReturnPath"] ?? "/auth/return";
-        var returnTo = $"{returnPath}?to={Uri.EscapeDataString(nav.BaseUri)}";
-        var target = $"{loginUrl}?kid={Uri.EscapeDataString(aud)}&redirect_url={Uri.EscapeDataString(returnTo)}";
-
-        await js.InvokeVoidAsync("location.assign", target);
+        // Same-origin sign-in: navigate the top-level window to a path under the Access-gated
+        // /api/* space. Cloudflare intercepts it with the login (the app shell itself is public),
+        // and once authenticated the Pages Function 302s the browser back to the app root — a
+        // relative, same-origin redirect Access allows. The cookie is first-party, so the app's
+        // subsequent /api reads carry it. No team login URL / audience tag needed.
+        var signInPath = config["AccessSignInPath"] ?? DefaultSignInPath;
+        await js.InvokeVoidAsync("location.assign", signInPath);
         return true;
     }
 }
