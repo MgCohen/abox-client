@@ -74,8 +74,9 @@ Do these in the Cloudflare **Zero Trust** dashboard. Free up to 50 users.
    `LoginGate` banner appears with a **Sign in** button. Other heads get `AlwaysAuthenticated` (no
    gate). The probe reuses the `projects` read — no new server endpoint needed.
 3. **The redirect (the one TODO).** `BrowserAccessAuth.SignInAsync()` navigates to the
-   `AccessLoginUrl` config value in `appsettings.json`, currently empty → the button is a no-op
-   until set. Once the Access app exists we fill this in together. Likely shape:
+   `AccessLoginUrl` config value in `appsettings.json`, currently empty → sign-in isn't wired yet,
+   so the button reports "Sign-in isn't available yet" instead of silently doing nothing. Fill in
+   `AccessLoginUrl` once the Access app exists and the button starts redirecting. Likely shape:
    `https://‹team›.cloudflareaccess.com/cdn-cgi/access/login/api.duckduckweasel.com?redirect_url=https://abox-app.pages.dev/`
    — exact form depends on what the Access app exposes (app launcher / login URL); we'll confirm
    against Cloudflare's app config rather than guess.
