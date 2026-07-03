@@ -22,9 +22,9 @@ public enum MorphMaterial
 internal static class MorphMaterialExtensions
 {
     /// <summary>
-    /// The material's short prefix — the first token of its cell classes (<c>neu-*</c>, <c>glass-*</c>)
-    /// and its role-token class (<see cref="CssClass"/>). The cell class itself is now carried on each
-    /// <see cref="MorphStyle"/> token, not derived here.
+    /// The material's short prefix (<c>neu</c> / <c>glass</c>) — used to build its role-token class
+    /// (<see cref="CssClass"/>, <c>mat-{prefix}</c>). Cell classes follow the same <c>{prefix}-*</c>
+    /// naming convention but are carried verbatim on each <see cref="MorphStyle"/> token, not derived here.
     /// </summary>
     public static string CellPrefix(this MorphMaterial material) => material switch
     {

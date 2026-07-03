@@ -20,7 +20,6 @@ public static class Glass
     // springs up with a bevel overshoot. A style carrying its own tempo is the point of the per-material
     // model: no external override, the token says how it moves.
     private static readonly TransitionDefinition FrostMotion = new(
-        Name: "glass-frost",
         ExitMs: 440, EnterMs: 660,
         DepthStep: 250, ScatterMax: 200,
         ExitEase: "cubic-bezier(0.52, 0, 0.74, 0.25)",
@@ -28,7 +27,6 @@ public static class Glass
 
     // The frosted floor rides the shared cut-out aperture, so it takes the aperture tempo.
     private static readonly TransitionDefinition ApertureMotion = new(
-        Name: "glass-aperture",
         ExitMs: 700, EnterMs: 1100,
         DepthStep: 0, ScatterMax: 0);
 

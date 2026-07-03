@@ -43,7 +43,7 @@
     --text-out-delay: 0s;      /* exit 1: wordmark fades + scales out alongside the close */
     --text-out-dur: 0.45s;
     --melt-delay: 0.6s;        /* exit 2: board melts once the dot + text are gone        */
-    --melt-dur: 0.6s;          /* engine raise-out, slowed from the 440ms RaisedStyle default so
+    --melt-dur: 0.6s;          /* engine raise-out, slowed from the 440ms Neu bevel default so
                                   the flatten reads at this large hero scale (but kept brisk)     */
     --melt-ease: cubic-bezier(0.52, 0, 0.74, 0.25);  /* Morph raised ExitEase            */
 

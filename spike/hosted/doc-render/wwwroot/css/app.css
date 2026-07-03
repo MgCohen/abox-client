@@ -422,7 +422,7 @@ body {
    --cutout-shade tokens (src/ABox.Morph/Styles/Cutout) so it tracks the Morph theme. The chosen
    Cutout · Glass family (below) rides this ONE shared frame — restyling only the blocks on the
    floor. The frame here is static (no aperture open/close animation): this is a look spike, not
-   the live MorphCutout component. Content reads light on the dark floor (the cut-out's own rule).
+   the live Morph cut-out surface. Content reads light on the dark floor (the cut-out's own rule).
    ============================================================================================ */
 .renderer-paper[class*="theme-cut-"] {
     position: relative;
