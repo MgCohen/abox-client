@@ -33,6 +33,10 @@ public static class Glass
     /// <summary>A floating frosted pane — translucent fill, backdrop blur, bright rim, soft drop shadow.</summary>
     public static readonly MorphStyle Floaty = new(MorphMaterial.Glass, "floaty", "glass-floaty", FrostMotion);
 
+    /// <summary>An accent-tinted glass pane — clearer and thinner than Floaty, with a diagonal sheen and an
+    /// inner accent glow instead of a drop shadow, so it sits flush rather than floating.</summary>
+    public static readonly MorphStyle Tint = new(MorphMaterial.Glass, "tint", "glass-tint", FrostMotion);
+
     /// <summary>A frosted cut-out floor — the aperture floor itself becomes translucent glass.</summary>
     public static readonly MorphStyle Deep = new(MorphMaterial.Glass, "deep", "glass-deep", ApertureMotion, MorphStructure.Cutout);
 }

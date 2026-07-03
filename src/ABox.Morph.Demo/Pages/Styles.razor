@@ -4,7 +4,7 @@
 
 <MorphSurface Style="@Neu.Raised" Class="page-head">
     <h1 class="page-title">Styles</h1>
-    <p class="page-sub">Each <em>material</em> owns its own styles — a tree, not a matrix. There is no shared style axis and no empty cells: a style exists only where its material defines it. Neumorphic owns raised / inset / cut-out; glass owns floaty / deep — disjoint sets.</p>
+    <p class="page-sub">Each <em>material</em> owns its own styles — a tree, not a matrix. There is no shared style axis and no empty cells: a style exists only where its material defines it. Neumorphic owns raised / inset / cut-out; glass owns floaty / tint / deep — disjoint sets.</p>
 </MorphSurface>
 
 <div class="style-materials">
@@ -43,6 +43,6 @@
     private static readonly MaterialGroup[] Materials =
     [
         new("Neumorphic", [Neu.Raised, Neu.Inset, Neu.Cutout], Textured: false),
-        new("Glass", [Glass.Floaty, Glass.Deep], Textured: true),
+        new("Glass", [Glass.Floaty, Glass.Tint, Glass.Deep], Textured: true),
     ];
 }

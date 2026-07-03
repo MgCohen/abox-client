@@ -32,6 +32,7 @@ public class MorphStyleTests
     [InlineData("neu-inset", "inset")]
     [InlineData("neu-cutout", "cutout")]
     [InlineData("glass-floaty", "floaty")]
+    [InlineData("glass-tint", "tint")]
     [InlineData("glass-deep", "deep")]
     public void Each_token_carries_its_cell_class_and_name(string expectedClass, string expectedName)
     {
@@ -45,11 +46,11 @@ public class MorphStyleTests
     public void Materials_own_disjoint_style_vocabularies()
     {
         var neu = new[] { Neu.Raised, Neu.Inset, Neu.Cutout }.Select(s => s.Name).ToHashSet();
-        var glass = new[] { Glass.Floaty, Glass.Deep }.Select(s => s.Name).ToHashSet();
+        var glass = new[] { Glass.Floaty, Glass.Tint, Glass.Deep }.Select(s => s.Name).ToHashSet();
 
         Assert.Empty(neu.Intersect(glass));
         Assert.Equal(new[] { "raised", "inset", "cutout" }.ToHashSet(), neu);
-        Assert.Equal(new[] { "floaty", "deep" }.ToHashSet(), glass);
+        Assert.Equal(new[] { "floaty", "tint", "deep" }.ToHashSet(), glass);
     }
 
     // Only the cut-out styles need the aperture frame; the rest are flat. Both materials' cut-out
@@ -60,6 +61,7 @@ public class MorphStyleTests
         Assert.Equal(MorphStructure.Flat, Neu.Raised.Structure);
         Assert.Equal(MorphStructure.Flat, Neu.Inset.Structure);
         Assert.Equal(MorphStructure.Flat, Glass.Floaty.Structure);
+        Assert.Equal(MorphStructure.Flat, Glass.Tint.Structure);
         Assert.Equal(MorphStructure.Cutout, Neu.Cutout.Structure);
         Assert.Equal(MorphStructure.Cutout, Glass.Deep.Structure);
     }
@@ -88,5 +90,5 @@ public class MorphStyleTests
     }
 
     private static MorphStyle[] All() =>
-        [Neu.Raised, Neu.Inset, Neu.Cutout, Glass.Floaty, Glass.Deep];
+        [Neu.Raised, Neu.Inset, Neu.Cutout, Glass.Floaty, Glass.Tint, Glass.Deep];
 }

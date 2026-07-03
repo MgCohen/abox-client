@@ -132,6 +132,80 @@
     animation-delay: var(--morph-delay, 0ms);
 }
 
+/* ── Style: Glass · Tint — an accent-tinted, sheened pane ────────────────────
+   A clearer, thinner cousin of Floaty: the accent bleeds into the frost, a diagonal specular sheen
+   runs across the top-left, and an inner accent glow replaces Floaty's drop shadow — so it sits flush
+   rather than floating. Its own static look; glass's shared frost-in/out motion (the flat-glass
+   signature) on the same phase/layout selectors. color-mix keeps the tint theme-adaptive (the target
+   is Chromium — WebView2 / web / demo). */
+.glass-tint {
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.03) 42%),
+        color-mix(in srgb, var(--accent) 24%, var(--glass-fill));
+    -webkit-backdrop-filter: blur(calc(var(--surface-blur) * 0.6));
+    backdrop-filter: blur(calc(var(--surface-blur) * 0.6));
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--glass-edge));
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.5),
+        inset 0 0 26px color-mix(in srgb, var(--accent) 20%, transparent);
+    color: var(--glass-text);
+    --text-muted: rgba(243, 241, 255, 0.7);
+}
+
+.morph-stage[data-phase="exit"] .glass-tint {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: calc(var(--morph-delay) + var(--shell-hold, 0ms));
+}
+
+.morph-stage[data-phase="enter"] .glass-tint {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="flatten"] .glass-tint {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="rise"] .glass-tint {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="pre"] .glass-tint {
+    opacity: 0;
+}
+
+.morph-item-enter .glass-tint {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+.morph-item-exit .glass-tint {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+.morph-stage[data-phase="exit"] .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-out calc(var(--exit-dur) * var(--content-lead)) var(--exit-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="enter"] .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-in calc(var(--enter-dur) * var(--content-trail)) var(--enter-ease) both;
+    animation-delay: calc(var(--morph-delay) + var(--enter-dur) * (1 - var(--content-trail)));
+}
+
+.morph-item-enter .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-in calc(var(--enter-dur) * var(--content-trail)) var(--enter-ease) both;
+    animation-delay: calc(var(--morph-delay, 0ms) + var(--enter-dur) * (1 - var(--content-trail)));
+}
+
+.morph-item-exit .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-out calc(var(--exit-dur) * var(--content-lead)) var(--exit-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
 /* ── Style: Glass · Deep — the cut-out floor itself becomes frosted ──────────
    Deep rides the shared cut-out aperture structure (the clip-path open/close on the floor + ring is
    material-neutral, in cutout.css under `.morph-cutout`) — this cell only re-skins the floor surface
@@ -152,16 +226,22 @@
         inset 0 0 0 1px var(--glass-edge);
 }
 
-/* Reduced-motion — glass-floaty's motion is cell-owned, so kill its keyframes here. (Glass-deep's
-   motion is the neutral aperture on `.morph-cutout`, already guarded in cutout.css, so it needs no
-   entry.) */
+/* Reduced-motion — the flat glass panes (floaty, tint) own their frost motion, so kill its keyframes
+   here. (Glass-deep's motion is the neutral aperture on `.morph-cutout`, already guarded in cutout.css,
+   so it needs no entry.) */
 @media (prefers-reduced-motion: reduce) {
     .morph-stage .glass-floaty,
     .morph-stage .glass-floaty > *:not(.morph-item),
     .morph-item-enter .glass-floaty,
     .morph-item-exit .glass-floaty,
     .morph-item-enter .glass-floaty > *:not(.morph-item),
-    .morph-item-exit .glass-floaty > *:not(.morph-item) {
+    .morph-item-exit .glass-floaty > *:not(.morph-item),
+    .morph-stage .glass-tint,
+    .morph-stage .glass-tint > *:not(.morph-item),
+    .morph-item-enter .glass-tint,
+    .morph-item-exit .glass-tint,
+    .morph-item-enter .glass-tint > *:not(.morph-item),
+    .morph-item-exit .glass-tint > *:not(.morph-item) {
         animation: none !important;
     }
 }
