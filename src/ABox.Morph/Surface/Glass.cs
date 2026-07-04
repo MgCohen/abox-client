@@ -10,7 +10,7 @@ namespace ABox.Morph;
 /// <remarks>
 /// Glass reads as glass only over texture (a cut-out floor, gradient, image): over a flat fill the
 /// backdrop blur has nothing to bite on. Its looks + motion (opacity + blur + settle-scale, not neu's
-/// <c>--lift</c> bevel) live in <c>Material/Glass/mat-glass.css</c>, keyed by each token's cell class. The
+/// <c>--neu-lift</c> bevel) live in <c>Material/Glass/mat-glass.css</c>, keyed by each token's cell class. The
 /// tempo mirrors neu's so choreography (stagger/scatter) stays in step; only the keyframes differ.
 /// </remarks>
 public static class Glass

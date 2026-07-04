@@ -1,4 +1,8 @@
-@property --lift {
+/* Neumorphic surface-lift scale (0 = flat, 1 = fully raised) — the neu material's animated bevel
+   depth, read by the .neu-raised / .neu-inset shadows and driven 1→0 by their raise/inset keyframes.
+   Registered (typed <number>) so it can animate. Named --neu-* like the other material tokens; a
+   neu-only mechanism, never read by the material-neutral engine/layout CSS. */
+@property --neu-lift {
     syntax: "<number>";
     inherits: false;
     initial-value: 1;
@@ -51,7 +55,7 @@
     /* Neumorphic control-atom bevels — the neu bevel skin the interactive controls
        (button · chip · toggle · slider) wear over the material-neutral `.morph-control` base. Named
        --neu-* (like --glass-*/--cutout-*) because the look IS neumorphic: they're the static,
-       smaller-scale cousins of the staged .neu-* surfaces (which are larger and --lift-animated). A
+       smaller-scale cousins of the staged .neu-* surfaces (which are larger and --neu-lift-animated). A
        glass-skinned control would define its own --glass-shadow-* rather than reuse these.
        Unregistered custom properties on purpose (plain --x, not @property): a registered/typed
        property can't hold a multi-layer / inset box-shadow string. Two raised scales encode a real

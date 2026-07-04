@@ -9,7 +9,7 @@
  * Layering: `.mat-glass` (Tier 2) binds the shared surface *role tokens* from the glass palette; the
  * cells (Tier 3) consume those for the shared bits and reach the glass-only palette
  * (`--glass-rim/edge/depth/text`) directly for the rest. ALL of glass's motion (glass-in/out —
- * opacity + blur + scale, NOT neu's `--lift`) is cell-owned and lives here. Palette values are theme
+ * opacity + blur + scale, NOT neu's `--neu-lift`) is cell-owned and lives here. Palette values are theme
  * tokens (`--glass-*`, theme.css / theme.dark.css), so dark mode is a token swap, like neu. */
 
 /* ── Tier 2 — bind the shared surface role tokens from the glass palette ──────
@@ -38,7 +38,7 @@
     --text-muted: rgba(243, 241, 255, 0.66);
 }
 
-/* The glass enter/exit form — opacity + backdrop blur + a small settle scale. No `--lift`: glass has
+/* The glass enter/exit form — opacity + backdrop blur + a small settle scale. No `--neu-lift`: glass has
    no neumorphic shadow to grow, so "appearing" is the frost resolving in, not a bevel lifting. The
    `both` fill with only a `from`/`to` keyframe animates to/from the element's own settled blur, so it
    tracks `--surface-blur` without restating it. */

@@ -1,33 +1,33 @@
 .neu-raised {
     background: var(--surface-fill);
     box-shadow:
-        calc(var(--lift) * 10px) calc(var(--lift) * 10px) calc(var(--lift) * 22px) var(--shadow-dark),
-        calc(var(--lift) * -9px) calc(var(--lift) * -9px) calc(var(--lift) * 20px) var(--shadow-light);
+        calc(var(--neu-lift) * 10px) calc(var(--neu-lift) * 10px) calc(var(--neu-lift) * 22px) var(--shadow-dark),
+        calc(var(--neu-lift) * -9px) calc(var(--neu-lift) * -9px) calc(var(--neu-lift) * 20px) var(--shadow-light);
 }
 
 @keyframes raise-out {
     to {
-        --lift: 0;
+        --neu-lift: 0;
         opacity: 0;
     }
 }
 
 @keyframes raise-in {
     from {
-        --lift: 0;
+        --neu-lift: 0;
         opacity: 0;
     }
 }
 
 @keyframes raise-flatten {
     to {
-        --lift: 0;
+        --neu-lift: 0;
     }
 }
 
 @keyframes raise-up {
     from {
-        --lift: 0;
+        --neu-lift: 0;
     }
 }
 
@@ -52,7 +52,7 @@
 }
 
 .morph-stage[data-phase="pre"] .neu-raised {
-    --lift: 0;
+    --neu-lift: 0;
 }
 
 .morph-stage[data-phase="exit"] .neu-raised > *:not(.morph-item):not(.morph-custom) {

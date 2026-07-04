@@ -48,7 +48,7 @@ Reference the bundled CSS from `index.html` (no JS wiring needed):
 ```
 
 The bundle is a build-time concatenation of every co-located `.css` source: the
-theme (design tokens + the `@property --lift` registration), the engine (stage
+theme (design tokens + the `@property --neu-lift` registration), the engine (stage
 layout), and every style's cell + keyframes + `data-phase` rules. Swap the theme
 tokens without touching the engine.
 

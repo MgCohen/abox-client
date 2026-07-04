@@ -1,33 +1,33 @@
 .neu-inset {
     background: var(--surface-fill);
     box-shadow:
-        inset calc(var(--lift) * 5px) calc(var(--lift) * 5px) calc(var(--lift) * 10px) var(--shadow-dark),
-        inset calc(var(--lift) * -5px) calc(var(--lift) * -5px) calc(var(--lift) * 10px) var(--shadow-light);
+        inset calc(var(--neu-lift) * 5px) calc(var(--neu-lift) * 5px) calc(var(--neu-lift) * 10px) var(--shadow-dark),
+        inset calc(var(--neu-lift) * -5px) calc(var(--neu-lift) * -5px) calc(var(--neu-lift) * 10px) var(--shadow-light);
 }
 
 @keyframes inset-out {
     to {
-        --lift: 0;
+        --neu-lift: 0;
         opacity: 0;
     }
 }
 
 @keyframes inset-in {
     from {
-        --lift: 0;
+        --neu-lift: 0;
         opacity: 0;
     }
 }
 
 @keyframes inset-flatten {
     to {
-        --lift: 0;
+        --neu-lift: 0;
     }
 }
 
 @keyframes inset-up {
     from {
-        --lift: 0;
+        --neu-lift: 0;
     }
 }
 
@@ -52,7 +52,7 @@
 }
 
 .morph-stage[data-phase="pre"] .neu-inset {
-    --lift: 0;
+    --neu-lift: 0;
 }
 
 .morph-stage[data-phase="exit"] .neu-inset > *:not(.morph-item):not(.morph-custom) {
