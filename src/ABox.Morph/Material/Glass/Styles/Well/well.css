@@ -1,0 +1,21 @@
+/* Style: Glass · Well — the aperture floor itself becomes frosted (glass's skin of the shared
+   Aperture structure).
+   Well opts into the shared Aperture (the clip-path open/close on the floor + ring is
+   material-neutral, in Surface/aperture.css under `.morph-aperture`) — this cell only re-skins the
+   floor surface and the ring. The neutral floor already lights its own content white, which suits the
+   dark frost. There is no neu bevel `::before` to cancel: that decoration is scoped to `.neu-cutout`
+   (Material/Neu/Styles/Cutout/cutout.css), and a glass well simply never grows one. Skin-only — like
+   neu's cutout, it uses the Aperture primitive's iris and carries no motion file. */
+.glass-well .aperture-floor {
+    background:
+        linear-gradient(150deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02)),
+        var(--surface-fill);
+    -webkit-backdrop-filter: blur(var(--surface-blur));
+    backdrop-filter: blur(var(--surface-blur));
+}
+
+.glass-well .aperture-ring {
+    box-shadow:
+        inset 0 1px 0 var(--glass-rim),
+        inset 0 0 0 1px var(--glass-edge);
+}

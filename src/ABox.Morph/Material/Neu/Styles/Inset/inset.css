@@ -1,0 +1,8 @@
+/* Style: Neumorphic · Inset — a well pressed into the floor. The pressed bevel scales with
+   --neu-lift; the motion that animates it lives in inset.motion.css. */
+.neu-inset {
+    background: var(--surface-fill);
+    box-shadow:
+        inset calc(var(--neu-lift) * 5px) calc(var(--neu-lift) * 5px) calc(var(--neu-lift) * 10px) var(--shadow-dark),
+        inset calc(var(--neu-lift) * -5px) calc(var(--neu-lift) * -5px) calc(var(--neu-lift) * 10px) var(--shadow-light);
+}

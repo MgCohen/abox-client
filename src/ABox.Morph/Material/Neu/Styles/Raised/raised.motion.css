@@ -1,10 +1,7 @@
-.neu-raised {
-    background: var(--surface-fill);
-    box-shadow:
-        calc(var(--neu-lift) * 10px) calc(var(--neu-lift) * 10px) calc(var(--neu-lift) * 22px) var(--shadow-dark),
-        calc(var(--neu-lift) * -9px) calc(var(--neu-lift) * -9px) calc(var(--neu-lift) * 20px) var(--shadow-light);
-}
-
+/* Motion: Neumorphic · Raised — the bevel lifts in / flattens out (drives --neu-lift, plus opacity on
+   a full swap). The [data-phase]/.morph-item triggers consume the engine's choreography vars
+   (--enter-dur / --exit-dur / --morph-delay / eases); only the keyframes are per-style. Phases:
+   exit/close leave, enter/open arrive, pre is the loading hold. */
 @keyframes raise-out {
     to {
         --neu-lift: 0;

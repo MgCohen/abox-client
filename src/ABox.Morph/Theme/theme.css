@@ -35,7 +35,7 @@
     --shadow-dark:  var(--surface-shadow-dark);
     --shadow-light: var(--surface-shadow-light);
 
-    /* Cut-out surface (consumed by Structure/cutout.css + the Material/Neu/cutout.css cell) — themeable like any other surface: a theme
+    /* Cut-out surface (consumed by Surface/aperture.css + the Material/Neu/Styles/Cutout/cutout.css cell) — themeable like any other surface: a theme
        recolours the cut-out by overriding --cutout-bg (floor fill) and --cutout-shade (the deep
        bevel base, given as an RGB triplet so the ring can vary its alpha: rgba(var(--cutout-shade), a)). */
     --cutout-bg: linear-gradient(150deg, rgb(102, 102, 225) 0%, rgb(166, 121, 251) 100%);

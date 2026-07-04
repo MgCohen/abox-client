@@ -1,16 +1,16 @@
 /* Material: Glass — a translucent, backdrop-blurred frosted pane.
  *
- * The second Morph material (docs/morph-per-material-styles-plan.md). Glass owns its OWN styles,
- * one file per cell (mirroring Material/Neu/): floaty.css (a floating pane), tint.css (an
- * accent-tinted pane), well.css (a frosted cut-out floor) — not a re-skin of neu's raised/inset/
- * cutout. A style belongs to one material, so these cells never land on the same element as a
- * `.neu-*` cell and never fight on specificity: no `!important`, no compound reach-arounds.
+ * The second Morph material (docs/morph-per-material-styles-plan.md). Glass owns its OWN styles, one
+ * folder each under Styles/ (mirroring Material/Neu/): Floaty (a floating pane), Tint (an
+ * accent-tinted pane), and Well (a frosted floor that skins the shared Aperture) — not a re-skin of
+ * neu's raised/inset/cutout. A style belongs to one material, so these cells never land on the same
+ * element as a `.neu-*` cell and never fight on specificity: no `!important`, no compound reach-arounds.
  *
  * This file is the material SEAM: (Tier 2) the `.mat-glass` role-token bindings, plus the SHARED
- * motion keyframes (glass-in / glass-out) that every flat-glass cell reuses. Where neu gives each
- * style its own keyframes (raise-* / inset-*), glass has one frost-in/out shared across floaty +
- * tint, so it lives here on the material rather than in a cell. (Well's motion is the neutral
- * aperture on `.morph-cutout`, in Structure/cutout.css — no glass keyframe of its own.)
+ * motion keyframes (glass-in / glass-out) the flat-glass cells reuse. Where neu gives each style its
+ * own keyframes (raise-* / inset-*), glass has one frost-in/out shared across floaty + tint, so it
+ * lives here on the material rather than in a style's motion file. (Well's motion is the shared
+ * Aperture iris in Surface/aperture.css — no glass keyframe of its own.)
  *
  * Palette values are theme tokens (`--glass-*`, theme.css / theme.dark.css), so dark mode is a token
  * swap, like neu. */

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <!-- Standalone library: a flat 'ABox.Morph' namespace across subfolders (Engine/, Layout/, Material/,
-       Structure/, Surface/, Theme/) rather than folder-derived ones; RootNamespace pins it. May graduate to its own
+       Sequence/, Surface/, Theme/) rather than folder-derived ones; RootNamespace pins it. May graduate to its own
        repo later — keep it free of client/server coupling. -->
   <PropertyGroup>
     <RootNamespace>ABox.Morph</RootNamespace>
@@ -19,7 +19,7 @@
     <InternalsVisibleTo Include="ABox.Morph.Tests" />
   </ItemGroup>
 
-  <!-- Component CSS is authored co-located (Engine/, Layout/, Material/{Neu,Glass}/, Structure/, Theme/, Components/*). The browser still
+  <!-- Component CSS is authored co-located (Engine/, Layout/, Material/{Neu,Glass}/Styles/*, Surface/, Theme/, Components/*). The browser still
        wants one file, so concatenate them into a generated wwwroot/morph.bundle.css that ships as the
        single _content/ABox.Morph/morph.bundle.css static web asset. Pure concat — no selector rewrite, so
        the bundle is the per-file CSS back-to-back; cascade is order-independent here (disjoint

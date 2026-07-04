@@ -53,17 +53,17 @@ public class MorphStyleTests
         Assert.Equal(new[] { "floaty", "tint", "well" }.ToHashSet(), glass);
     }
 
-    // Only the cut-out styles need the aperture frame; the rest are flat. Both materials' cut-out
-    // styles reuse the one material-neutral structure.
+    // Only the cut-out styles need the aperture frame; the rest are flat. Neu.Cutout and Glass.Well
+    // are two styles of different materials that both opt into the one shared Aperture structure.
     [Fact]
-    public void Only_cutout_styles_carry_the_cutout_structure()
+    public void Only_aperture_styles_carry_the_aperture_structure()
     {
         Assert.Equal(MorphStructure.Flat, Neu.Raised.Structure);
         Assert.Equal(MorphStructure.Flat, Neu.Inset.Structure);
         Assert.Equal(MorphStructure.Flat, Glass.Floaty.Structure);
         Assert.Equal(MorphStructure.Flat, Glass.Tint.Structure);
-        Assert.Equal(MorphStructure.Cutout, Neu.Cutout.Structure);
-        Assert.Equal(MorphStructure.Cutout, Glass.Well.Structure);
+        Assert.Equal(MorphStructure.Aperture, Neu.Cutout.Structure);
+        Assert.Equal(MorphStructure.Aperture, Glass.Well.Structure);
     }
 
     // A style carries its own motion — no external transition registry to resolve against.

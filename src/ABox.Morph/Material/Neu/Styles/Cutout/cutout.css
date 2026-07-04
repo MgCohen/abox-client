@@ -1,19 +1,19 @@
-/* Cell — Neumorphic · Cutout (the neu skin of the shared cut-out STRUCTURE).
+/* Style: Neumorphic · Cutout — the neu skin of the shared Aperture structure.
  *
- * The material-neutral structure + aperture motion live in Structure/cutout.css on `.morph-cutout`
- * / `.cutout-floor` / `.cutout-ring`; this file is only the *look* — the floor's surface and the
- * ring's bevel — scoped under the `.neu-cutout` cell class. Glass's skin of the same structure is
- * `.glass-well` in Material/Glass/mat-glass.css. The cells are disjoint peers of different
- * materials — no shared base, no cross-reference — so their rules never collide on specificity.
- * MorphSurface stamps both classes on the host (`morph-item mat-neu morph-cutout neu-cutout`): the
- * neutral class animates, the cell class re-skins. */
+ * The material-neutral structure + iris motion live in Surface/aperture.css on `.morph-aperture` /
+ * `.aperture-floor` / `.aperture-ring`; this file is only the *look* — the floor's surface and the
+ * ring's bevel — scoped under the `.neu-cutout` cell class. Glass's skin of the same Aperture is
+ * `.glass-well` in Material/Glass/Styles/Well/well.css. The two cells are disjoint peers of different
+ * materials — no shared base, no cross-reference. MorphSurface stamps both classes on the host
+ * (`morph-item mat-neu morph-aperture neu-cutout`): the neutral class animates, the cell re-skins.
+ * Cutout has no motion file of its own — it uses the Aperture primitive's iris. */
 
 /* A nested Morph surface re-establishes the light material, so its CONTENTS revert to the beige
    pair (an avatar on a raised chip, tiles in an inset well…). The surface's OWN shadow still uses
    the floor tokens below — it is the thing resting on the purple. This generalises to any depth.
    Glass cells don't read --shadow-* (they carry their own depth), so this neu-cell scoping is exact. */
-.cutout-floor .neu-raised > *,
-.cutout-floor .neu-inset > * {
+.aperture-floor .neu-raised > *,
+.aperture-floor .neu-inset > * {
     --shadow-dark: var(--surface-shadow-dark);
     --shadow-light: var(--surface-shadow-light);
 }
@@ -23,7 +23,7 @@
    from the same tokens — cast dark-indigo depth with a faint highlight instead of the beige/white
    pair that reads as a white glow on the purple. The composite --neu-shadow-* tokens resolve
    --shadow-dark/light lazily at point of use, so they adapt here for free. */
-.neu-cutout .cutout-floor {
+.neu-cutout .aperture-floor {
     background:
         radial-gradient(120% 120% at 18% 12%,
             rgba(var(--cutout-shade), 0.29) 0%,
@@ -33,7 +33,7 @@
     --shadow-light: rgba(196, 170, 255, 0.18);
 }
 
-.neu-cutout .cutout-ring {
+.neu-cutout .aperture-ring {
     box-shadow:
         inset 5px 7px 12px rgba(var(--cutout-shade), 0.89),
         inset 2px 3px 4px rgba(var(--cutout-shade), 0.71),
@@ -42,7 +42,7 @@
         inset -2px -3px 10px rgba(190, 150, 255, 0);
 }
 
-.neu-cutout .cutout-ring::before {
+.neu-cutout .aperture-ring::before {
     content: "";
     position: absolute;
     inset: -2px;

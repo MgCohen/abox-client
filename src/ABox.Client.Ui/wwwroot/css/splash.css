@@ -228,7 +228,7 @@
 }
 
 /* The dot: Morph's purple cutout, as a circle. Two layers, ported from the neu cut-out cell
-   src/ABox.Morph/Material/Neu/cutout.css — a purple gradient FLOOR and a beveled RING —
+   src/ABox.Morph/Material/Neu/Styles/Cutout/cutout.css — a purple gradient FLOOR and a beveled RING —
    sized in em so they track the wordmark, on the baseline so the dot reads as a period. */
 .splash__dot {
     /* 0.75em shrinks the whole dot — and its em-based bevel/lip — by 25% in one move, keeping
@@ -269,7 +269,7 @@
         inset -0.03em -0.03em 0.03em rgba(255, 255, 255, 0.4);
 }
 
-/* The raised outer lip around the aperture (cutout-ring::before). */
+/* The raised outer lip around the aperture (aperture-ring::before). */
 .splash__dot-ring::before {
     content: "";
     position: absolute;

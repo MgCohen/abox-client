@@ -1,0 +1,16 @@
+/* Style: Glass · Floaty — a floating frosted pane.
+   A translucent fill, a backdrop blur, a bright rim and a soft drop shadow. Content reads light on
+   the dark frost (the cell owns its content contrast, as the aperture floor does). Its motion — the
+   shared frost-in/out (keyframes glass-in / glass-out in mat-glass.css) — is triggered in
+   floaty.motion.css. */
+.glass-floaty {
+    background: var(--surface-fill);
+    -webkit-backdrop-filter: blur(var(--surface-blur));
+    backdrop-filter: blur(var(--surface-blur));
+    border: 1px solid var(--glass-edge);
+    box-shadow:
+        var(--glass-depth),
+        inset 0 1px 0 var(--glass-rim);
+    color: var(--glass-text);
+    --text-muted: rgba(243, 241, 255, 0.66);
+}
