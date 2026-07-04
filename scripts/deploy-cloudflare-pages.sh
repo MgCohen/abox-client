@@ -56,12 +56,15 @@ else
   cp -r "${PROJECT_PATH}/wwwroot" "${OUT_DIR}/wwwroot"
 fi
 
-# Cloudflare Pages Functions: if the project ships a functions/ dir, place it at the deploy root
-# (alongside the static assets) so Pages compiles it. Only the web head uses this today, for the
-# same-origin /api/* proxy — see docs/auth-phase1-gating.md. Not part of the .NET build.
+# Cloudflare Pages Functions: if the project ships a functions/ dir, place it NEXT TO the asset
+# dir (as a sibling of wwwroot, NOT inside it). Wrangler compiles Functions from the ./functions
+# folder of the directory it RUNS FROM — which is why the deploy below cds into ${OUT_DIR}. A
+# functions/ dir inside the asset folder is silently uploaded as plain static files (the bug that
+# shipped the /api proxy as downloadable source instead of running it). Only the web head uses
+# this today, for the same-origin /api/* proxy — see docs/auth-phase1-gating.md.
 if [ -d "${PROJECT_PATH}/functions" ]; then
   echo "==> Including Pages Functions from ${PROJECT_PATH}/functions"
-  cp -r "${PROJECT_PATH}/functions" "${OUT_DIR}/wwwroot/functions"
+  cp -r "${PROJECT_PATH}/functions" "${OUT_DIR}/functions"
 fi
 
 # Defensive: a secret pasted with a trailing newline/space would corrupt the
@@ -85,7 +88,7 @@ fi
 
 echo "==> Deploying '${PAGES_PROJECT}' (branch: ${BRANCH}) from ${OUT_DIR}/wwwroot"
 deploy_args=(
-  "${OUT_DIR}/wwwroot"
+  wwwroot
   --project-name="${PAGES_PROJECT}"
   --branch="${BRANCH}"
   --commit-dirty=true
@@ -93,4 +96,5 @@ deploy_args=(
 if [ -n "${COMMIT_HASH}" ]; then
   deploy_args+=(--commit-hash="${COMMIT_HASH}")
 fi
-wrangler pages deploy "${deploy_args[@]}"
+# Run from ${OUT_DIR} so wrangler finds ./functions (see the Functions note above).
+(cd "${OUT_DIR}" && wrangler pages deploy "${deploy_args[@]}")

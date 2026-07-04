@@ -56,8 +56,9 @@ seams. More clients later = more Pages projects, not server changes.
    origin (`Program.cs`). A dev can still use an absolute `HostBaseAddress` or the `aboxApiBase`
    localStorage override (trusted hosts only) to hit a server directly.
 4. **The Pages Function** proxies `/api/*` → ABox.Server with the service-token headers, dropping
-   the `/api` prefix. Shipped by `scripts/deploy-cloudflare-pages.sh` (copies `functions/` into
-   the upload root); not part of the .NET build.
+   the `/api` prefix. Shipped by `scripts/deploy-cloudflare-pages.sh` (stages `functions/` as a
+   sibling of the asset dir and runs wrangler from there — inside the asset dir it would upload
+   as plain static files instead of compiling); not part of the .NET build.
 5. **Session expiry.** `BrowserCredentialsHandler` sets `redirect: manual` so a mid-session
    Access expiry (a `302` on a data read) fails fast to the page's error panel instead of hanging;
    a reload re-runs the Access login.

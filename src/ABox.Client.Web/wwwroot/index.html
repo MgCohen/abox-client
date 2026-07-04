@@ -33,10 +33,11 @@
 <body>
     <!-- No boot splash here (docs/splash-and-loading.md): on the web the brand moment already
          played on the public welcome page (src/ABox.Client.Welcome) right before the user signed
-         in and landed here, so replaying it would double the wait. Boot shows the quiet .boot
-         placeholder on the same --bg instead. The MAUI head keeps its splash — it has no welcome
-         page in front of it. -->
-    <div id="app"><div class="boot">Loading…</div></div>
+         in and landed here, so replaying it would double the wait. The WASM boot window (a second
+         or so) shows the quiet .boot state instead: the --bg field with a small pulsing Morph dot,
+         centered — no text to flash. The MAUI head keeps its splash — it has no welcome page in
+         front of it. -->
+    <div id="app"><div class="boot" role="status" aria-label="Loading"><span class="boot__dot"></span></div></div>
     <div id="blazor-error-ui">
         An unhandled error has occurred.
         <a href="" class="reload">Reload</a>
