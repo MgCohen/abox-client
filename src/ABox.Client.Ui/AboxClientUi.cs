@@ -1,7 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using ABox.Morph;
-using ABox.Client.Ui.Core.Auth;
 using ABox.Client.Ui.Core.Data;
 using ABox.Client.Ui.Core.Theme;
 using ABox.Client.Ui.Features.Agents;
@@ -35,9 +33,8 @@ public static class AboxClientUi
     /// </summary>
     /// <param name="messageHandlerFactory">
     /// Optional per-head <see cref="HttpMessageHandler"/> for the server <see cref="HttpClient"/>.
-    /// The web head supplies one that opts API calls into credentialed cross-origin requests so the
-    /// Cloudflare Access cookie rides along (gating — <c>docs/auth-phase1-gating.md</c>); other
-    /// heads pass none and get the default handler.
+    /// The web head supplies one that tunes the browser fetch for the Access-gated same-origin API
+    /// (<c>docs/auth-phase1-gating.md</c>); other heads pass none and get the default handler.
     /// </param>
     public static IServiceCollection AddAboxClientUi(
         this IServiceCollection services,
@@ -52,10 +49,6 @@ public static class AboxClientUi
             http.BaseAddress = hostBaseAddressProvider();
             return http;
         });
-
-        // Gating seam (docs/auth-phase1-gating.md): default to "no gate" so heads without
-        // browser-cookie auth show no login UI. The web head replaces this before this call.
-        services.TryAddScoped<IAccessAuth, AlwaysAuthenticated>();
 
         // The shared server-read cache (keyed, deduped, stale-while-revalidate). Singleton so
         // every feature/widget shares one cache + one in-flight request per key.

@@ -15,9 +15,8 @@ name: Deploy production
 # a `preview:<app>` label on a PR deploys that branch to the shared `abox-previews` project.
 # Production never previews and previews never touch production — see docs/deploy-cloudflare-pages.md.
 #
-# ADD AN APP: add one row to the matrix below (its project path + Cloudflare Pages project)
-# and create the project once (`wrangler pages project create <name> --production-branch=main`).
-# Nothing else to touch.
+# ADD AN APP: add one row to the matrix below (its project path + Cloudflare Pages project).
+# Nothing else to touch — the deploy script creates the Pages project on first use.
 
 on:
   push:
@@ -33,6 +32,8 @@ jobs:
         include:
           - project_path: src/ABox.Client.Web
             pages_project: abox-app
+          - project_path: src/ABox.Client.Welcome
+            pages_project: abox-welcome
           - project_path: src/ABox.Morph.Demo
             pages_project: abox-demo
     uses: ./.github/workflows/deploy-pages.yml

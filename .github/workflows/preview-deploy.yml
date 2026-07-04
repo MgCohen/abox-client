@@ -7,6 +7,7 @@ name: Branch preview (deploy)
 # project. No label -> nothing deploys. The label VALUE picks the app:
 #   preview:demo               -> src/ABox.Morph.Demo
 #   preview:client             -> src/ABox.Client.Web
+#   preview:welcome            -> src/ABox.Client.Welcome
 #   preview:spike/doc-render   -> that literal project path (any path works)
 #
 # You set the label ONCE; pushes auto-refresh the same alias (the `synchronize` event).
@@ -56,11 +57,11 @@ jobs:
             }
             const val = pre.slice('preview:'.length).trim();
             if (!val) {
-              core.warning(`Label "${pre}" has no app value — use preview:demo, preview:client, or preview:<project path>.`);
+              core.warning(`Label "${pre}" has no app value — use preview:demo, preview:client, preview:welcome, or preview:<project path>.`);
               core.setOutput('skip', 'true');
               return;
             }
-            const aliases = { demo: 'src/ABox.Morph.Demo', client: 'src/ABox.Client.Web' };
+            const aliases = { demo: 'src/ABox.Morph.Demo', client: 'src/ABox.Client.Web', welcome: 'src/ABox.Client.Welcome' };
             const path = aliases[val] || val;   // known alias, else treat as a literal project path
             core.info(`Armed via "${pre}" -> building ${path}`);
             core.setOutput('skip', 'false');

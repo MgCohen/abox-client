@@ -42,9 +42,19 @@ COMMIT_HASH="${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || echo '')}"
 
 OUT_DIR="publish/${PAGES_PROJECT}"
 
-echo "==> Publishing ${PROJECT_PATH} (Release) -> ${OUT_DIR}"
+# Two kinds of app share this one primitive: a Blazor WASM project (has a .csproj -> dotnet
+# publish) and a plain static site (no .csproj, just a wwwroot/ -> copied as-is; e.g.
+# src/ABox.Client.Welcome). Either way the upload root ends up at ${OUT_DIR}/wwwroot.
 rm -rf "${OUT_DIR}"
-dotnet publish "${PROJECT_PATH}" -c Release -o "${OUT_DIR}"
+if compgen -G "${PROJECT_PATH}/*.csproj" > /dev/null; then
+  echo "==> Publishing ${PROJECT_PATH} (Release) -> ${OUT_DIR}"
+  dotnet publish "${PROJECT_PATH}" -c Release -o "${OUT_DIR}"
+else
+  echo "==> Static site (no .csproj): copying ${PROJECT_PATH}/wwwroot -> ${OUT_DIR}/wwwroot"
+  [ -d "${PROJECT_PATH}/wwwroot" ] || { echo "ERROR: ${PROJECT_PATH} has neither a .csproj nor a wwwroot/." >&2; exit 1; }
+  mkdir -p "${OUT_DIR}"
+  cp -r "${PROJECT_PATH}/wwwroot" "${OUT_DIR}/wwwroot"
+fi
 
 # Cloudflare Pages Functions: if the project ships a functions/ dir, place it at the deploy root
 # (alongside the static assets) so Pages compiles it. Only the web head uses this today, for the
@@ -63,6 +73,14 @@ if [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
 fi
 if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
   export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+fi
+
+# First-use convenience: create the Pages project if it doesn't exist yet (same behavior the
+# preview workflow has for abox-previews), so adding an app to the production matrix needs no
+# separate dashboard/CLI step.
+if ! wrangler pages project list 2>/dev/null | grep -qw "${PAGES_PROJECT}"; then
+  echo "==> Creating Pages project '${PAGES_PROJECT}' (production-branch=main)…"
+  wrangler pages project create "${PAGES_PROJECT}" --production-branch=main
 fi
 
 echo "==> Deploying '${PAGES_PROJECT}' (branch: ${BRANCH}) from ${OUT_DIR}/wwwroot"

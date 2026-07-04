@@ -14,7 +14,8 @@ Wrangler, with branch previews): `docs/deploy-cloudflare-pages.md`.
 **Preview any branch (label-armed) — agent how-to.** To give a PR a live preview,
 add a `preview:<app>` label to it: `preview:demo` → `src/ABox.Morph.Demo`
 (which also previews every hosted spike at `/spikes/<slug>`), `preview:client` →
-`src/ABox.Client.Web`, or `preview:<project path>` for anything else. CI then deploys it to
+`src/ABox.Client.Web`, `preview:welcome` → `src/ABox.Client.Welcome` (the public
+sign-in front door), or `preview:<project path>` for anything else. CI then deploys it to
 `https://<branch>.abox-previews.pages.dev` and comments the URL on the PR; every
 push refreshes it. Remove the label (or close/merge the PR, or delete the branch)
 to tear it down. Set/remove the label with the GitHub MCP `issue_write` tool
