@@ -1,5 +1,7 @@
 # Morph material × style — post-implementation review & action plan
 
+> **Historical.** Reviews the since-reversed matrix refactor (shared enum + `EnsureStyle` catalog). Current model: per-material tokens — see `morph-per-material-styles-plan.md`.
+
 **Reviewed:** branch `claude/pr-42-branch-umldao` (PR #44), the material × style refactor —
 phases 1–3 + steps 4 (cell decouple) and 5 (per-material tempo).
 **Method:** thermo-nuclear code-quality pass, three parallel reviewers (C#/Razor API,

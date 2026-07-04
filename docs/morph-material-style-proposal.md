@@ -1,5 +1,7 @@
 # Morph: Material × Style — Design Proposal
 
+> **Superseded.** The shared `MorphStyle` enum + `(material×style)` catalog described here were later reversed in favor of per-material style tokens. See `morph-per-material-styles-plan.md`. Kept as the historical design record.
+
 **Status:** phases 1–3 + steps 4–5 shipped (Neumorphic + Glass). The **(material, style) cell** is
 the canonical unit (§5.1) and the code matches it: each cell is its own class (`.neu-raised`,
 `.glass-raised`, …), no compound-selector piggybacking. A material may also override a style's tempo
