@@ -14,7 +14,8 @@ else
 }
 
 @code {
-    [Parameter] public MorphStyle Style { get; set; } = MorphStyle.Raised;
+    // Null (default) resolves at the surface: a MorphStyleScope cascade if present, else Neu.Raised.
+    [Parameter] public MorphStyle? Style { get; set; }
 
     [Parameter] public string? Title { get; set; }
 

@@ -1,0 +1,21 @@
+@namespace ABox.Morph
+
+@* Cascades a DEFAULT style to every MorphSurface below it: a surface with no explicit Style renders
+   in this token. "Theme this subtree" is a single wrapper instead of a Style on each surface — swap
+   the Default token to re-skin the whole subtree (e.g. flip a panel to glass), and a surface still
+   overrides locally via its own Style param. Mirrors how MorphSequence cascades a timeline; renders
+   nothing of its own. IsFixed=false so a screen can switch the default reactively (surfaces re-resolve).
+
+   Reaches the bare surfaces — MorphSurface and the generic containers (MorphPanel, MorphCard) whose
+   Style defaults to null. Role-shaped components (MorphStat/Header/Dial/Avatar/Circle/Image) pass a
+   fixed neu token by design, so they keep their look regardless of the scope; pass Style explicitly to
+   restyle one. *@
+<CascadingValue Value="Default" IsFixed="false">
+    @ChildContent
+</CascadingValue>
+
+@code {
+    [Parameter, EditorRequired] public MorphStyle Default { get; set; } = default!;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

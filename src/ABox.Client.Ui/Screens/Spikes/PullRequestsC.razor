@@ -18,7 +18,7 @@
             </div>
             @foreach (var pr in inState)
             {
-                <MorphPanel Style="MorphStyle.Inset" Class="sp-pr-obj">
+                <MorphPanel Style="Neu.Inset" Class="sp-pr-obj">
                     <div class="sp-spread">
                         <span class="sp-title">#@pr.Number</span>
                         <span class="sp-status sp-@pr.State.Cls()"><span class="sp-dot"></span>@pr.State.Label()</span>

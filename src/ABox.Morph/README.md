@@ -2,19 +2,29 @@
 
 A theme-agnostic Blazor WASM animation/transition library. One phase engine
 (`exit → await load → enter`), two triggers on it (`MorphStage<TKey>` for in-page
-swaps, `MorphRouteStage` for routes), and **one component per visual style** so
-callers never write animation or type a raw style class.
+swaps, `MorphRouteStage` for routes), and **one surface component** (`MorphSurface`)
+that renders a **style token** — so callers never write animation or type a raw
+style class.
+
+Styles are organised **per material**, not as a shared axis: each material owns a
+free-form namespace of its own style tokens (`Neu.Raised/Inset/Cutout`,
+`Glass.Floaty/Tint/Well`). A token carries everything it needs — its material, cell
+class, motion, and structure — so a style *implies* its material; there is no
+`(material × style)` matrix to validate. (See
+`docs/morph-per-material-styles-plan.md`.)
 
 Layout mirrors that split:
 
 ```
 Engine/   the phase machine (MorphStageBase + the two triggers), MorphShape,
           interop, options, the TransitionDefinition + Rect records
-Surface/  MorphStyle (the closed enum) + MorphSurface (type-safe dispatch)
-Styles/   one folder per style: <X>/Morph<X>.razor + <X>Style.cs (values + AddX)
+Surface/  MorphStyle (the style token) + MorphSurface (renders it) + MorphStyleScope
+          (default-style cascade) + Neu / Glass (the per-material token namespaces)
+Styles/   the neu cell CSS (raised/inset/cutout) — sources for the bundle
+Material/ MorphMaterial (the substrate enum) + the mat-* role tokens + glass cell CSS
 Layout/   MorphLayout — the rearrange engine (FLIP + per-item appearance), beside the phase one
 Sequence/ MorphSequence + MorphTimeline — opt-in per-screen storyboard over the phase engine
-wwwroot/  theme.css + morph.css (engine) + one stylesheet per style
+wwwroot/  the generated morph.bundle.css (theme + engine + every style, concatenated)
 ```
 
 ## Setup
@@ -24,7 +34,7 @@ builder.Services.AddMorph(o =>
 {
     o.LoadTimeout = 10_000;   // async-gate budget (ms) before a load is treated as failed
     o.SwapDelay = 0;          // optional hold (ms) at the empty midpoint, between exit and enter
-});   // composes raised + inset + cutout
+});   // nothing per-style to register — a style is a token, not a DI entry
 
 var host = builder.Build();
 await host.Services.DetectReducedMotionAsync();           // one matchMedia read; see "Reduced motion"
@@ -34,72 +44,79 @@ await host.RunAsync();
 Reference the bundled CSS from `index.html` (no JS wiring needed):
 
 ```html
-<link rel="stylesheet" href="_content/ABox.Morph/theme.css" />
-<link rel="stylesheet" href="_content/ABox.Morph/raised.css" />
-<link rel="stylesheet" href="_content/ABox.Morph/inset.css" />
-<link rel="stylesheet" href="_content/ABox.Morph/cutout.css" />
-<link rel="stylesheet" href="_content/ABox.Morph/morph.css" />
+<link rel="stylesheet" href="_content/ABox.Morph/morph.bundle.css" />
 ```
 
-`theme.css` is one theme (design tokens + the `@property --lift` registration);
-`morph.css` is the engine (stage layout); each **style** ships its own stylesheet
-(class + keyframes + the phase rules that key off `data-phase`). Swap the theme
-without touching the engine.
+The bundle is a build-time concatenation of every co-located `.css` source: the
+theme (design tokens + the `@property --lift` registration), the engine (stage
+layout), and every style's cell + keyframes + `data-phase` rules. Swap the theme
+tokens without touching the engine.
 
 ## Using a style
 
-Every style is a thin component over `MorphShape`; the call site is uniform no
-matter how gnarly the style's internals are. Nest freely — each renders a
-`.morph-item` and joins the depth-staggered ripple:
+`MorphSurface` renders a **style token** onto a `.morph-item`; the call site is
+uniform no matter how gnarly the style's internals are. Nest freely — each joins
+the depth-staggered ripple:
 
 ```razor
-<MorphRaised Class="card">
-    <MorphInset Class="inner">…</MorphInset>
-</MorphRaised>
+<MorphSurface Style="@Neu.Raised" Class="card">
+    <MorphSurface Style="@Neu.Inset" Class="inner">…</MorphSurface>
+</MorphSurface>
 
-<MorphCutout Class="panel">…</MorphCutout>   @* a hole that opens from a point *@
+<MorphSurface Style="@Neu.Cutout" Class="panel">…</MorphSurface>   @* a hole that opens from a point *@
+<MorphSurface Style="@Glass.Floaty" Class="card">…</MorphSurface>  @* a frosted floating pane *@
+```
+
+The token is a plain value, so a *changeable* look is just a variable — no
+`DynamicComponent`:
+
+```razor
+<MorphSurface Style="_style" Class="card">…</MorphSurface>   @* _style is a MorphStyle *@
 ```
 
 `Class` is a **size/role modifier** (`card`, `tile`, `wide`) — never a `neu-*`
-identity class, which the component owns. Each style brings its own motion
-(raised rises from flat, inset presses in, cut-out opens from a point); they are
+identity class, which the token owns. Each style brings its own motion (raised
+rises from flat, glass frosts in, cut-out opens from a point); they are
 independent, not poles of one transition.
 
-### Variable style — `MorphSurface`
+### Theming a subtree — `MorphStyleScope`
 
-When a single spot needs a *changeable* look, `MorphSurface` maps a `MorphStyle`
-to the right component via a compile-checked switch expression (not
-`DynamicComponent` — the set is closed and homogeneous):
+To default a whole subtree to one style, cascade a token; a surface with no `Style`
+inherits it, and any surface still overrides locally. Swap the token to re-skin the
+subtree (e.g. flip a panel to glass):
 
 ```razor
-<MorphSurface Style="@_style" Class="card">…</MorphSurface>
+<MorphStyleScope Default="@Glass.Floaty">
+    <MorphSurface Class="card">…</MorphSurface>              @* renders glass-floaty *@
+    <MorphSurface Style="@Glass.Well" Class="card">…</MorphSurface>   @* local override *@
+</MorphStyleScope>
 ```
+
+With no scope and no explicit `Style`, a surface falls back to the library default
+(`Neu.Raised`).
 
 ## Adding a style
 
-A new style is one self-contained folder under `Styles/` plus two one-line edits:
+A style is a token plus a CSS cell — no engine code, no DI, no matrix:
 
-1. `Styles/<X>/Morph<X>.razor` — wrap `MorphShape`, stamping the **cell class** for the
-   resolved material (+ any scaffold divs the look needs; see the cut-out), and project the
-   material-aware timing:
-   `Class="@($"{ResolvedMaterial.CellClass(<X>Style.Name)} {Class}")"` and
-   `Vars="@Options.Resolve(ResolvedMaterial, <X>Style.Name).Vars"`.
-2. `wwwroot/<x>.css` — the default material's cell recipe `.neu-<x>`, its `@keyframes`, and the
-   phase rules: `.morph-stage[data-phase="exit"|"enter"] .neu-<x> { animation: … var(--enter-dur) … }`.
-   A second material adds its own peer cell `.<mat>-<x>` (e.g. `.glass-<x>`) — disjoint, never a
-   compound override of `.neu-<x>` (proposal §5.1).
-3. `Styles/<X>/<X>Style.cs` — a `TransitionDefinition` (timing/easing only; its
-   `Vars` emit generic `--enter-dur`/`--exit-dur`/`--layer`/`--scatter`/eases) and
-   an `AddX()` that calls `AddTransition(...)`. A material may override this style's tempo with
-   `AddMaterialTransition(<material>, …)` (§7.1); `Resolve(material, style)` prefers it, else the default.
-4. Add the enum value to `MorphStyle` and a switch arm to `MorphSurface`; compose
-   `AddX()` into `AddMorph`.
+1. **Token** — add a `MorphStyle` to the material's namespace (`Neu` / `Glass`, in
+   `Surface/`), carrying its material, name, cell class, its own `TransitionDefinition`
+   (timing/easing; `Vars` emit generic `--enter-dur`/`--exit-dur`/`--scatter`/eases),
+   and `MorphStructure.Cutout` if it needs the aperture frame. A new material is a
+   value on the `MorphMaterial` enum plus its own token class.
+2. **Cell CSS** — the recipe for the token's cell class `.<mat>-<x>`, its `@keyframes`,
+   the phase rules (`.morph-stage[data-phase="exit"|"enter"] .<mat>-<x> { animation: … var(--enter-dur) … }`),
+   and a `prefers-reduced-motion` guard. Cells are disjoint peers — never a compound
+   override of another material's cell. Author it as any `.css` under the project; the
+   build bundles it.
 
-**Timing is per-style, per-subtree.** Each style component projects its own
-`TransitionDefinition.Vars` onto the `.morph-item` it renders (via a `MorphShape`
-`Vars` passthrough), so `var(--enter-dur)` resolves to *that style's* value even
-when a single stage mixes raised + inset + cut-out. The stage emits only
-`--max-depth`.
+That's it — `MorphSurface` reads the token; the gallery (`/styles` in the demo)
+picks it up straight off the `Neu` / `Glass` namespaces.
+
+**Timing is per-style, per-subtree.** Each token projects its own
+`TransitionDefinition.Vars` onto the `.morph-item` `MorphSurface` renders, so
+`var(--enter-dur)` resolves to *that style's* value even when a single stage mixes
+raised + inset + cut-out + glass. The stage emits only `--max-depth`.
 
 ## How a phase completes
 
@@ -222,12 +239,12 @@ tag each surface with the step it belongs to:
 <MorphStage Screen="_screen">
     <ChildContent Context="screen">
         <MorphSequence Steps="@Intro">
-            <MorphSurface Step="bg"     Style="MorphStyle.Inset">@background</MorphSurface>
-            <MorphSurface Step="header" Style="MorphStyle.Raised">@title</MorphSurface>
+            <MorphSurface Step="bg"     Style="@Neu.Inset">@background</MorphSurface>
+            <MorphSurface Step="header" Style="@Neu.Raised">@title</MorphSurface>
 
             @foreach (var c in cards)   @* a group: all share one step, so they enter together *@
             {
-                <MorphSurface Step="cards" Style="MorphStyle.Raised">@c.Title</MorphSurface>
+                <MorphSurface Step="cards" Style="@Neu.Raised">@c.Title</MorphSurface>
             }
 
             <MorphSurface>@footer</MorphSurface>   @* no Step → default depth morph *@
@@ -254,10 +271,9 @@ paint — it fires on the enter/exit phase, i.e. when `MorphStage.Screen` change
 `_screen`) or a `MorphRouteStage` navigates. Drop it into a page with a static `Screen`
 and you'll see the settled screen with nothing to play; change `Screen` to replay it.
 
-`Step` lives on `MorphSurface` and on each style component
-(`MorphRaised`/`MorphInset`/`MorphCutout`). A surface with no `Step`, or a name the
-timeline doesn't carry, falls back to the default morph — so scripted and unscripted
-items mix freely on one screen.
+`Step` lives on `MorphSurface`. A surface with no `Step`, or a name the timeline
+doesn't carry, falls back to the default morph — so scripted and unscripted items mix
+freely on one screen.
 
 ### Timing — auto-chain, waits, explicit offsets
 

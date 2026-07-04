@@ -38,7 +38,7 @@ There are two ways a thing gets the neumorphic look, and they are **not**
 interchangeable:
 
 - **Staged surfaces** — `MorphPanel / Card / Stat / Image / Circle / Dial-gauge` compose
-  `MorphSurface → MorphRaised | MorphInset | MorphCutout → MorphShape`. `MorphShape`
+  `MorphSurface → MorphShape` (MorphSurface renders a style token directly). `MorphShape`
   (`Engine/MorphShape.razor`) makes the element **participate in the animation stage**: it
   calls `Stage?.Report()`, emits `--depth` / `--rand`, and wraps content in a `.morph-item`
   div. Its shadow (`.neu-raised` / `.neu-inset`, in `Styles/Raised/raised.css` /
@@ -54,7 +54,7 @@ interchangeable:
 **All interactive controls are control atoms.** A control is persistent (it doesn't
 enter/leave a layout grid), so it must not be a staged surface. Critically, the two
 families are different **visual scales** (control bevels are ~3–4px, surface bevels
-~5–10px), so a control cannot just reuse `MorphInset` — it would get the wrong, oversized
+~5–10px), so a control cannot just reuse an inset surface — it would get the wrong, oversized
 bevel. Controls need **control-scale primitives**, which today don't exist as shared
 tokens; each atom re-derives them. That gap is what Phase 0 fixes.
 
@@ -196,14 +196,14 @@ Small, unrelated to the controls; parallelizable with everything (even before Ph
 
 **PR-1:**
 
-1. **Collapse `MorphAvatar` onto `MorphCircle`.** Today `MorphAvatar.razor` wraps
-   `MorphInset` and `avatar.css` re-declares round-surface geometry (`border-radius:50%`,
+1. **Collapse `MorphAvatar` onto `MorphCircle`.** Today `MorphAvatar.razor` wraps a
+   `Neu.Inset` surface and `avatar.css` re-declares round-surface geometry (`border-radius:50%`,
    `flex:0 0 auto`, `padding:0`, centered, `overflow:hidden`) that **duplicates**
    `circle.css`. The doc/comments already call avatar "the inset specialization of
    MorphCircle" — make that real:
    ```razor
    @* MorphAvatar.razor *@
-   <MorphCircle Style="MorphStyle.Inset" Class="@($"morph-avatar {Class}")">@ChildContent</MorphCircle>
+   <MorphCircle Style="@Neu.Inset" Class="@($"morph-avatar {Class}")">@ChildContent</MorphCircle>
    ```
    `avatar.css` then keeps only the deltas (smaller default size, `font-size`); geometry lives
    solely in `circle.css`.

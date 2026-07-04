@@ -1,38 +1,32 @@
 /* Material: Glass — a translucent, backdrop-blurred frosted pane.
  *
- * The second material on the material × style axis (docs/morph-material-style-proposal.md §5, §7).
- * It re-skins the SAME style components (Raised, Cutout) neumorphic uses — no new components, no
- * engine change. Each (material, style) pair is its own CELL: glass renders as `.glass-raised` and
- * `.glass-cutout`, peers of neu's `.neu-raised` / `.neu-cutout`. They share the style *name* (the API
- * a caller writes) but NOT an implementation — disjoint classes, no shared base, no cross-reference.
+ * The second Morph material (docs/morph-per-material-styles-plan.md). Glass owns its OWN styles —
+ * `.glass-floaty` (a floating pane) and `.glass-well` (a frosted cut-out floor) — not a re-skin of
+ * neu's raised/inset/cutout. A style belongs to one material, so these cells never land on the same
+ * element as a `.neu-*` cell and never fight on specificity: no `!important`, no compound reach-arounds.
+ * A MorphSurface stamps the style token's cell class → this CSS paints it.
  *
- * Why peers and not overrides: a surface is only ever one cell, so `.glass-raised` and `.neu-raised`
- * never land on the same element and never fight on specificity — order-independent, no `!important`,
- * no compound `.mat-x.neu-y` reach-arounds. A material is selected (MorphMaterialScope cascade or a
- * per-surface Material param) → the style component stamps that material's cell class → this CSS
- * paints it. Neumorphic surfaces never match these rules.
- *
- * Layering (§5/§7): `.mat-glass` (Tier 2) binds the shared surface *role tokens* from the glass
- * palette; the cells (Tier 3) consume those role tokens for the shared bits and reach the glass-only
- * palette (`--glass-rim/edge/depth/text`) directly for the rest. ALL of glass's motion (glass-in/out
- * — opacity + blur + scale, NOT neu's `--lift`) is cell-owned and lives here. Palette values are
- * theme tokens (`--glass-*`, theme.css / theme.dark.css), so dark mode is a token swap, like neu. */
+ * Layering: `.mat-glass` (Tier 2) binds the shared surface *role tokens* from the glass palette; the
+ * cells (Tier 3) consume those for the shared bits and reach the glass-only palette
+ * (`--glass-rim/edge/depth/text`) directly for the rest. ALL of glass's motion (glass-in/out —
+ * opacity + blur + scale, NOT neu's `--lift`) is cell-owned and lives here. Palette values are theme
+ * tokens (`--glass-*`, theme.css / theme.dark.css), so dark mode is a token swap, like neu. */
 
 /* ── Tier 2 — bind the shared surface role tokens from the glass palette ──────
    A role token earns its place when more than one cell reads it: `--surface-fill` and
-   `--surface-blur` are both consumed by glass-raised AND glass-cutout, so the seam carries them.
+   `--surface-blur` are both consumed by glass-floaty AND glass-well, so the seam carries them.
    The glass-only inputs (rim, edge, depth, text) have a single consumer each, so routing them
    through a `--surface-*` alias would be indirection with no second reader — the cells read those
-   straight from the palette. The vocabulary is opt-in, not a fixed full set (§5.3). */
+   straight from the palette. */
 .mat-glass {
     --surface-fill: var(--glass-fill);
     --surface-blur: var(--glass-blur);
 }
 
-/* ── Cell: Glass · Raised — a floating frosted pane ──────────────────────────
+/* ── Style: Glass · Floaty — a floating frosted pane ─────────────────────────
    A translucent fill, a backdrop blur, a bright rim and a soft drop shadow. Content reads light on
    the dark frost (the cell owns its content contrast, as the cut-out floor does). */
-.glass-raised {
+.glass-floaty {
     background: var(--surface-fill);
     -webkit-backdrop-filter: blur(var(--surface-blur));
     backdrop-filter: blur(var(--surface-blur));
@@ -45,9 +39,9 @@
 }
 
 /* The glass enter/exit form — opacity + backdrop blur + a small settle scale. No `--lift`: glass has
-   no neumorphic shadow to grow, so "appearing" is the frost resolving in, not a bevel rising (§7c).
-   The `both` fill with only a `from`/`to` keyframe animates to/from the element's own settled blur,
-   so it tracks `--surface-blur` without restating it. */
+   no neumorphic shadow to grow, so "appearing" is the frost resolving in, not a bevel rising. The
+   `both` fill with only a `from`/`to` keyframe animates to/from the element's own settled blur, so it
+   tracks `--surface-blur` without restating it. */
 @keyframes glass-in {
     from {
         opacity: 0;
@@ -66,7 +60,7 @@
     }
 }
 
-/* Glass · Raised owns its motion on the SAME phase/layout selectors neu-raised uses, consuming the
+/* Glass · Floaty owns its motion on the SAME phase/layout selectors neu surfaces use, consuming the
    same choreography vars (--enter-dur / --exit-dur / --morph-delay / eases) the engine emits — only
    the keyframes differ. The phase machine drives FIVE non-idle phases (MorphStageBase.cs): exit,
    flatten, pre, enter, rise. A fresh entrant reaches the screen via TWO routes — Entering (sync
@@ -77,22 +71,22 @@
    FLIP transforms only survivors and never entrants, and only entrants ramp blur here, so
    backdrop-filter is never animated together with a FLIP transform on the same element (the
    expensive case). If low-end Android janks, swap the blur ramp for a flat fill in glass-in/out. */
-.morph-stage[data-phase="exit"] .glass-raised {
+.morph-stage[data-phase="exit"] .glass-floaty {
     animation: glass-out var(--exit-dur) var(--exit-ease) both;
     animation-delay: calc(var(--morph-delay) + var(--shell-hold, 0ms));
 }
 
-.morph-stage[data-phase="enter"] .glass-raised {
+.morph-stage[data-phase="enter"] .glass-floaty {
     animation: glass-in var(--enter-dur) var(--enter-ease) both;
     animation-delay: var(--morph-delay);
 }
 
-.morph-stage[data-phase="flatten"] .glass-raised {
+.morph-stage[data-phase="flatten"] .glass-floaty {
     animation: glass-out var(--exit-dur) var(--exit-ease) both;
     animation-delay: var(--morph-delay);
 }
 
-.morph-stage[data-phase="rise"] .glass-raised {
+.morph-stage[data-phase="rise"] .glass-floaty {
     animation: glass-in var(--enter-dur) var(--enter-ease) both;
     animation-delay: var(--morph-delay);
 }
@@ -100,52 +94,125 @@
 /* Pre-entrance hold: neu shows a flat (shadowless) card here; glass's identity is its translucency,
    so its neutral pre-state is simply hidden — it then fades + frosts in on rise (glass-in's `from`
    is also opacity 0, so the pre→rise handoff has no jump). */
-.morph-stage[data-phase="pre"] .glass-raised {
+.morph-stage[data-phase="pre"] .glass-floaty {
     opacity: 0;
 }
 
 /* Layout transition — per item (see raised.css). */
-.morph-item-enter .glass-raised {
+.morph-item-enter .glass-floaty {
     animation: glass-in var(--enter-dur) var(--enter-ease) both;
     animation-delay: var(--morph-delay, 0ms);
 }
 
-.morph-item-exit .glass-raised {
+.morph-item-exit .glass-floaty {
     animation: glass-out var(--exit-dur) var(--exit-ease) both;
     animation-delay: var(--morph-delay, 0ms);
 }
 
 /* Content reveal — the children fade with the pane. The keyframes (morph-content-in/out) are shared
-   and material-blind; the trigger is cell-owned (glass-raised no longer borrows neu-raised's), so it
-   is restated here against the same vars. This is the documented duplication of the peer model (§10):
-   a raised cell fully owns its motion, content included. */
-.morph-stage[data-phase="exit"] .glass-raised > *:not(.morph-item):not(.morph-custom) {
+   and material-blind; the trigger is cell-owned (glass-floaty owns its motion, content included), so
+   it is restated here against the same vars. */
+.morph-stage[data-phase="exit"] .glass-floaty > *:not(.morph-item):not(.morph-custom) {
     animation: morph-content-out calc(var(--exit-dur) * var(--content-lead)) var(--exit-ease) both;
     animation-delay: var(--morph-delay);
 }
 
-.morph-stage[data-phase="enter"] .glass-raised > *:not(.morph-item):not(.morph-custom) {
+.morph-stage[data-phase="enter"] .glass-floaty > *:not(.morph-item):not(.morph-custom) {
     animation: morph-content-in calc(var(--enter-dur) * var(--content-trail)) var(--enter-ease) both;
     animation-delay: calc(var(--morph-delay) + var(--enter-dur) * (1 - var(--content-trail)));
 }
 
-.morph-item-enter .glass-raised > *:not(.morph-item):not(.morph-custom) {
+.morph-item-enter .glass-floaty > *:not(.morph-item):not(.morph-custom) {
     animation: morph-content-in calc(var(--enter-dur) * var(--content-trail)) var(--enter-ease) both;
     animation-delay: calc(var(--morph-delay, 0ms) + var(--enter-dur) * (1 - var(--content-trail)));
 }
 
-.morph-item-exit .glass-raised > *:not(.morph-item):not(.morph-custom) {
+.morph-item-exit .glass-floaty > *:not(.morph-item):not(.morph-custom) {
     animation: morph-content-out calc(var(--exit-dur) * var(--content-lead)) var(--exit-ease) both;
     animation-delay: var(--morph-delay, 0ms);
 }
 
-/* ── Cell: Glass · Cutout — the floor itself becomes frosted ─────────────────
-   The aperture motion (clip-path open/close on the floor + ring) is the cutout STYLE's neutral
-   structure, so it is reused unchanged from cutout.css (`.morph-cutout`) — this cell only re-skins
-   the floor surface and the ring. The neutral floor already lights its own content white, which
-   suits the dark frost, so that is left as-is. There is no neu bevel `::before` to cancel: that
-   decoration is scoped to `.neu-cutout` and a glass cutout simply never grows one. */
-.glass-cutout .cutout-floor {
+/* ── Style: Glass · Tint — an accent-tinted, sheened pane ────────────────────
+   A clearer, thinner cousin of Floaty: the accent bleeds into the frost, a diagonal specular sheen
+   runs across the top-left, and an inner accent glow replaces Floaty's drop shadow — so it sits flush
+   rather than floating. Its own static look; glass's shared frost-in/out motion (the flat-glass
+   signature) on the same phase/layout selectors. color-mix keeps the tint theme-adaptive (the target
+   is Chromium — WebView2 / web / demo). */
+.glass-tint {
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.03) 42%),
+        color-mix(in srgb, var(--accent) 24%, var(--glass-fill));
+    -webkit-backdrop-filter: blur(calc(var(--surface-blur) * 0.6));
+    backdrop-filter: blur(calc(var(--surface-blur) * 0.6));
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--glass-edge));
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.5),
+        inset 0 0 26px color-mix(in srgb, var(--accent) 20%, transparent);
+    color: var(--glass-text);
+    --text-muted: rgba(243, 241, 255, 0.7);
+}
+
+.morph-stage[data-phase="exit"] .glass-tint {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: calc(var(--morph-delay) + var(--shell-hold, 0ms));
+}
+
+.morph-stage[data-phase="enter"] .glass-tint {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="flatten"] .glass-tint {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="rise"] .glass-tint {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="pre"] .glass-tint {
+    opacity: 0;
+}
+
+.morph-item-enter .glass-tint {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+.morph-item-exit .glass-tint {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+.morph-stage[data-phase="exit"] .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-out calc(var(--exit-dur) * var(--content-lead)) var(--exit-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="enter"] .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-in calc(var(--enter-dur) * var(--content-trail)) var(--enter-ease) both;
+    animation-delay: calc(var(--morph-delay) + var(--enter-dur) * (1 - var(--content-trail)));
+}
+
+.morph-item-enter .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-in calc(var(--enter-dur) * var(--content-trail)) var(--enter-ease) both;
+    animation-delay: calc(var(--morph-delay, 0ms) + var(--enter-dur) * (1 - var(--content-trail)));
+}
+
+.morph-item-exit .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-out calc(var(--exit-dur) * var(--content-lead)) var(--exit-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+/* ── Style: Glass · Well — the cut-out floor itself becomes frosted ──────────
+   Well rides the shared cut-out aperture structure (the clip-path open/close on the floor + ring is
+   material-neutral, in cutout.css under `.morph-cutout`) — this cell only re-skins the floor surface
+   and the ring. The neutral floor already lights its own content white, which suits the dark frost.
+   There is no neu bevel `::before` to cancel: that decoration is scoped to `.neu-cutout`, and a glass
+   deep floor simply never grows one. */
+.glass-well .cutout-floor {
     background:
         linear-gradient(150deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02)),
         var(--surface-fill);
@@ -153,22 +220,28 @@
     backdrop-filter: blur(var(--surface-blur));
 }
 
-.glass-cutout .cutout-ring {
+.glass-well .cutout-ring {
     box-shadow:
         inset 0 1px 0 var(--glass-rim),
         inset 0 0 0 1px var(--glass-edge);
 }
 
-/* Reduced-motion — glass-raised's motion is cell-owned, so kill its keyframes here. (Glass-cutout's
-   motion is the neutral aperture on `.morph-cutout`, already guarded in cutout.css, so it needs no
-   entry.) */
+/* Reduced-motion — the flat glass panes (floaty, tint) own their frost motion, so kill its keyframes
+   here. (Glass-deep's motion is the neutral aperture on `.morph-cutout`, already guarded in cutout.css,
+   so it needs no entry.) */
 @media (prefers-reduced-motion: reduce) {
-    .morph-stage .glass-raised,
-    .morph-stage .glass-raised > *:not(.morph-item),
-    .morph-item-enter .glass-raised,
-    .morph-item-exit .glass-raised,
-    .morph-item-enter .glass-raised > *:not(.morph-item),
-    .morph-item-exit .glass-raised > *:not(.morph-item) {
+    .morph-stage .glass-floaty,
+    .morph-stage .glass-floaty > *:not(.morph-item),
+    .morph-item-enter .glass-floaty,
+    .morph-item-exit .glass-floaty,
+    .morph-item-enter .glass-floaty > *:not(.morph-item),
+    .morph-item-exit .glass-floaty > *:not(.morph-item),
+    .morph-stage .glass-tint,
+    .morph-stage .glass-tint > *:not(.morph-item),
+    .morph-item-enter .glass-tint,
+    .morph-item-exit .glass-tint,
+    .morph-item-enter .glass-tint > *:not(.morph-item),
+    .morph-item-exit .glass-tint > *:not(.morph-item) {
         animation: none !important;
     }
 }

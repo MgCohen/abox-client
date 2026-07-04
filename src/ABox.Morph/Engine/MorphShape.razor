@@ -13,10 +13,10 @@
     // --seq-* is emitted → the item keeps the default random-depth delay (engine.css).
     [CascadingParameter] private MorphTimeline? Timeline { get; set; }
 
-    // The resolved material to render in. Resolution (explicit param → MorphMaterialScope cascade →
-    // default Neumorphic) is the surface's concern and happens in the style component above; the host
-    // is handed the answer and only stamps its role-token class (Material/mat-*.css). Purely additive
-    // to the class string — FLIP and the phase machine never read it.
+    // The resolved material to render in. Resolution (the style token → its material) is the surface's
+    // concern and happens in MorphSurface above; the host is handed the answer and only stamps its
+    // role-token class (Material/mat-*.css). Purely additive to the class string — FLIP and the phase
+    // machine never read it.
     [Parameter] public MorphMaterial Material { get; set; }
 
     private string MaterialClass => Material.CssClass();

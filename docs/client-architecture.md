@@ -32,10 +32,9 @@ ABox.Client.Ui/
 
 With one feature this is invisible. It breaks down on the second feature, and it is
 inconsistent with the rest of the repo, which is deliberately **vertical-sliced**:
-the server is `ABox.Features.Projects.*`; the Morph library co-locates each slice
-(`Styles/Cutout/{MorphCutout.razor, cutout.css, CutoutStyle.cs}`) and its own design
-doc (D3) states *"everything a style is lives in one folder."* The client UI is the
-only place that still files by-type.
+the server is `ABox.Features.Projects.*`; the Morph library co-locates each component
+slice (`Components/Button/{MorphButton.razor, button.css}`) with its own CSS beside it.
+The client UI is the only place that still files by-type.
 
 Two further gaps for the next feature:
 

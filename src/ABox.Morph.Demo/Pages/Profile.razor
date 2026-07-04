@@ -2,38 +2,38 @@
 @layout ShowcaseLayout
 @namespace ABox.Morph.Demo.Pages
 
-<MorphRaised Class="page-head">
+<MorphSurface Style="@Neu.Raised" Class="page-head">
     <h1 class="page-title">Profile</h1>
     <p class="page-sub">One deep tree — depth-3 stagger inside a single route.</p>
-</MorphRaised>
+</MorphSurface>
 
-<MorphRaised Class="card">
+<MorphSurface Style="@Neu.Raised" Class="card">
     <div class="row">
-        <MorphInset Class="circle big">JD</MorphInset>
+        <MorphSurface Style="@Neu.Inset" Class="circle big">JD</MorphSurface>
         <div class="col">
             <h2>Jordan Doe</h2>
             <span class="muted">depth-0 hero · nested sections below</span>
         </div>
     </div>
 
-    <MorphInset Class="inner">
+    <MorphSurface Style="@Neu.Inset" Class="inner">
         <strong>About</strong>
         <p class="lead">A nested inset section (depth 1) that carries its own nested leaf.</p>
-        <MorphRaised Class="leaf">
+        <MorphSurface Style="@Neu.Raised" Class="leaf">
             <span>depth-2 raised leaf</span>
-            <MorphInset Class="leaf small">depth-3 inset leaf</MorphInset>
-        </MorphRaised>
-    </MorphInset>
+            <MorphSurface Style="@Neu.Inset" Class="leaf small">depth-3 inset leaf</MorphSurface>
+        </MorphSurface>
+    </MorphSurface>
 
-    <MorphInset Class="inner">
+    <MorphSurface Style="@Neu.Inset" Class="inner">
         <strong>Media</strong>
         <img class="thumb neu-raised" src="@Banner" alt="banner" />
         <div class="btn-row">
             <button class="btn primary">Follow</button>
             <button class="btn">Message</button>
         </div>
-    </MorphInset>
-</MorphRaised>
+    </MorphSurface>
+</MorphSurface>
 
 @code {
     private const string Banner =

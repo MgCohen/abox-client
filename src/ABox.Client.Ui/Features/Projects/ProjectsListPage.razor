@@ -22,7 +22,7 @@
     <MorphGrid Columns="3">
         @for (var i = 0; i < 3; i++)
         {
-            <MorphPanel Style="MorphStyle.Inset">
+            <MorphPanel Style="Neu.Inset">
                 <span class="muted">Loading…</span>
             </MorphPanel>
         }
@@ -30,7 +30,7 @@
 }
 else if (_error is not null)
 {
-    <MorphPanel Style="MorphStyle.Inset">
+    <MorphPanel Style="Neu.Inset">
         <strong>Couldn't reach the server</strong>
         <span class="muted">@_error</span>
         <div class="btn-row">
@@ -40,7 +40,7 @@ else if (_error is not null)
 }
 else if (_projects is null || _projects.Length == 0)
 {
-    <MorphPanel Style="MorphStyle.Inset">
+    <MorphPanel Style="Neu.Inset">
         <strong>No projects</strong>
         <span class="muted">The server returned an empty list.</span>
     </MorphPanel>

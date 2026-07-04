@@ -1,7 +1,6 @@
 namespace ABox.Morph;
 
 public sealed record TransitionDefinition(
-    string Name,
     int ExitMs,
     int EnterMs,
     int DepthStep,

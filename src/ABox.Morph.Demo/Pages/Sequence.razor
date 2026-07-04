@@ -2,14 +2,14 @@
 @layout ShowcaseLayout
 @namespace ABox.Morph.Demo.Pages
 
-<MorphRaised Class="page-head">
+<MorphSurface Style="@Neu.Raised" Class="page-head">
     <h1 class="page-title">Storyboard · MorphSequence</h1>
     <p class="page-sub">Script one screen's order instead of the default random-depth morph:
         background first, then the header, a beat, then the card group. The footer carries no
         <code>Step</code>, so it still morphs by depth. Untagged screens are unchanged.</p>
-</MorphRaised>
+</MorphSurface>
 
-<MorphRaised Class="section-head">
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">Replay · pick a direction, then replay the transition</h2>
     <div class="btn-row">
         <button class="swap" @onclick="Replay">Replay</button>
@@ -20,18 +20,18 @@
     </div>
     <p class="page-sub">Enter scripts the entrance (exit = default melt); Reverse mirrors it on the
         way out; Both runs an independent exit timeline; Exit scripts only the leave.</p>
-</MorphRaised>
+</MorphSurface>
 
 <div class="seq-stage">
 <MorphStage Screen="_replay">
     <ChildContent Context="gen">
         <MorphSequence Direction="_direction" Steps="Steps" ExitSteps="ExitSteps">
-            <MorphSurface Step="bg" Style="MorphStyle.Inset" Class="card seq-bg">
+            <MorphSurface Step="bg" Style="Neu.Inset" Class="card seq-bg">
                 <h2>Background</h2>
                 <p class="muted">Step "bg" · enters first</p>
             </MorphSurface>
 
-            <MorphSurface Step="header" Style="MorphStyle.Raised" Class="card">
+            <MorphSurface Step="header" Style="Neu.Raised" Class="card">
                 <h2>Header</h2>
                 <p class="muted">Step "header" · after bg</p>
             </MorphSurface>
@@ -39,14 +39,14 @@
             <div class="seq-cards">
                 @foreach (var c in Cards)
                 {
-                    <MorphSurface Step="cards" Style="MorphStyle.Raised" Class="card">
+                    <MorphSurface Step="cards" Style="Neu.Raised" Class="card">
                         <h2>@c</h2>
                         <p class="muted">Step "cards" · after the beat</p>
                     </MorphSurface>
                 }
             </div>
 
-            <MorphSurface Style="MorphStyle.Cutout" Class="card">
+            <MorphSurface Style="Neu.Cutout" Class="card">
                 <h2>Footer</h2>
                 <p class="muted">No Step · default depth morph</p>
             </MorphSurface>

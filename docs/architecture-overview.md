@@ -54,28 +54,23 @@ handed to it; a "component" is markup composed *inside* it. Depth is discovered 
 nesting (the cascading `MorphStageContext`), so a style never hard-codes how deep it
 sits.
 
-### `MorphSurface` — type-safe dispatch (the one central edit per style)
+### `MorphSurface` — renders a style token (the one surface entry point)
 [`Surface/MorphSurface.razor`](../src/ABox.Morph/Surface/MorphSurface.razor)
 
 ```razor
-@(Style switch {
-    MorphStyle.Cutout => CutoutFrag,
-    MorphStyle.Inset  => InsetFrag,
-    _                 => RaisedFrag,
-})
+<MorphShape Class="@HostClass" Material="Resolved.Material" Vars="@Resolved.Transition.Vars">
+    @* a cut-out style renders the aperture frame; a flat style renders children directly *@
+</MorphShape>
 ```
 
-### A style is a self-contained vertical slice that self-registers
-[`Styles/Raised/RaisedStyle.cs`](../src/ABox.Morph/Styles/Raised/RaisedStyle.cs) +
-`MorphRaised.razor` + `raised.css` live in one folder:
-
-```csharp
-public static IServiceCollection AddRaised(this IServiceCollection s) => s.AddTransition(Transition);
-```
-
-composed once in
-[`ServiceCollectionExtensions.cs`](../src/ABox.Morph/ServiceCollectionExtensions.cs):
-`AddRaised().AddInset().AddCutout()`.
+### A style is a self-contained token, grouped by material
+A style is a `MorphStyle` record carrying its material, cell class, motion, and structure — grouped
+into per-material namespaces ([`Surface/Neu.cs`](../src/ABox.Morph/Surface/Neu.cs),
+[`Surface/Glass.cs`](../src/ABox.Morph/Surface/Glass.cs)) whose CSS cells live under `Styles/` and
+`Material/`. There is no shared style enum and no `(material × style)` catalog — a style *implies* its
+material, so illegal pairs are unrepresentable. Adding a style is a token plus its CSS cell (no DI
+registration). See [`docs/morph-per-material-styles-plan.md`](morph-per-material-styles-plan.md) and
+the [Morph README](../src/ABox.Morph/README.md).
 
 ### The guarantee that makes styles scale: the engine is *correct by construction*
 The engine never counts elements or knows a style's keyframes — it awaits the

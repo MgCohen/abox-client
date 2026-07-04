@@ -1,0 +1,88 @@
+@page "/glass"
+@layout ShowcaseLayout
+@namespace ABox.Morph.Demo.Pages
+
+<MorphSurface Style="@Neu.Raised" Class="page-head">
+    <h1 class="page-title">Glass</h1>
+    <p class="page-sub">A second <em>material</em> with its own styles — <code>Glass.Floaty</code> (a floating pane), <code>Glass.Tint</code> (an accent-tinted pane) and <code>Glass.Well</code> (a frosted cut-out floor), disjoint from neu's raised/inset/cutout. Glass reads as glass over texture.</p>
+</MorphSurface>
+
+@* Headline: glass panes resting on a (neumorphic) cut-out floor. The purple floor is the texture the
+   backdrop blur bites on — a flat background leaves glass a faint tint. One MorphStyleScope makes the
+   subtree default to Glass.Floaty; a surface still overrides its own style locally. *@
+<MorphSurface Style="@Neu.Raised" Class="section-head"><h2 class="section">Glass on a cut-out floor · style cascade</h2></MorphSurface>
+<MorphSurface Style="@Neu.Cutout" Class="glass-stage">
+    <div class="glass-floor-body">
+        <MorphStyleScope Default="@Glass.Floaty">
+            <div class="grid">
+                <MorphSurface Class="card">
+                    <h2>Frosted pane</h2>
+                    <p class="lead">Glass.Floaty, inherited from the scope. The purple floor behind blurs through the pane.</p>
+                </MorphSurface>
+                <MorphSurface Class="card">
+                    <h2>One scope</h2>
+                    <p class="lead">Every surface inside defaults to the scope's token — no per-surface Style needed.</p>
+                </MorphSurface>
+            </div>
+        </MorphStyleScope>
+    </div>
+</MorphSurface>
+
+@* Per-surface override: the Style token flips one surface neu ⇄ glass, no scope. A surviving surface
+   re-skins by snapping, not tweening — the style is a fixed property per screen. *@
+<MorphSurface Style="@Neu.Raised" Class="section-head">
+    <h2 class="section">Per-surface style · swap</h2>
+    <button class="swap" @onclick="ToggleStyle">Style: @_style.Name</button>
+</MorphSurface>
+<MorphStage Screen="_styleKey" Context="k">
+    <MorphSurface Style="@Neu.Cutout" Class="glass-stage">
+        <div class="glass-floor-body">
+            <MorphSurface Style="_style" Class="card">
+                <h2>@_style.Name · card #@(k + 1)</h2>
+                <p class="lead">One <code>MorphSurface</code>; the <code>Style</code> token chooses <code>Neu.Raised</code> or <code>Glass.Floaty</code>.</p>
+            </MorphSurface>
+        </div>
+    </MorphSurface>
+</MorphStage>
+
+@* Glass.Well: the cut-out floor itself is frosted. Backed by a demo gradient so the frost has texture
+   to read against. It rides the same aperture open/close motion — that structure is material-neutral,
+   shared with Neu.Cutout; only the floor's surface differs. *@
+<MorphSurface Style="@Neu.Raised" Class="section-head">
+    <h2 class="section">Glass.Well · frosted floor</h2>
+    <button class="swap" @onclick="ToggleCut">Reopen (panel @(_cut + 1))</button>
+</MorphSurface>
+<div class="glass-backdrop">
+    <MorphStage Screen="_cut" Context="c">
+        <MorphSurface Style="@Glass.Well" Class="cutout-panel">
+            <div class="cutout-body">
+                <div class="cutout-head">
+                    <strong>Panel @(c + 1)</strong>
+                    <span>frosted floor · opens from a point</span>
+                </div>
+            </div>
+        </MorphSurface>
+    </MorphStage>
+</div>
+
+<p class="glass-foot">
+    <strong>Per-material styles.</strong> Neu and glass own <em>different</em> style sets — there is no
+    shared "raised" to re-skin. A style token carries its own material, look and motion, so
+    <code>Glass.Floaty</code> settles in as frost where <code>Neu.Raised</code> springs up with a bevel
+    overshoot. Swap a card above or revisit the page to feel it. To theme a whole subtree, cascade a
+    default token with <code>MorphStyleScope</code>, as the first section does.
+</p>
+
+@code {
+    private MorphStyle _style = Glass.Floaty;
+    private int _styleKey;
+    private int _cut;
+
+    private void ToggleStyle()
+    {
+        _style = _style == Glass.Floaty ? Neu.Raised : Glass.Floaty;
+        _styleKey++;
+    }
+
+    private void ToggleCut() => _cut = _cut == 0 ? 1 : 0;
+}
