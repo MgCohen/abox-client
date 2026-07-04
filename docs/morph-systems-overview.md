@@ -75,9 +75,10 @@ CSS), a `color-scheme` opt-out to stop mobile UA auto-darkening, and — in the 
 and a pre-paint anti-flash script. The library ships the tokens; the app owns the toggle.
 
 **3. Material axis** — *(Material — first-class, two materials)* — `Material/MorphMaterial.cs`
-(enum), `Material/mat-{neu,glass}.css` (role tokens), the neu cells in `Styles/*` + the glass
-cells in `Material/mat-glass.css`, and the per-material style tokens (`Surface/Neu.cs`,
-`Surface/Glass.cs`). Materials are organised as a **tree, not a matrix**
+(enum) + one folder per material, each a self-contained package: `Material/Neu/` (`Neu.cs` token
+namespace + `mat-neu.css` role seam + `raised/inset/cutout.css` cells) and `Material/Glass/`
+(`Glass.cs` + `mat-glass.css` + `floaty/tint/well.css`); the material-neutral cut-out structure the
+cutout cells skin lives in `Structure/cutout.css`. Materials are organised as a **tree, not a matrix**
 (`docs/morph-per-material-styles-plan.md`): each material owns a free-form namespace of its own
 styles (`Neu.Raised/Inset/Cutout`, `Glass.Floaty/Tint/Well`), so a style *implies* its material —
 there is no shared style enum and no `(material × style)` catalog to validate (illegal pairs are

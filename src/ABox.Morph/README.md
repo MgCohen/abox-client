@@ -18,10 +18,10 @@ Layout mirrors that split:
 ```
 Engine/    the phase machine (MorphStageBase + the two triggers), MorphShape,
            interop, options, the TransitionDefinition + Rect records
-Surface/   MorphStyle (the style token) + MorphSurface (renders it) + MorphStyleScope
-           (default-style cascade) + Neu / Glass (the per-material token namespaces)
-Material/  one folder per material, each following the SAME template (see below):
-           MorphMaterial (the substrate enum) + Neu/ + Glass/
+Surface/   the material-neutral render API: MorphStyle (the style token) + MorphSurface
+           (renders it) + MorphStyleScope (default-style cascade)
+Material/  one folder per material, each a self-contained package following the SAME
+           template (see below): MorphMaterial (the substrate enum) + Neu/ + Glass/
 Structure/ material-neutral structural shells shared across materials — cutout.css
            (the aperture box/floor/ring + open/close motion; each material skins it)
 Layout/    MorphLayout — the rearrange engine (FLIP + per-item appearance), beside the phase one
