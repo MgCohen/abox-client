@@ -3,7 +3,7 @@ namespace ABox.Morph;
 // Phase of an item across a layout transition. Promoted from a private nested enum on MorphLayout
 // so the planner below — and its tests — can share it.
 //   Move  = a survivor relocating via FLIP (no appearance change, rides on top)
-//   Enter = a newcomer arriving;  Leave = a departed item leaving, pinned at its old box
+//   Enter = a newcomer entering;  Leave = a departed item exiting, pinned at its old box
 //   Idle  = the settled rest state (not produced by the planner; set at settle)
 internal enum ItemPhase { Idle, Move, Enter, Leave }
 

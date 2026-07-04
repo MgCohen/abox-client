@@ -136,7 +136,7 @@ public partial class MorphLayout<TItem, TKey> : IDisposable
         _ => string.Empty,            // Move only translates (FLIP); Idle is at rest
     };
 
-    // Z-order: move > enter > leave > idle, so movers glide over departing leavers and incomers
+    // Z-order: move > enter > leave > idle, so movers glide over exiting leavers and incomers
     // cover them. Survivors are over-tiered as movers for the whole transition (a non-moving one
     // sitting at z:3 is harmless); Blazor owns z-index end to end, so it clears at settle.
     private static string HostStyle(Entry entry) => entry.Phase switch

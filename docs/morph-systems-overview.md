@@ -149,7 +149,7 @@ material that animates opacity/blur instead of `--lift` settles correctly for fr
 
 **10. FLIP layout / rearrange system** — *(System)* — `Layout/MorphLayout.razor(.cs)` + `Layout/LayoutPlan.cs`.
 Animates a *collection* whose membership/order changes: survivors FLIP (translate + scale),
-leavers depart, enterers arrive (each material renders its own way — neu melts/extrudes, glass
+leavers exit, newcomers enter (each material renders its own way — neu melts/extrudes, glass
 fades) — one coordinated transition. C# orchestrates, JS measures
 FIRST/LAST + plays geometry, appearance is CSS. Pure `LayoutPlan` planner (unit-tested). z-index
 owned in C#. *Hardened this PR:* `IDisposable` + cancellation.
