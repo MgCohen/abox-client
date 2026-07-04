@@ -4,18 +4,19 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using ABox.Morph;
 using ABox.Client.Ui;
-using ABox.Client.Ui.Core.Auth;
 using ABox.Client.Web;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-// Prod topology (docs/auth-phase1-gating.md): the app and API share ONE origin — a Cloudflare
-// Pages Function proxies "<app origin>/api/*" to ABox.Server — so the Access cookie is first-party.
-// HostBaseAddress is therefore a RELATIVE path ("api/") resolved against this app's own origin.
-// A dev can still set an ABSOLUTE HostBaseAddress (e.g. http://localhost:5179/) to hit a server
-// directly, and the localStorage override below still wins for trusted hosts.
+// Prod topology (docs/auth-phase1-gating.md): the whole app host sits behind Cloudflare Access —
+// the user logs in on Cloudflare's page BEFORE this code ever runs, so there is no in-app auth.
+// The app and API share ONE origin (a Pages Function proxies "<app origin>/api/*" to ABox.Server),
+// so the Access cookie is first-party and rides every read. HostBaseAddress is therefore a
+// RELATIVE path ("api/") resolved against this app's own origin. A dev can still set an ABSOLUTE
+// HostBaseAddress (e.g. http://localhost:5179/) to hit a server directly, and the localStorage
+// override below still wins for trusted hosts.
 var configBase = builder.Configuration["HostBaseAddress"];
 
 // Resolved lazily: the localStorage override (read post-build, below) lands before the
@@ -25,10 +26,6 @@ var resolvedBase =
     : Uri.TryCreate(configBase, UriKind.Absolute, out var absoluteBase) ? absoluteBase
     : new Uri(new Uri(builder.HostEnvironment.BaseAddress), configBase);
 
-// Gating (docs/auth-phase1-gating.md): the API is same-origin behind Cloudflare Access, so the
-// first-party cookie flows automatically; BrowserAccessAuth drives the sign-in affordance and the
-// probe. Registered before AddAboxClientUi so it wins over the shared no-op default.
-builder.Services.AddScoped<IAccessAuth, BrowserAccessAuth>();
 builder.Services.AddAboxClientUi(
     () => resolvedBase,
     () => new BrowserCredentialsHandler { InnerHandler = new HttpClientHandler() });

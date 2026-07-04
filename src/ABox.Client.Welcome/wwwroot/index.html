@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- We ship our own light + dark themes (see welcome.css color-scheme), so opt out of the
+         mobile browsers' algorithmic force-dark, which otherwise muddies the surface. -->
+    <meta name="color-scheme" content="light dark" />
+    <title>A.Box</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236c5ce7'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/welcome.css" />
+    <!-- Theme: same pre-paint rule as the app heads (abox-theme localStorage key, system
+         fallback), inline by necessity so it runs before first paint. No aboxTheme() setter —
+         this page has no toggle; it just honours whatever the user last chose in the app. -->
+    <script>
+        (function () {
+            var KEY = 'abox-theme';
+            var mq = matchMedia('(prefers-color-scheme: dark)');
+            function paint() {
+                var m = localStorage.getItem(KEY) || 'system';
+                var dark = m === 'dark' || (m === 'system' && mq.matches);
+                var el = document.documentElement;
+                if (dark) el.setAttribute('data-theme', 'dark'); else el.removeAttribute('data-theme');
+            }
+            mq.addEventListener('change', paint);
+            paint();
+        })();
+    </script>
+</head>
+<body>
+    <!-- The public welcome page (docs/auth-phase1-gating.md): the Morph-aperture splash, played
+         to its settled state, which then REVEALS a Sign-in link instead of exiting into an app.
+         The link is a plain top-level navigation to the Access-gated app host — Cloudflare
+         intercepts it with its login when there's no session, or sails straight through when
+         there is. Pure HTML + CSS (no JS beyond the theme pre-paint): the reveal is a delayed
+         CSS animation, and the button works without script.
+         NOTE: the splash markup is intentionally duplicated from the app heads' index.html
+         (boot HTML can't be a shared component); keep the three in sync. -->
+    <div id="splash">
+        <svg class="splash__defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <filter id="splash-engrave" x="-25%" y="-50%" width="150%" height="200%">
+                <feOffset in="SourceAlpha" dx="0" dy="5" result="do" />
+                <feGaussianBlur in="do" stdDeviation="4" result="db" />
+                <feComposite in="SourceAlpha" in2="db" operator="out" result="drim" />
+                <feFlood flood-color="#3a2c18" flood-opacity="0.78" result="dc" />
+                <feComposite in="dc" in2="drim" operator="in" result="dshadow" />
+                <feOffset in="SourceAlpha" dx="0" dy="-3.5" result="lo" />
+                <feGaussianBlur in="lo" stdDeviation="3" result="lb" />
+                <feComposite in="SourceAlpha" in2="lb" operator="out" result="lrim" />
+                <feFlood flood-color="#fffaf0" flood-opacity="0.85" result="lc" />
+                <feComposite in="lc" in2="lrim" operator="in" result="lshadow" />
+                <feFlood flood-color="#e2d7c3" result="bc" />
+                <feComposite in="bc" in2="SourceAlpha" operator="in" result="base" />
+                <feMerge>
+                    <feMergeNode in="base" />
+                    <feMergeNode in="dshadow" />
+                    <feMergeNode in="lshadow" />
+                </feMerge>
+            </filter>
+        </svg>
+        <div class="splash__board">
+            <span class="splash__word">
+                <span class="splash__text">A</span>
+                <span class="splash__dot"><span class="splash__dot-floor"></span><span class="splash__dot-ring"></span></span>
+                <span class="splash__text">Box</span>
+            </span>
+            <a class="splash__enter" href="https://app.duckduckweasel.com/">Sign in</a>
+        </div>
+    </div>
+</body>
+</html>
