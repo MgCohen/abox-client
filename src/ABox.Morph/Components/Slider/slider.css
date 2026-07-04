@@ -22,14 +22,14 @@
     height: 8px;
     border-radius: 999px;
     background: var(--surface);
-    box-shadow: var(--morph-shadow-inset);
+    box-shadow: var(--neu-shadow-inset);
 }
 
 .morph-slider::-moz-range-track {
     height: 8px;
     border-radius: 999px;
     background: var(--surface);
-    box-shadow: var(--morph-shadow-inset);
+    box-shadow: var(--neu-shadow-inset);
 }
 
 /* Thumb — raised circle. margin-top centres the 20px thumb on the 8px WebKit track. */
@@ -41,7 +41,7 @@
     margin-top: -6px;
     border-radius: 50%;
     background: var(--surface);
-    box-shadow: var(--morph-shadow-raised-sm);
+    box-shadow: var(--neu-shadow-raised-sm);
 }
 
 .morph-slider::-moz-range-thumb {
@@ -50,5 +50,5 @@
     border: none;
     border-radius: 50%;
     background: var(--surface);
-    box-shadow: var(--morph-shadow-raised-sm);
+    box-shadow: var(--neu-shadow-raised-sm);
 }

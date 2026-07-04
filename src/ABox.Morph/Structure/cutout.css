@@ -1,16 +1,15 @@
-/* CUTOUT — a style split into a material-neutral STRUCTURE and a per-material LOOK.
+/* CUTOUT — the material-neutral STRUCTURE of the cut-out style.
  *
- * Structure (this file's first half): the box, the inner floor/ring layers, and the *aperture
- * motion* (clip-path open/close) — the cutout's signature, identical in every material. It lives on
- * the neutral `.morph-cutout` host class and the neutral inner `.cutout-floor` / `.cutout-ring`.
+ * This file is the structure only: the box, the inner floor/ring layers, and the *aperture motion*
+ * (clip-path open/close) — the cutout's signature, identical in every material. It lives on the
+ * neutral `.morph-cutout` host class and the neutral inner `.cutout-floor` / `.cutout-ring`.
  *
- * Look (second half): the floor's surface and the ring's bevel, scoped under the *cell* class
- * (`.neu-cutout` here; `.glass-well` in Material/mat-glass.css). The cells are disjoint peers of
- * different materials — no shared base and no cross-reference. An element is only ever one of them,
- * so the cell rules never collide on specificity.
- *
- * MorphSurface stamps both classes on the host for a cut-out style (`morph-item <mat> morph-cutout
- * neu-cutout`): the neutral class animates, the cell class re-skins. */
+ * The per-material LOOK — the floor's surface and the ring's bevel — is a separate *cell*, scoped
+ * under its own cell class and co-located with its material: `.neu-cutout` in
+ * Material/Neu/cutout.css, `.glass-well` in Material/Glass/mat-glass.css. The cells are disjoint
+ * peers of different materials — no shared base and no cross-reference — so their rules never
+ * collide on specificity. MorphSurface stamps both classes on the host for a cut-out style
+ * (`morph-item <mat> morph-cutout neu-cutout`): the neutral class here animates, the cell re-skins. */
 
 /* ════ Structure — material-neutral ════════════════════════════════════════ */
 
@@ -50,53 +49,6 @@
 .cutout-floor > *:not(.morph-item) {
     color: #fff;
     --text-muted: rgba(255, 255, 255, 0.72);
-}
-
-/* A nested Morph surface re-establishes the light material, so its CONTENTS revert to the beige
-   pair (an avatar on a raised chip, tiles in an inset well…). The surface's OWN shadow still uses
-   the floor tokens below — it is the thing resting on the purple. This generalises to any depth.
-   Glass cells don't read --shadow-* (they carry their own depth), so this neu-cell scoping is exact. */
-.cutout-floor .neu-raised > *,
-.cutout-floor .neu-inset > * {
-    --shadow-dark: var(--surface-shadow-dark);
-    --shadow-light: var(--surface-shadow-light);
-}
-
-/* ════ Cell — Neumorphic · Cutout (floor surface + ring bevel) ══════════════ */
-
-/* The floor is a dark, saturated surface. As well as its colour, it re-maps the neumorphic shadow
-   tokens so any Raised/Inset dropped on it — and the control bevels (chip/button/stat/dial) built
-   from the same tokens — cast dark-indigo depth with a faint highlight instead of the beige/white
-   pair that reads as a white glow on the purple. The composite --morph-shadow-* tokens resolve
-   --shadow-dark/light lazily at point of use, so they adapt here for free. */
-.neu-cutout .cutout-floor {
-    background:
-        radial-gradient(120% 120% at 18% 12%,
-            rgba(var(--cutout-shade), 0.29) 0%,
-            rgba(var(--cutout-shade), 0) 42%),
-        var(--cutout-bg);
-    --shadow-dark: rgba(var(--cutout-shade), 0.55);
-    --shadow-light: rgba(196, 170, 255, 0.18);
-}
-
-.neu-cutout .cutout-ring {
-    box-shadow:
-        inset 5px 7px 12px rgba(var(--cutout-shade), 0.89),
-        inset 2px 3px 4px rgba(var(--cutout-shade), 0.71),
-        inset -5px -5px 10px rgba(var(--cutout-shade), 0.06),
-        inset -1px -1px 1px rgba(255, 255, 255, 0.30),
-        inset -2px -3px 10px rgba(190, 150, 255, 0);
-}
-
-.neu-cutout .cutout-ring::before {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    border-radius: 24px;
-    box-shadow:
-        inset 4px 4px 0 0 rgba(255, 255, 255, 0.55),
-        inset -4px -4px 0 0 rgba(70, 60, 110, 0.35),
-        0 4px 0 0 rgba(255, 255, 255, 0.40);
 }
 
 /* ════ Aperture motion — material-neutral ══════════════════════════════════ */

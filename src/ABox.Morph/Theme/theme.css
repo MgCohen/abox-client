@@ -31,13 +31,13 @@
     --shadow-dark:  var(--surface-shadow-dark);
     --shadow-light: var(--surface-shadow-light);
 
-    /* Cut-out surface (consumed by Styles/Cutout) — themeable like any other surface: a theme
+    /* Cut-out surface (consumed by Structure/cutout.css + the Material/Neu/cutout.css cell) — themeable like any other surface: a theme
        recolours the cut-out by overriding --cutout-bg (floor fill) and --cutout-shade (the deep
        bevel base, given as an RGB triplet so the ring can vary its alpha: rgba(var(--cutout-shade), a)). */
     --cutout-bg: linear-gradient(150deg, rgb(102, 102, 225) 0%, rgb(166, 121, 251) 100%);
     --cutout-shade: 18, 8, 38;
 
-    /* Glass material palette (consumed by Material/mat-glass.css). A dark, frosted tint so content
+    /* Glass material palette (consumed by Material/Glass/mat-glass.css). A dark, frosted tint so content
        reads light over it; needs texture behind to read as glass (a cut-out floor, gradient, image)
        — over a flat fill the backdrop blur has nothing to bite on (proposal §10). theme.dark.css
        overrides what must differ by mode; --glass-blur is mode-agnostic and set only here. */
@@ -48,21 +48,23 @@
     --glass-depth: 0 12px 32px rgba(30, 20, 60, 0.28);   /* floating drop shadow */
     --glass-text:  #f3f1ff;                              /* content colour on the frosted pane */
 
-    /* Canonical control-atom bevels — the shared vocabulary for interactive controls
-       (button · chip · toggle · slider). Distinct from the staged .neu-* surfaces, which are
-       larger and --lift-animated; these are smaller-scale and static. Unregistered custom
-       properties on purpose (plain --x, not @property): a registered/typed property can't hold a
-       multi-layer / inset box-shadow string. Two raised scales encode a real intent — shadow
-       scale tracks element scale (a chip is lighter than a button); one inset serves every press
-       and groove. */
-    --morph-shadow-raised:    4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
-    --morph-shadow-raised-sm: 3px 3px 7px  var(--shadow-dark), -3px -3px 7px  var(--shadow-light);
-    --morph-shadow-inset:     inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
+    /* Neumorphic control-atom bevels — the neu bevel skin the interactive controls
+       (button · chip · toggle · slider) wear over the material-neutral `.morph-control` base. Named
+       --neu-* (like --glass-*/--cutout-*) because the look IS neumorphic: they're the static,
+       smaller-scale cousins of the staged .neu-* surfaces (which are larger and --lift-animated). A
+       glass-skinned control would define its own --glass-shadow-* rather than reuse these.
+       Unregistered custom properties on purpose (plain --x, not @property): a registered/typed
+       property can't hold a multi-layer / inset box-shadow string. Two raised scales encode a real
+       intent — shadow scale tracks element scale (a chip is lighter than a button); one inset serves
+       every press and groove. */
+    --neu-shadow-raised:    4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
+    --neu-shadow-raised-sm: 3px 3px 7px  var(--shadow-dark), -3px -3px 7px  var(--shadow-light);
+    --neu-shadow-inset:     inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
     /* Press inset for accent-FILLED controls (primary button). The raised/inset pair above assumes
        a surface-coloured fill; on a saturated --accent fill the light-side highlight reads wrong, so
        an accent press deepens with a single shadow-only inset. Tokenised so it stays consistent with
        the other presses and a theme can tune the depth. */
-    --morph-shadow-inset-accent: inset 3px 3px 8px rgba(0, 0, 0, 0.28);
+    --neu-shadow-inset-accent: inset 3px 3px 8px rgba(0, 0, 0, 0.28);
 
     /* Disabled affordance — tokenized here now that a second control (toggle/slider) consumes it. */
     --morph-disabled-opacity: 0.5;

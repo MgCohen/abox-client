@@ -9,7 +9,7 @@ namespace ABox.Morph;
 /// <remarks>
 /// Each token carries its own <see cref="TransitionDefinition"/>: raised and inset share the bevel
 /// tempo (a springy lift), the cut-out has its own slower aperture tempo. The looks live in the
-/// co-located cell CSS (<c>Styles/Raised/raised.css</c> etc.), keyed by each token's
+/// co-located cell CSS (<c>Material/Neu/raised.css</c> etc.), keyed by each token's
 /// <see cref="MorphStyle.CellClass"/>.
 /// </remarks>
 public static class Neu

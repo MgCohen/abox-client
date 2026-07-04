@@ -13,7 +13,7 @@
  *
  * NOT relocated here: the `--lift`-driven depth shadows in raised.css / inset.css. Those are the
  * surface's *animated* form, which is material-specific motion (§7c), not a static binding — they
- * stay inline until the material-motion phase. The control-atom bevels (`--morph-shadow-*` in
+ * stay inline until the material-motion phase. The control-atom bevels (`--neu-shadow-*` in
  * theme.css) belong to the control atoms, not this surface material, and stay put too. */
 .mat-neu {
     --surface-fill: var(--surface);   /* opaque neumorphic fill — identical to today's --surface */

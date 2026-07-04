@@ -10,14 +10,14 @@
     cursor: pointer;
     background: var(--surface);
     color: var(--text);
-    box-shadow: var(--morph-shadow-raised);
+    box-shadow: var(--neu-shadow-raised);
     transition: box-shadow 130ms ease;
 }
 
 /* The press is raised → inset (the canonical control inset). Focus / disabled / reduced-motion
    come from the shared `.morph-control` vocabulary (Theme/controls.css). */
 .morph-button:active {
-    box-shadow: var(--morph-shadow-inset);
+    box-shadow: var(--neu-shadow-inset);
 }
 
 /* Primary — accent fill; still presses in. */
@@ -27,5 +27,5 @@
 }
 
 .morph-button-primary:active {
-    box-shadow: var(--morph-shadow-inset-accent);
+    box-shadow: var(--neu-shadow-inset-accent);
 }
