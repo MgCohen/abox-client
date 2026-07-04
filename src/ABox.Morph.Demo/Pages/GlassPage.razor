@@ -4,7 +4,7 @@
 
 <MorphSurface Style="@Neu.Raised" Class="page-head">
     <h1 class="page-title">Glass</h1>
-    <p class="page-sub">A second <em>material</em> with its own styles — <code>Glass.Floaty</code> (a floating pane) and <code>Glass.Deep</code> (a frosted cut-out floor), disjoint from neu's raised/inset/cutout. Glass reads as glass over texture.</p>
+    <p class="page-sub">A second <em>material</em> with its own styles — <code>Glass.Floaty</code> (a floating pane), <code>Glass.Tint</code> (an accent-tinted pane) and <code>Glass.Well</code> (a frosted cut-out floor), disjoint from neu's raised/inset/cutout. Glass reads as glass over texture.</p>
 </MorphSurface>
 
 @* Headline: glass panes resting on a (neumorphic) cut-out floor. The purple floor is the texture the
@@ -45,16 +45,16 @@
     </MorphSurface>
 </MorphStage>
 
-@* Glass.Deep: the cut-out floor itself is frosted. Backed by a demo gradient so the frost has texture
+@* Glass.Well: the cut-out floor itself is frosted. Backed by a demo gradient so the frost has texture
    to read against. It rides the same aperture open/close motion — that structure is material-neutral,
    shared with Neu.Cutout; only the floor's surface differs. *@
 <MorphSurface Style="@Neu.Raised" Class="section-head">
-    <h2 class="section">Glass.Deep · frosted floor</h2>
+    <h2 class="section">Glass.Well · frosted floor</h2>
     <button class="swap" @onclick="ToggleCut">Reopen (panel @(_cut + 1))</button>
 </MorphSurface>
 <div class="glass-backdrop">
     <MorphStage Screen="_cut" Context="c">
-        <MorphSurface Style="@Glass.Deep" Class="cutout-panel">
+        <MorphSurface Style="@Glass.Well" Class="cutout-panel">
             <div class="cutout-body">
                 <div class="cutout-head">
                     <strong>Panel @(c + 1)</strong>

@@ -8,7 +8,7 @@ style class.
 
 Styles are organised **per material**, not as a shared axis: each material owns a
 free-form namespace of its own style tokens (`Neu.Raised/Inset/Cutout`,
-`Glass.Floaty/Deep`). A token carries everything it needs — its material, cell
+`Glass.Floaty/Tint/Well`). A token carries everything it needs — its material, cell
 class, motion, and structure — so a style *implies* its material; there is no
 `(material × style)` matrix to validate. (See
 `docs/morph-per-material-styles-plan.md`.)
@@ -88,7 +88,7 @@ subtree (e.g. flip a panel to glass):
 ```razor
 <MorphStyleScope Default="@Glass.Floaty">
     <MorphSurface Class="card">…</MorphSurface>              @* renders glass-floaty *@
-    <MorphSurface Style="@Glass.Deep" Class="card">…</MorphSurface>   @* local override *@
+    <MorphSurface Style="@Glass.Well" Class="card">…</MorphSurface>   @* local override *@
 </MorphStyleScope>
 ```
 

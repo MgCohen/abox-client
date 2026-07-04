@@ -5,7 +5,7 @@
  * the neutral `.morph-cutout` host class and the neutral inner `.cutout-floor` / `.cutout-ring`.
  *
  * Look (second half): the floor's surface and the ring's bevel, scoped under the *cell* class
- * (`.neu-cutout` here; `.glass-deep` in Material/mat-glass.css). The cells are disjoint peers of
+ * (`.neu-cutout` here; `.glass-well` in Material/mat-glass.css). The cells are disjoint peers of
  * different materials — no shared base and no cross-reference. An element is only ever one of them,
  * so the cell rules never collide on specificity.
  *

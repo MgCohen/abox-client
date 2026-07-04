@@ -3,7 +3,7 @@ namespace ABox.Morph;
 /// <summary>
 /// The <b>Glass</b> material's style namespace — translucent, backdrop-blurred frosted panes. Glass
 /// owns its own honest style vocabulary, disjoint from neu's: <see cref="Floaty"/> (a floating frosted
-/// pane) and <see cref="Deep"/> (a frosted cut-out floor). There is no glass "raised" or "inset" — a
+/// pane) and <see cref="Well"/> (a frosted cut-out floor). There is no glass "raised" or "inset" — a
 /// style only exists if the material actually offers it, so a glass inset is unrepresentable rather
 /// than a runtime throw.
 /// </summary>
@@ -37,6 +37,6 @@ public static class Glass
     /// inner accent glow instead of a drop shadow, so it sits flush rather than floating.</summary>
     public static readonly MorphStyle Tint = new(MorphMaterial.Glass, "tint", "glass-tint", FrostMotion);
 
-    /// <summary>A frosted cut-out floor — the aperture floor itself becomes translucent glass.</summary>
-    public static readonly MorphStyle Deep = new(MorphMaterial.Glass, "deep", "glass-deep", ApertureMotion, MorphStructure.Cutout);
+    /// <summary>A frosted cut-out floor — the aperture floor itself becomes a recessed translucent glass well.</summary>
+    public static readonly MorphStyle Well = new(MorphMaterial.Glass, "well", "glass-well", ApertureMotion, MorphStructure.Cutout);
 }

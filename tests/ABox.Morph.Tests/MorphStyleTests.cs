@@ -22,7 +22,7 @@ public class MorphStyleTests
         Assert.Equal(MorphMaterial.Neumorphic, Neu.Inset.Material);
         Assert.Equal(MorphMaterial.Neumorphic, Neu.Cutout.Material);
         Assert.Equal(MorphMaterial.Glass, Glass.Floaty.Material);
-        Assert.Equal(MorphMaterial.Glass, Glass.Deep.Material);
+        Assert.Equal(MorphMaterial.Glass, Glass.Well.Material);
     }
 
     // The cell class is the CSS hook the surface stamps; it is carried on the token, not derived from
@@ -33,7 +33,7 @@ public class MorphStyleTests
     [InlineData("neu-cutout", "cutout")]
     [InlineData("glass-floaty", "floaty")]
     [InlineData("glass-tint", "tint")]
-    [InlineData("glass-deep", "deep")]
+    [InlineData("glass-well", "well")]
     public void Each_token_carries_its_cell_class_and_name(string expectedClass, string expectedName)
     {
         var token = All().Single(s => s.CellClass == expectedClass);
@@ -46,11 +46,11 @@ public class MorphStyleTests
     public void Materials_own_disjoint_style_vocabularies()
     {
         var neu = new[] { Neu.Raised, Neu.Inset, Neu.Cutout }.Select(s => s.Name).ToHashSet();
-        var glass = new[] { Glass.Floaty, Glass.Tint, Glass.Deep }.Select(s => s.Name).ToHashSet();
+        var glass = new[] { Glass.Floaty, Glass.Tint, Glass.Well }.Select(s => s.Name).ToHashSet();
 
         Assert.Empty(neu.Intersect(glass));
         Assert.Equal(new[] { "raised", "inset", "cutout" }.ToHashSet(), neu);
-        Assert.Equal(new[] { "floaty", "tint", "deep" }.ToHashSet(), glass);
+        Assert.Equal(new[] { "floaty", "tint", "well" }.ToHashSet(), glass);
     }
 
     // Only the cut-out styles need the aperture frame; the rest are flat. Both materials' cut-out
@@ -63,7 +63,7 @@ public class MorphStyleTests
         Assert.Equal(MorphStructure.Flat, Glass.Floaty.Structure);
         Assert.Equal(MorphStructure.Flat, Glass.Tint.Structure);
         Assert.Equal(MorphStructure.Cutout, Neu.Cutout.Structure);
-        Assert.Equal(MorphStructure.Cutout, Glass.Deep.Structure);
+        Assert.Equal(MorphStructure.Cutout, Glass.Well.Structure);
     }
 
     // A style carries its own motion — no external transition registry to resolve against.
@@ -90,5 +90,5 @@ public class MorphStyleTests
     }
 
     private static MorphStyle[] All() =>
-        [Neu.Raised, Neu.Inset, Neu.Cutout, Glass.Floaty, Glass.Tint, Glass.Deep];
+        [Neu.Raised, Neu.Inset, Neu.Cutout, Glass.Floaty, Glass.Tint, Glass.Well];
 }

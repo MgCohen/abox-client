@@ -37,7 +37,7 @@ public sealed record MorphStyle(
 /// <summary>
 /// The structural shell a <see cref="MorphStyle"/> renders inside <see cref="MorphSurface"/>.
 /// Material-neutral: the same frame is reused by any material's style that opts into it (e.g. both
-/// <see cref="Neu.Cutout"/> and <see cref="Glass.Deep"/> use <see cref="Cutout"/>), each re-skinning
+/// <see cref="Neu.Cutout"/> and <see cref="Glass.Well"/> use <see cref="Cutout"/>), each re-skinning
 /// the frame's layers through its own cell class.
 /// </summary>
 public enum MorphStructure

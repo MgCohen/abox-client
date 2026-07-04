@@ -1,7 +1,7 @@
 /* Material: Glass — a translucent, backdrop-blurred frosted pane.
  *
  * The second Morph material (docs/morph-per-material-styles-plan.md). Glass owns its OWN styles —
- * `.glass-floaty` (a floating pane) and `.glass-deep` (a frosted cut-out floor) — not a re-skin of
+ * `.glass-floaty` (a floating pane) and `.glass-well` (a frosted cut-out floor) — not a re-skin of
  * neu's raised/inset/cutout. A style belongs to one material, so these cells never land on the same
  * element as a `.neu-*` cell and never fight on specificity: no `!important`, no compound reach-arounds.
  * A MorphSurface stamps the style token's cell class → this CSS paints it.
@@ -14,7 +14,7 @@
 
 /* ── Tier 2 — bind the shared surface role tokens from the glass palette ──────
    A role token earns its place when more than one cell reads it: `--surface-fill` and
-   `--surface-blur` are both consumed by glass-floaty AND glass-deep, so the seam carries them.
+   `--surface-blur` are both consumed by glass-floaty AND glass-well, so the seam carries them.
    The glass-only inputs (rim, edge, depth, text) have a single consumer each, so routing them
    through a `--surface-*` alias would be indirection with no second reader — the cells read those
    straight from the palette. */
@@ -206,13 +206,13 @@
     animation-delay: var(--morph-delay, 0ms);
 }
 
-/* ── Style: Glass · Deep — the cut-out floor itself becomes frosted ──────────
-   Deep rides the shared cut-out aperture structure (the clip-path open/close on the floor + ring is
+/* ── Style: Glass · Well — the cut-out floor itself becomes frosted ──────────
+   Well rides the shared cut-out aperture structure (the clip-path open/close on the floor + ring is
    material-neutral, in cutout.css under `.morph-cutout`) — this cell only re-skins the floor surface
    and the ring. The neutral floor already lights its own content white, which suits the dark frost.
    There is no neu bevel `::before` to cancel: that decoration is scoped to `.neu-cutout`, and a glass
    deep floor simply never grows one. */
-.glass-deep .cutout-floor {
+.glass-well .cutout-floor {
     background:
         linear-gradient(150deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02)),
         var(--surface-fill);
@@ -220,7 +220,7 @@
     backdrop-filter: blur(var(--surface-blur));
 }
 
-.glass-deep .cutout-ring {
+.glass-well .cutout-ring {
     box-shadow:
         inset 0 1px 0 var(--glass-rim),
         inset 0 0 0 1px var(--glass-edge);

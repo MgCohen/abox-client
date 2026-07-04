@@ -76,16 +76,16 @@ and a pre-paint anti-flash script. The library ships the tokens; the app owns th
 
 **3. Material axis** — *(Material — first-class, two materials)* — `Material/MorphMaterial.cs`
 (enum), `Material/mat-{neu,glass}.css` (role tokens), the neu cells in `Styles/*` + the glass
-cells in `Material/mat-glass.css`, `MaterialCatalogEntry` + `MorphOptions.EnsureStyle` (catalog).
-Once nameless and baked-in, the material is now a selectable axis (proposal phases 1–3 + step 4):
-Neumorphic (default) + Glass, chosen by a `MorphMaterialScope` cascade or a per-surface `Material`
-param, orthogonal to style. The canonical model is the **(material, style) cell** as the unit of
-implementation (proposal §5.1) — "raised" is a shared *name*, but `neu-raised` and `glass-raised` are
-different implementations sharing only the engine seams and any role tokens they opt into. The cells
-are **decoupled peers**: the style component stamps the cell class from the resolved pair
-(`MorphMaterial.CellClass`), and `.glass-*` is independent of `.neu-*` (disjoint classes, no compound
-overrides). The one shared layer is **cutout's** material-neutral structure — its aperture motion
-lives on a neutral `.morph-cutout` class, with each cell re-skinning only the floor/ring.
+cells in `Material/mat-glass.css`, and the per-material style tokens (`Surface/Neu.cs`,
+`Surface/Glass.cs`). Materials are organised as a **tree, not a matrix**
+(`docs/morph-per-material-styles-plan.md`): each material owns a free-form namespace of its own
+styles (`Neu.Raised/Inset/Cutout`, `Glass.Floaty/Tint/Well`), so a style *implies* its material —
+there is no shared style enum and no `(material × style)` catalog to validate (illegal pairs are
+unrepresentable, not runtime-checked). A `MorphSurface` renders a style token; a `MorphStyleScope`
+cascades a default token to re-theme a subtree. Each cell is a **decoupled peer** — `.neu-raised`
+and `.glass-floaty` are disjoint classes, no compound overrides. The one shared layer is
+**cutout's** material-neutral structure — its aperture motion lives on a neutral `.morph-cutout`
+class, reused by `Neu.Cutout` and `Glass.Well`, with each cell re-skinning only the floor/ring.
 
 ## 3. Surface & component layer
 
@@ -162,13 +162,12 @@ per-screen *`TransitionDefinition`* override in §8, which would retempo, not re
 
 ### Timing data
 
-**12. Transition-definition system** — *(System)* — `Engine/TransitionDefinition.cs` + `Engine/MorphOptions.cs`.
+**12. Transition-definition system** — *(System)* — `Engine/TransitionDefinition.cs`.
 Per-style timing/choreography as a record (`ExitMs`, `EnterMs`, `DepthStep`, `ScatterMax`,
-`ContentLead/Trail`, eases), registered via DI (`AddTransition`) and resolved by name
-(`Options.Resolve(<X>Style.Name)`), then projected onto the host as CSS vars
-(`--enter-dur`, `--exit-ease`, …). So a mixed stage runs each style at its own tempo. *Plan note:*
-the resolver is the extension point for the material axis — it would grow composite-key
-`"{material}/{style}"` lookup with style-default fallback (§8).
+`ContentLead/Trail`, eases), carried directly on each `MorphStyle` token and projected onto the host
+as CSS vars (`--enter-dur`, `--exit-ease`, …). So a mixed stage runs each style at its own tempo.
+There is no transition registry or name-based lookup — a token owns its motion, so per-material tempo
+is just a per-token value (e.g. `Glass.Floaty` enters slower than `Neu.Raised`).
 
 ### Cross-cutting policy
 
@@ -249,14 +248,13 @@ In short:
   stay peers, *not* an elevation sub-axis). Each material owns its **style catalog**, **token
   vocabulary** (a material token tier between Theme and Style), and **appearance animation** (its own
   enter/exit keyframes — neu animates `--lift`; glass animates opacity + `backdrop-filter` blur). The
-  unit of implementation is the **(material, style) cell** (`.neu-raised`, `.glass-raised` — disjoint
-  peers); cutout's aperture motion is shared material-neutral structure on `.morph-cutout`. Only
-  per-material timing (below) was the last piece — now shipped too.
-- **Per-material timing override** *(SHIPPED — proposal step 5 / §7.1)* — a material overrides a
-  style's tempo by registering a `TransitionDefinition` under the composite key `"{prefix}/{style}"`
-  (ergonomically via `AddMaterialTransition`); `MorphOptions.Resolve(material, style)` prefers it and
-  falls back to the style default. The style components resolve material-aware; default behavior is
-  unchanged when no override is registered. (Extends system #12.) The demo opts in on glass-raised.
+  unit of implementation is the **per-material style cell** (`.neu-raised`, `.glass-floaty` — disjoint
+  peers); cutout's aperture motion is shared material-neutral structure on `.morph-cutout`.
+- **Per-material timing** *(per-material styles model)* — a style carries its own
+  `TransitionDefinition`, so a material's tempo is simply what its tokens declare (e.g. `Glass.Floaty`
+  enters slower with a calmer ease than `Neu.Raised`). The earlier `AddMaterialTransition` /
+  `Resolve(material, style)` override mechanism was removed when styles became self-contained tokens
+  (`docs/morph-per-material-styles-plan.md`). (Relates to system #12.)
 - **Cross-material morph limitation** *(known, by design)* — a single transition can't cross-fade
   one material's appearance into another's; switching material is a hard swap, not a morph.
 - **Per-screen `TransitionDefinition` override** *(design only)* — swap a style's *tempo* for one
