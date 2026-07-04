@@ -92,9 +92,10 @@ number of layers, delays, or nested keyframes and the engine still settles corre
 with **zero engine changes**. (This is what let the 2-layer cut-out drop in without
 touching the phase machine.)
 
-**To add a style** (`Glow`): create `Styles/Glow/{MorphGlow.razor, glow.css,
-GlowStyle.cs}`, add `.AddGlow()` to `AddMorph`, add one `MorphStyle.Glow => GlowFrag`
-line. The engine, every existing style, and every consumer are untouched.
+**To add a style** (`Glow`): add a `MorphStyle` token to the material's namespace
+(`Material/Neu/Neu.cs`) + a CSS cell file in that material's folder (`Material/Neu/glow.css`)
+— no per-style `.razor` component and no DI registration. The engine, every existing style,
+and every consumer are untouched.
 
 **To add a component:** compose `MorphShape`/existing primitives + co-located CSS. The
 3-tier rule decides *where* it lives:

@@ -50,7 +50,7 @@ is why styles/materials/themes are swappable without touching motion.
            └──────────────────────────────────────────────────────────
 
  cross-cutting over the stack:
-   material │ Neumorphic — the one (implicit) look today: shadow tokens + styles + --lift animation
+   material │ Neumorphic — the one (implicit) look today: shadow tokens + styles + --neu-lift animation
    policy   │ reduced motion — startup detection + per-style CSS guards
    infra    │ JS interop · CSS bundle · DI / options
 ```
@@ -62,10 +62,10 @@ Semantic CSS custom properties as the single styling vocabulary: palette (`--bg`
 `--text`, `--text-muted`, `--accent`, `--on-accent`, status colors), the neumorphic shadow pair
 with lazy indirection (`--surface-shadow-dark/light` → `--shadow-dark/light`), composite control
 bevels (`--morph-shadow-raised/-raised-sm/-inset/-inset-accent`), cut-out tokens
-(`--cutout-bg`, `--cutout-shade`), `--morph-disabled-opacity`, and the `@property --lift`
+(`--cutout-bg`, `--cutout-shade`), `--morph-disabled-opacity`, and the `@property --neu-lift`
 registration. *Extension point:* every style/component consumes these; new styles add their own.
 *Status:* the material tier now exists — `.mat-neu` / `.mat-glass` bind the role token
-`--surface-fill` (`Material/mat-*.css`). Relocating the rest of the neumorphic-specific depth
+`--surface-fill` (`Material/Neu/mat-neu.css` + `Material/Glass/mat-glass.css`). Relocating the rest of the neumorphic-specific depth
 tokens out of `:root` into `.mat-neu` is the remaining migration step (proposal §11 step 4).
 
 **2. Theming / dark-mode system** — *(System)* — `Theme/theme.dark.css` + `ABox.Client.Ui/Core/Theme/ThemeService.cs`.
@@ -90,7 +90,7 @@ class, reused by `Neu.Cutout` and `Glass.Well`, with each cell re-skinning only 
 
 ## 3. Surface & component layer
 
-**4. Surface-style system** — *(System)* — `Surface/MorphStyle.cs` + `Surface/MorphSurface.razor` + `Styles/*`.
+**4. Surface-style system** — *(System)* — `Surface/MorphStyle.cs` + `Surface/MorphSurface.razor` + per-material cells (`Material/Neu/*`, `Material/Glass/*`, `Structure/cutout.css`).
 `MorphStyle` is now a per-material **record token**, not a shared enum — each material owns a
 namespace of its own tokens (`Neu.Raised/Inset/Cutout`, `Glass.Floaty/Tint/Well`), and a token
 carries its material, cell class, and motion. There is **no per-style component** — the style-named
@@ -144,7 +144,7 @@ a superseding transition discards stale continuations. It waits on the *actual s
 set* (`getAnimations({subtree:true})`), not a count/timer — correct for any delay/nesting/count.
 Owned by neither the phase engine nor FLIP — **shared by both**, which is why it's named as its own
 primitive rather than folded into either. *Plan-enabler:* because it's animation-agnostic, a Glass
-material that animates opacity/blur instead of `--lift` settles correctly for free.
+material that animates opacity/blur instead of `--neu-lift` settles correctly for free.
 
 ### Motion modes (opt-in, built on the core)
 
@@ -217,7 +217,7 @@ stack (§1).
 |---|--------|------|-------|--------------|-------------------|--------|
 | 1 | Design tokens | System | Token | Semantic CSS custom properties — the styling vocabulary | `Theme/theme.css` | Built |
 | 2 | Theming / dark mode | System | Theme | Token-value-swap dark mode + OS-follow/persist (client) | `theme.dark.css`, `Core/Theme/ThemeService.cs` | Built |
-| 4 | Surface styles | System | Style | Per-material record tokens (Neu.*, Glass.*) → one MorphSurface | `MorphStyle.cs`, `MorphSurface.razor`, `Styles/*` | Built · plan-target |
+| 4 | Surface styles | System | Style | Per-material record tokens (Neu.*, Glass.*) → one MorphSurface | `MorphStyle.cs`, `MorphSurface.razor`, `Material/Neu/*`, `Material/Glass/*` | Built · plan-target |
 | 8 | Phase engine | System | Engine (core) | `exit → load → enter` machine + 2 triggers | `MorphStageBase.cs`, `MorphStage`, `MorphRouteStage`, `MorphPhase.cs` | Built · hardened |
 | 10 | FLIP layout | System | Engine (motion mode) | Rearrange a collection (survivors FLIP, leavers/enterers) | `Layout/MorphLayout`, `LayoutPlan.cs` | Built · hardened |
 | 11 | Sequence / storyboard | System | Engine (motion mode) | Per-screen opt-in enter/exit **order/cadence** override | `Sequence/MorphSequence`, `MorphTimeline`, `MorphStep` | Built |
@@ -225,7 +225,7 @@ stack (§1).
 | 14 | JS interop | System | Infra | `measure`/`play`/`waitForAnimations`/`prefersReducedMotion` | `MorphInterop.cs`, `wwwroot/morph.js` | Built · hardened |
 | 15 | CSS bundle | System | Infra | Global concat → one static-web-asset stylesheet | `ABox.Morph.csproj` (`BundleMorphCss`) | Built |
 | 16 | DI / options | System | Infra | `AddMorph` composition + `MorphOptions` config | `ServiceCollectionExtensions.cs`, `MorphOptions.cs` | Built |
-| 3 | Neumorphic material | Material | (cross-cutting) | The one implicit look today: shadow tokens + styles + `--lift` animation | `theme.css`, `Styles/*`, `raised.css` | Built · implicit |
+| 3 | Neumorphic material | Material | (cross-cutting) | The one implicit look today: shadow tokens + styles + `--neu-lift` animation | `theme.css`, `Material/Neu/*`, `raised.css` | Built · implicit |
 | 5 | MorphShape host | Seam | Style↔Engine | The universal `.morph-item` host; identity + `Vars` + context | `Engine/MorphShape.razor` | Built |
 | 6 | Morph-key identity | Seam | Style↔Engine | Cross-system "which element is which" contract across transitions | `[data-morph-key]` (MorphShape/MorphLayout/engine) | Built |
 | 9 | Completion / generation kernel | Primitive | Engine | Interrupt-safe wait on the real animation set (shared by engine + FLIP) | `Engine/PhaseCompletion.cs`, `morph.js` | Built |
@@ -251,7 +251,7 @@ In short:
   glass's Floaty/Tint/Well — which stay peers, *not* an elevation sub-axis). Each material owns its
   **style vocabulary** (its own free-form token set — no shared style enum), **token vocabulary** (a
   material token tier between Theme and Style), and **appearance animation** (its own
-  enter/exit keyframes — neu animates `--lift`; glass animates opacity + `backdrop-filter` blur). The
+  enter/exit keyframes — neu animates `--neu-lift`; glass animates opacity + `backdrop-filter` blur). The
   unit of implementation is the **per-material style cell** (`.neu-raised`, `.glass-floaty` — disjoint
   peers); cutout's aperture motion is shared material-neutral structure on `.morph-cutout`.
 - **Per-material timing** *(per-material styles model)* — a style carries its own

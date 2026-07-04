@@ -77,7 +77,7 @@ can't flip cleanly.
 same components read a mode-appropriate pair — the surface contract, per mode.
 
 ### C. The cut-out is a surface that hard-codes instead of declaring its contract
-[`Styles/Cutout/cutout.css`](../src/ABox.Morph/Styles/Cutout/cutout.css) — the floor gradient and
+[`Material/Neu/cutout.css`](../src/ABox.Morph/Material/Neu/cutout.css) — the floor gradient and
 every bevel layer are literal colours:
 
 ```css

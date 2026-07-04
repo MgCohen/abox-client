@@ -263,7 +263,7 @@ slate), `f007` (extruding empties) for the four-beat shape.
   multiplies onto nested shells. Both head to 0/1 so it should read as a faster
   fade, not a glitch — but a deeply nested shell could vanish before its own
   flatten plays. *Validate on the demo's depth-2 cards; if it reads wrong, drop
-  the shell's own opacity fade and let only `--lift` flatten + the content layer
+  the shell's own opacity fade and let only `--neu-lift` flatten + the content layer
   carry the fade.*
 - **Q2 — content inside wrapper divs.** `.neu-raised > .row > .circle` — the
   `:not(.morph-item)` rule fades `.row`, dragging the nested `.circle` with it.
