@@ -17,7 +17,7 @@ public sealed class MorphTimeline
         (_enter, _exit) = (enter, exit);
 
     // The enter-phase start offset (ms) for a step, or null when the enter phase isn't scripted
-    // for it (unknown key, or a direction that leaves enter on the default rise).
+    // for it (unknown key, or a direction that leaves enter on the default entrance).
     public int? EnterOffset(string step) => Lookup(_enter, step);
 
     // The exit-phase start offset (ms) for a step, or null when the exit phase isn't scripted.

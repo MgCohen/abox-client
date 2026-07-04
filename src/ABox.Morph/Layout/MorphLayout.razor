@@ -3,8 +3,9 @@
 @typeparam TKey
 
 @* Rearranges a collection as one coordinated transition: survivors MOVE (FLIP geometry),
-   leavers MELT OUT and enterers EXTRUDE IN (the package's real appearance, per item). Sits
-   beside MorphStage (which replaces content); see Layout/MorphLayout.razor.cs for the dance. *@
+   leavers DEPART and enterers ARRIVE — each rendered per item in the active style's own idiom
+   (neu melts out / extrudes in; glass fades). Sits beside MorphStage (which replaces content);
+   see Layout/MorphLayout.razor.cs for the dance. *@
 <div class="morph-layout @Class" @ref="_stage">
     @foreach (var entry in _rendered)
     {

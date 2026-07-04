@@ -41,12 +41,12 @@
     animation-delay: var(--morph-delay);
 }
 
-.morph-stage[data-phase="flatten"] .neu-raised {
+.morph-stage[data-phase="close"] .neu-raised {
     animation: raise-flatten var(--exit-dur) var(--exit-ease) both;
     animation-delay: var(--morph-delay);
 }
 
-.morph-stage[data-phase="rise"] .neu-raised {
+.morph-stage[data-phase="open"] .neu-raised {
     animation: raise-up var(--enter-dur) var(--enter-ease) both;
     animation-delay: var(--morph-delay);
 }

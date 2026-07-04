@@ -39,7 +39,7 @@
 }
 
 /* The glass enter/exit form — opacity + backdrop blur + a small settle scale. No `--lift`: glass has
-   no neumorphic shadow to grow, so "appearing" is the frost resolving in, not a bevel rising. The
+   no neumorphic shadow to grow, so "appearing" is the frost resolving in, not a bevel lifting. The
    `both` fill with only a `from`/`to` keyframe animates to/from the element's own settled blur, so it
    tracks `--surface-blur` without restating it. */
 @keyframes glass-in {
@@ -63,10 +63,10 @@
 /* Glass · Floaty owns its motion on the SAME phase/layout selectors neu surfaces use, consuming the
    same choreography vars (--enter-dur / --exit-dur / --morph-delay / eases) the engine emits — only
    the keyframes differ. The phase machine drives FIVE non-idle phases (MorphStageBase.cs): exit,
-   flatten, pre, enter, rise. A fresh entrant reaches the screen via TWO routes — Entering (sync
-   load) and Rising (async-load / async-reload / recovery, Pre→Rising) — so the cell must own its
-   motion on both, or on the Rising route the frost would snap in with no ramp. So: enter/rise run
-   the frost-in, exit/flatten recede, and pre holds it hidden until it rises.
+   close, pre, enter, open. A fresh entrant reaches the screen via TWO routes — Entering (sync
+   load) and Opening (async-load / async-reload / recovery, Pre→Opening) — so the cell must own its
+   motion on both, or on the Opening route the frost would snap in with no ramp. So: enter/open run
+   the frost-in, exit/close recede, and pre holds it hidden until it opens.
 
    FLIP transforms only survivors and never entrants, and only entrants ramp blur here, so
    backdrop-filter is never animated together with a FLIP transform on the same element (the
@@ -81,19 +81,19 @@
     animation-delay: var(--morph-delay);
 }
 
-.morph-stage[data-phase="flatten"] .glass-floaty {
+.morph-stage[data-phase="close"] .glass-floaty {
     animation: glass-out var(--exit-dur) var(--exit-ease) both;
     animation-delay: var(--morph-delay);
 }
 
-.morph-stage[data-phase="rise"] .glass-floaty {
+.morph-stage[data-phase="open"] .glass-floaty {
     animation: glass-in var(--enter-dur) var(--enter-ease) both;
     animation-delay: var(--morph-delay);
 }
 
 /* Pre-entrance hold: neu shows a flat (shadowless) card here; glass's identity is its translucency,
-   so its neutral pre-state is simply hidden — it then fades + frosts in on rise (glass-in's `from`
-   is also opacity 0, so the pre→rise handoff has no jump). */
+   so its neutral pre-state is simply hidden — it then fades + frosts in on open (glass-in's `from`
+   is also opacity 0, so the pre→open handoff has no jump). */
 .morph-stage[data-phase="pre"] .glass-floaty {
     opacity: 0;
 }
@@ -162,12 +162,12 @@
     animation-delay: var(--morph-delay);
 }
 
-.morph-stage[data-phase="flatten"] .glass-tint {
+.morph-stage[data-phase="close"] .glass-tint {
     animation: glass-out var(--exit-dur) var(--exit-ease) both;
     animation-delay: var(--morph-delay);
 }
 
-.morph-stage[data-phase="rise"] .glass-tint {
+.morph-stage[data-phase="open"] .glass-tint {
     animation: glass-in var(--enter-dur) var(--enter-ease) both;
     animation-delay: var(--morph-delay);
 }

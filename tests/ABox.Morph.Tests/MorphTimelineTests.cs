@@ -53,7 +53,7 @@ public class MorphTimelineTests
         var t = Enter([new("a")]);
 
         Assert.Null(t.EnterOffset("missing"));
-        Assert.Null(t.ExitOffset("a")); // Enter direction leaves exit on the default melt
+        Assert.Null(t.ExitOffset("a")); // Enter direction leaves exit on the default exit motion
     }
 
     [Fact]

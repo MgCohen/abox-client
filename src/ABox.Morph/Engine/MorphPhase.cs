@@ -4,8 +4,8 @@ public enum MorphPhase
 {
     Idle,
     Exiting,
-    Flattening,
+    Closing,
     Pre,
     Entering,
-    Rising,
+    Opening,
 }
