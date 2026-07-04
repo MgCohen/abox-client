@@ -14,9 +14,37 @@ body {
     color: var(--text);
 }
 
+/* Framework-boot placeholder inside #app, replaced by Blazor when the shell mounts. On the web
+   head this is all the user sees during the WASM boot window (the splash lives on the welcome
+   page now), so it must read as a calm beat, not a loading screen: the --bg field with a small
+   pulsing Morph-cutout dot. The MAUI head's boot sits under its splash, so it's rarely seen. */
 .boot {
-    padding: 2rem;
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
     color: var(--text-muted);
+}
+
+.boot__dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--cutout-bg, linear-gradient(150deg, rgb(102, 102, 225) 0%, rgb(166, 121, 251) 100%));
+    animation: boot-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes boot-pulse {
+    0%, 100% { transform: scale(0.72); opacity: 0.55; }
+    50%      { transform: scale(1);    opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .boot__dot {
+        animation: none;
+    }
 }
 
 .shell {
