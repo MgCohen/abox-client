@@ -16,15 +16,26 @@ class, motion, and structure — so a style *implies* its material; there is no
 Layout mirrors that split:
 
 ```
-Engine/   the phase machine (MorphStageBase + the two triggers), MorphShape,
-          interop, options, the TransitionDefinition + Rect records
-Surface/  MorphStyle (the style token) + MorphSurface (renders it) + MorphStyleScope
-          (default-style cascade) + Neu / Glass (the per-material token namespaces)
-Styles/   the neu cell CSS (raised/inset/cutout) — sources for the bundle
-Material/ MorphMaterial (the substrate enum) + the mat-* role tokens + glass cell CSS
-Layout/   MorphLayout — the rearrange engine (FLIP + per-item appearance), beside the phase one
-Sequence/ MorphSequence + MorphTimeline — opt-in per-screen storyboard over the phase engine
-wwwroot/  the generated morph.bundle.css (theme + engine + every style, concatenated)
+Engine/    the phase machine (MorphStageBase + the two triggers), MorphShape,
+           interop, options, the TransitionDefinition + Rect records
+Surface/   MorphStyle (the style token) + MorphSurface (renders it) + MorphStyleScope
+           (default-style cascade) + Neu / Glass (the per-material token namespaces)
+Material/  one folder per material, each following the SAME template (see below):
+           MorphMaterial (the substrate enum) + Neu/ + Glass/
+Structure/ material-neutral structural shells shared across materials — cutout.css
+           (the aperture box/floor/ring + open/close motion; each material skins it)
+Layout/    MorphLayout — the rearrange engine (FLIP + per-item appearance), beside the phase one
+Sequence/  MorphSequence + MorphTimeline — opt-in per-screen storyboard over the phase engine
+wwwroot/   the generated morph.bundle.css (theme + engine + every style, concatenated)
+```
+
+Each material folder follows one template — `mat-<name>.css` (the Tier-2 role-token
+seam, plus any motion shared across the material's cells) and one `<style>.css` per
+style cell (its Tier-3 look + `data-phase`/layout triggers + reduced-motion guard):
+
+```
+Material/Neu/     mat-neu.css · raised.css · inset.css · cutout.css
+Material/Glass/   mat-glass.css (+ shared glass-in/out) · floaty.css · tint.css · well.css
 ```
 
 ## Setup
