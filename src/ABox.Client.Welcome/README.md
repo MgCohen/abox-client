@@ -12,7 +12,8 @@ and uploads `wwwroot/` as-is; production deploys land on the `abox-welcome` Page
 (deploy-production.yml), and a `preview:welcome` PR label previews a branch of it.
 
 The splash markup/CSS are an **intentional adapted copy** of the app splash
-(`src/ABox.Client.Ui/wwwroot/{css/splash.css,js/splash.js}` + the heads' `index.html`): this
-page can't consume RCL `_content`, and it diverges on purpose — the intro here never exits
+(`src/ABox.Client.Ui/wwwroot/{css/splash.css,js/splash.js}` + the MAUI head's `index.html` —
+the web head no longer plays a splash, since this page owns the brand moment): this page
+can't consume RCL `_content`, and it diverges on purpose — the intro here never exits
 (the page is the destination); it settles and reveals the link instead. Keep the intro
 sequence in sync when the app splash changes.

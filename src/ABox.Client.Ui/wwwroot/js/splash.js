@@ -16,8 +16,9 @@
 //   - a hard timeout — force-dismiss even if content never appears (never trap the user);
 //   - reduced motion — no melt, just a plain fade.
 //
-// Framework-agnostic: a MutationObserver on #app, no interop — same path for the WASM (web)
-// and BlazorWebView (MAUI) heads.
+// Framework-agnostic: a MutationObserver on #app, no interop. Consumed by the MAUI
+// (BlazorWebView) head only — the web head dropped its splash once the public welcome page
+// (src/ABox.Client.Welcome) took over the brand moment before sign-in.
 (function () {
     var splash = document.getElementById('splash');
     var app = document.getElementById('app');
