@@ -213,12 +213,12 @@ engine's own `raise-out` exit keyframe, so it reads as part of the app.
 |---|---|---|
 | Animation (keyframes + knobs) | `src/ABox.Client.Ui/wwwroot/css/splash.css` | served as `_content/ABox.Client.Ui/css/splash.css` |
 | Controller (handoff + escape hatches) | `src/ABox.Client.Ui/wwwroot/js/splash.js` | `_content/ABox.Client.Ui/js/splash.js`, loaded `defer` |
-| `#splash` markup + inline engrave `<filter>` | `src/ABox.Client.Web/wwwroot/index.html` **and** `src/ABox.Client.Maui/wwwroot/index.html` | boot HTML must paint before Blazor, so it can't be a shared Razor component — **the two copies are intentionally duplicated; keep them in sync** |
+| `#splash` markup + inline engrave `<filter>` | `src/ABox.Client.Maui/wwwroot/index.html` | boot HTML must paint before Blazor, so it can't be a shared Razor component. The **web head plays no splash** — the public welcome page (`src/ABox.Client.Welcome`, an adapted copy of this markup/CSS) owns the brand moment before sign-in; keep MAUI and welcome in sync |
 | Native (OS) splash | `ABox.Client.Maui.csproj` `MauiSplashScreen` | painted the same `--bg` so the OS→WebView seam is invisible (§2) |
 | Dev tuner | `spike/splash/splash-tuner.html` | dev-only; not shipped (see `spike/splash/README.md`) |
 
-The CSS/JS are shared once via the RCL; only the markup is duplicated (unavoidable for pre-Blazor
-boot HTML).
+The CSS/JS are shared once via the RCL (consumed by MAUI); the welcome page carries its own
+adapted copy (a static page can't consume RCL `_content`).
 
 ### The sequence
 
@@ -278,7 +278,7 @@ CSS knobs they reference.
 
 ### Removing it
 
-Delete the two RCL assets (`css/splash.css`, `js/splash.js`), and from **both** `index.html` files
-remove the splash `<link>` + `<script>`, the `#splash` block, and the engrave `<filter>`. The apps
-then boot straight to their `Loading…` state. (The `spike/splash/` folder is dev-only and can go
+Delete the two RCL assets (`css/splash.css`, `js/splash.js`), and from the MAUI `index.html`
+remove the splash `<link>` + `<script>`, the `#splash` block, and the engrave `<filter>` (the web
+head already has none). The app then boots straight to its `Loading…` state. (The `spike/splash/` folder is dev-only and can go
 too.) The native MAUI splash is independent and can stay.

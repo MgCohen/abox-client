@@ -41,10 +41,10 @@
          rendered real content AND the intro has settled (the "brand moment" handoff) — NOT when
          data finishes loading; the app shows its own loading state after the handoff. NOTE: on MAUI
          this plays AFTER the OS-level native splash (Resources/Splash/splash.svg), which is painted
-         the same --bg color so the seam is invisible (see docs/splash-and-loading.md §2). This
-         markup is intentionally duplicated in src/ABox.Client.Web/wwwroot/index.html — boot HTML
-         must paint before Blazor, so it can't be a shared component; the CSS/JS are shared via the
-         RCL (_content/ABox.Client.Ui). Keep the two in sync. -->
+         the same --bg color so the seam is invisible (see docs/splash-and-loading.md §2). This is
+         the only HEAD that plays the splash now — the web head dropped it because the public
+         welcome page (src/ABox.Client.Welcome, an adapted copy of this markup/CSS) plays the brand
+         moment before sign-in. Keep this and the welcome page's intro in sync. -->
     <div id="splash" aria-hidden="true">
         <svg class="splash__defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <filter id="splash-engrave" x="-25%" y="-50%" width="150%" height="200%">

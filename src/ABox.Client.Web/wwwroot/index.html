@@ -11,8 +11,6 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236c5ce7'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="_content/ABox.Morph/morph.bundle.css" />
     <link rel="stylesheet" href="_content/ABox.Client.Ui/css/app.css" />
-    <link rel="stylesheet" href="_content/ABox.Client.Ui/css/splash.css" />
-    <script defer src="_content/ABox.Client.Ui/js/splash.js"></script>
     <!-- Theme: the single source of the effective-theme rule. Runs synchronously pre-paint (no
          flash), tracks OS changes for 'system', and exposes aboxTheme(mode) for ThemeService.
          Inline by necessity — a module/deferred/fetched script would run after first paint. -->
@@ -33,44 +31,11 @@
     </script>
 </head>
 <body>
-    <!-- Startup intro screen (Morph aperture); styled/dismissed by splash.css + splash.js. It
-         covers the WASM boot window only: splash.js cross-fades it out once the shell has rendered
-         real content AND the intro has settled (the "brand moment" handoff) — NOT when /projects
-         data finishes loading; the app shows its own loading state after the handoff. The inline
-         <filter> carves the wordmark; the dot is Morph's purple cutout as a circle. NOTE: this
-         markup is intentionally duplicated in src/ABox.Client.Maui/wwwroot/index.html — boot HTML
-         must paint before Blazor, so it can't be a shared component; the CSS/JS are shared via the
-         RCL (_content/ABox.Client.Ui). Keep the two in sync. -->
-    <div id="splash" aria-hidden="true">
-        <svg class="splash__defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <filter id="splash-engrave" x="-25%" y="-50%" width="150%" height="200%">
-                <feOffset in="SourceAlpha" dx="0" dy="5" result="do" />
-                <feGaussianBlur in="do" stdDeviation="4" result="db" />
-                <feComposite in="SourceAlpha" in2="db" operator="out" result="drim" />
-                <feFlood flood-color="#3a2c18" flood-opacity="0.78" result="dc" />
-                <feComposite in="dc" in2="drim" operator="in" result="dshadow" />
-                <feOffset in="SourceAlpha" dx="0" dy="-3.5" result="lo" />
-                <feGaussianBlur in="lo" stdDeviation="3" result="lb" />
-                <feComposite in="SourceAlpha" in2="lb" operator="out" result="lrim" />
-                <feFlood flood-color="#fffaf0" flood-opacity="0.85" result="lc" />
-                <feComposite in="lc" in2="lrim" operator="in" result="lshadow" />
-                <feFlood flood-color="#e2d7c3" result="bc" />
-                <feComposite in="bc" in2="SourceAlpha" operator="in" result="base" />
-                <feMerge>
-                    <feMergeNode in="base" />
-                    <feMergeNode in="dshadow" />
-                    <feMergeNode in="lshadow" />
-                </feMerge>
-            </filter>
-        </svg>
-        <div class="splash__board">
-            <span class="splash__word">
-                <span class="splash__text">A</span>
-                <span class="splash__dot"><span class="splash__dot-floor"></span><span class="splash__dot-ring"></span></span>
-                <span class="splash__text">Box</span>
-            </span>
-        </div>
-    </div>
+    <!-- No boot splash here (docs/splash-and-loading.md): on the web the brand moment already
+         played on the public welcome page (src/ABox.Client.Welcome) right before the user signed
+         in and landed here, so replaying it would double the wait. Boot shows the quiet .boot
+         placeholder on the same --bg instead. The MAUI head keeps its splash — it has no welcome
+         page in front of it. -->
     <div id="app"><div class="boot">Loading…</div></div>
     <div id="blazor-error-ui">
         An unhandled error has occurred.
