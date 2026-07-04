@@ -78,19 +78,19 @@ and a pre-paint anti-flash script. The library ships the tokens; the app owns th
 (enum) + one folder per material, each a self-contained package: `Material/Neu/` (`Neu.cs` token
 namespace + `mat-neu.css` role seam + `raised/inset/cutout.css` cells) and `Material/Glass/`
 (`Glass.cs` + `mat-glass.css` + `floaty/tint/well.css`); the material-neutral cut-out structure the
-cutout cells skin lives in `Structure/cutout.css`. Materials are organised as a **tree, not a matrix**
+cutout cells skin lives in `Surface/aperture.css`. Materials are organised as a **tree, not a matrix**
 (`docs/morph-per-material-styles-plan.md`): each material owns a free-form namespace of its own
 styles (`Neu.Raised/Inset/Cutout`, `Glass.Floaty/Tint/Well`), so a style *implies* its material —
 there is no shared style enum and no `(material × style)` catalog to validate (illegal pairs are
 unrepresentable, not runtime-checked). A `MorphSurface` renders a style token; a `MorphStyleScope`
 cascades a default token to re-theme a subtree. Each cell is a **decoupled peer** — `.neu-raised`
-and `.glass-floaty` are disjoint classes, no compound overrides. The one shared layer is
-**cutout's** material-neutral structure — its aperture motion lives on a neutral `.morph-cutout`
-class, reused by `Neu.Cutout` and `Glass.Well`, with each cell re-skinning only the floor/ring.
+and `.glass-floaty` are disjoint classes, no compound overrides. The one shared layer is the
+material-neutral **Aperture** structure primitive (`Surface/aperture.css`) — its iris motion lives on
+a neutral `.morph-aperture` class, opted into by `Neu.Cutout` and `Glass.Well`, each re-skinning only the floor/ring.
 
 ## 3. Surface & component layer
 
-**4. Surface-style system** — *(System)* — `Surface/MorphStyle.cs` + `Surface/MorphSurface.razor` + per-material cells (`Material/Neu/*`, `Material/Glass/*`, `Structure/cutout.css`).
+**4. Surface-style system** — *(System)* — `Surface/MorphStyle.cs` + `Surface/MorphSurface.razor` + per-material cells (`Material/Neu/*`, `Material/Glass/*`, `Surface/aperture.css`).
 `MorphStyle` is now a per-material **record token**, not a shared enum — each material owns a
 namespace of its own tokens (`Neu.Raised/Inset/Cutout`, `Glass.Floaty/Tint/Well`), and a token
 carries its material, cell class, and motion. There is **no per-style component** — the style-named
@@ -253,7 +253,7 @@ In short:
   material token tier between Theme and Style), and **appearance animation** (its own
   enter/exit keyframes — neu animates `--neu-lift`; glass animates opacity + `backdrop-filter` blur). The
   unit of implementation is the **per-material style cell** (`.neu-raised`, `.glass-floaty` — disjoint
-  peers); cutout's aperture motion is shared material-neutral structure on `.morph-cutout`.
+  peers); cutout's aperture motion is shared material-neutral structure on `.morph-aperture`.
 - **Per-material timing** *(per-material styles model)* — a style carries its own
   `TransitionDefinition`, so a material's tempo is simply what its tokens declare (e.g. `Glass.Floaty`
   enters slower with a calmer ease than `Neu.Raised`). The earlier `AddMaterialTransition` /

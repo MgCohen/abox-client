@@ -245,7 +245,7 @@ One continuous timeline (every duration/size is a CSS-variable "knob" on `#splas
   the dot's `splash-dot-open`).
 - **Exit** deliberately mirrors the engine: the dot runs a custom close (the mirror of its open),
   the wordmark fades+scales out, and the board reuses the engine's **`raise-out`** keyframe verbatim
-  (from `src/ABox.Morph/Material/Neu/raised.css`). For that to flatten the board, `--board-shadow`
+  (from `src/ABox.Morph/Material/Neu/Styles/Raised/raised.motion.css`). For that to flatten the board, `--board-shadow`
   is **`--neu-lift`-driven** exactly like `.neu-raised`, so `raise-out`'s `--neu-lift → 0` collapses its
   depth. `--melt-dur` is slower than the engine's 440ms default because this is a full-screen hero
   surface (the 440ms reads too quick at that scale).

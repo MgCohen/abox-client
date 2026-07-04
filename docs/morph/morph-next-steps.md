@@ -41,8 +41,8 @@ interchangeable:
   `MorphSurface → MorphShape` (MorphSurface renders a style token directly). `MorphShape`
   (`Engine/MorphShape.razor`) makes the element **participate in the animation stage**: it
   calls `Stage?.Report()`, emits `--depth` / `--rand`, and wraps content in a `.morph-item`
-  div. Its shadow (`.neu-raised` / `.neu-inset`, in `Material/Neu/raised.css` /
-  `Material/Neu/inset.css`) is **large-scale and animated** — every offset is
+  div. Its shadow (`.neu-raised` / `.neu-inset`, in `Material/Neu/Styles/Raised/raised.css` /
+  `Material/Neu/Styles/Inset/inset.css`) is **large-scale and animated** — every offset is
   `calc(var(--neu-lift) * Npx)`, where `--neu-lift` is a registered `@property` animated 1→0 during
   enter/exit. Resting raised ≈ `10/10/22`px; inset ≈ `5/5/10`px.
 
@@ -161,7 +161,7 @@ Migrate consumers (`D` = `var(--shadow-dark)`, `L` = `var(--shadow-light)`):
   flattening that asymmetry.
 - **`.morph-button-primary:active`** (`button.css`) — one-off single-layer black tint
   (`inset 3/3/8 rgba(0,0,0,0.28)`), not in the `D`/`L` family. Give it a named token only if reused.
-- **Cutout layers** (`Material/Neu/cutout.css`) — bespoke deep-bevel art, non-neumorphic colors.
+- **Cutout layers** (`Material/Neu/Styles/Cutout/cutout.css`) — bespoke deep-bevel art, non-neumorphic colors.
 
 **Gate:** `dotnet test` green. PR-A baseline diff is empty **except** the dial-well's intentional
 ≤1px shadow change — re-accept the baseline (`npm run test:update`) with that single delta

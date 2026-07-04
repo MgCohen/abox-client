@@ -122,16 +122,18 @@ With no scope and no explicit `Style`, a surface falls back to the library defau
 
 A style is a token plus a CSS cell — no engine code, no DI, no matrix:
 
-1. **Token** — add a `MorphStyle` to the material's namespace (`Neu` / `Glass`, in
-   `Surface/`), carrying its material, name, cell class, its own `TransitionDefinition`
-   (timing/easing; `Vars` emit generic `--enter-dur`/`--exit-dur`/`--scatter`/eases),
-   and `MorphStructure.Cutout` if it needs the aperture frame. A new material is a
-   value on the `MorphMaterial` enum plus its own token class.
-2. **Cell CSS** — the recipe for the token's cell class `.<mat>-<x>`, its `@keyframes`,
-   the phase rules (`.morph-stage[data-phase="exit"|"enter"] .<mat>-<x> { animation: … var(--enter-dur) … }`),
-   and a `prefers-reduced-motion` guard. Cells are disjoint peers — never a compound
-   override of another material's cell. Author it as any `.css` under the project; the
-   build bundles it.
+1. **Token** — add a `MorphStyle` to the material's namespace (`Neu` / `Glass` — a
+   `static partial class`) in its own `Material/<Mat>/Styles/<Style>/<Style>.cs`, carrying
+   its material, name, cell class, its own `TransitionDefinition` (timing/easing; `Vars`
+   emit generic `--enter-dur`/`--exit-dur`/`--scatter`/eases), and `MorphStructure.Aperture`
+   if it needs the shared iris frame. A new material is a value on the `MorphMaterial` enum
+   plus its own `Material/<Mat>/` folder.
+2. **Cell CSS** — co-located in the same style folder: `<style>.css` (the look — the cell
+   class `.<mat>-<x>`) and `<style>.motion.css` (its `@keyframes` + phase rules
+   (`.morph-stage[data-phase="exit"|"enter"] .<mat>-<x> { animation: … var(--enter-dur) … }`)
+   + a `prefers-reduced-motion` guard). An Aperture-based style skips the motion file — it
+   reuses the shared iris in `Surface/aperture.css`. Cells are disjoint peers — never a
+   compound override of another material's cell. The build bundles every `.css`.
 
 That's it — `MorphSurface` reads the token; the gallery (`/styles` in the demo)
 picks it up straight off the `Neu` / `Glass` namespaces.

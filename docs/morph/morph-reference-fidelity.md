@@ -126,7 +126,7 @@ It is the three root causes below.
 
 Give every shell a **content layer** distinct from the **shell layer**, ordered
 content-leads-out / content-trails-in. This is the cut-out's existing
-`.cutout-floor > *` content reveal, generalized to raised + inset.
+`.aperture-floor > *` content reveal, generalized to raised + inset.
 
 **Engine — shared content motion** in [morph.css](src/Morph/wwwroot/morph.css)
 (engine owns the generic vocabulary; no `.neu-*` coupling here):
@@ -157,11 +157,11 @@ opacity makes content vanish *before* the empty shell finishes flattening (exit)
 and appear *after* the shell has risen (enter) — i.e. beats 1–4 of §1.
 
 - **No `MorphShape` markup change needed** — `.neu-raised > *` already are the
-  content nodes (mirrors how cut-out targets `.cutout-floor > *`). If a future
+  content nodes (mirrors how cut-out targets `.aperture-floor > *`). If a future
   style needs an explicit wrapper we add it then (YAGNI).
 - **Cut-out keeps its bespoke content rule** (it already stages floor/ring +
-  `cutout-content`); the generic `:not(.morph-item)` selector is scoped to
-  `.neu-raised`/`.neu-inset`, so it never touches `.cutout-floor`/`.cutout-ring`.
+  `aperture-content`); the generic `:not(.morph-item)` selector is scoped to
+  `.neu-raised`/`.neu-inset`, so it never touches `.aperture-floor`/`.aperture-ring`.
 - **Completion is unaffected** — `getAnimations({subtree:true})` already waits on
   the actual scheduled set, so the extra content animations are awaited for free
   (no count, no sentinel). Reduced-motion: add the content selectors to each

@@ -47,10 +47,10 @@ not a token swap. See §9.
 ## 3. Prerequisite: the one token gap dark mode exposes
 
 The cut-out's nested-surface reset hard-codes the **light** neumorphic pair
-([`cutout.css`](../src/ABox.Morph/Material/Neu/cutout.css):15-16):
+([`cutout.css`](../src/ABox.Morph/Material/Neu/Styles/Cutout/cutout.css):15-16):
 
 ```css
-.cutout-floor .neu-raised > *, .cutout-floor .neu-inset > * {
+.aperture-floor .neu-raised > *, .aperture-floor .neu-inset > * {
     --shadow-dark: rgba(166,143,108,.72);   /* light surface pair, literal */
     --shadow-light: rgba(255,255,255,.95);
 }
@@ -72,7 +72,7 @@ pair as its own tokens, default `--shadow-*` to them, and have the reset referen
     --shadow-light: var(--surface-shadow-light);
 }
 /* cutout reset now follows the mode: */
-.cutout-floor .neu-raised > *, .cutout-floor .neu-inset > * {
+.aperture-floor .neu-raised > *, .aperture-floor .neu-inset > * {
     --shadow-dark:  var(--surface-shadow-dark);
     --shadow-light: var(--surface-shadow-light);
 }

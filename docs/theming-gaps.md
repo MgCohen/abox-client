@@ -77,14 +77,14 @@ can't flip cleanly.
 same components read a mode-appropriate pair — the surface contract, per mode.
 
 ### C. The cut-out is a surface that hard-codes instead of declaring its contract
-[`Material/Neu/cutout.css`](../src/ABox.Morph/Material/Neu/cutout.css) — the floor gradient and
+[`Material/Neu/Styles/Cutout/cutout.css`](../src/ABox.Morph/Material/Neu/Styles/Cutout/cutout.css) — the floor gradient and
 every bevel layer are literal colours:
 
 ```css
-.cutout-floor { background:
+.aperture-floor { background:
     radial-gradient(... rgba(20,10,45,.29) ...),
     linear-gradient(150deg, rgb(102,102,225), rgb(166,121,251)); }   /* purple, fixed */
-.cutout-ring  { box-shadow: inset ... rgba(18,8,38,.89) ...; }       /* bevel, fixed */
+.aperture-ring  { box-shadow: inset ... rgba(18,8,38,.89) ...; }       /* bevel, fixed */
 ```
 
 The **shadow** half of the contract already landed: the floor re-maps `--shadow-dark/light` for the
@@ -105,7 +105,7 @@ the `--text` **variable** on a scope did **not** re-colour titles until `color: 
 also set on that scope.
 
 **Fix (pick one invariant, enforce it — don't chase stragglers):** either every component reads
-`var(--text)` explicitly, **or** every theme scope (`:root`, `[data-theme]`, `.cutout-floor`, …)
+`var(--text)` explicitly, **or** every theme scope (`:root`, `[data-theme]`, `.aperture-floor`, …)
 always sets `color` alongside `--text`. State it as policy so the class of bug can't recur.
 
 ---
