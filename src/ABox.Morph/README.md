@@ -18,25 +18,37 @@ Layout mirrors that split:
 ```
 Engine/    the phase machine (MorphStageBase + the two triggers), MorphShape,
            interop, options, the TransitionDefinition + Rect records
-Surface/   the material-neutral render API: MorphStyle (the style token) + MorphSurface
-           (renders it) + MorphStyleScope (default-style cascade)
+Surface/   the material-neutral render API: MorphStyle (+ MorphStructure) + MorphSurface
+           (renders it) + MorphStyleScope (cascade) + aperture.css (the shared Aperture
+           structure primitive: the iris floor/ring frame + open/close motion)
 Material/  one folder per material, each a self-contained package following the SAME
            template (see below): MorphMaterial (the substrate enum) + Neu/ + Glass/
-Structure/ material-neutral structural shells shared across materials — cutout.css
-           (the aperture box/floor/ring + open/close motion; each material skins it)
 Layout/    MorphLayout — the rearrange engine (FLIP + per-item appearance), beside the phase one
 Sequence/  MorphSequence + MorphTimeline — opt-in per-screen storyboard over the phase engine
 wwwroot/   the generated morph.bundle.css (theme + engine + every style, concatenated)
 ```
 
-Each material folder follows one template — `mat-<name>.css` (the Tier-2 role-token
-seam, plus any motion shared across the material's cells) and one `<style>.css` per
-style cell (its Tier-3 look + `data-phase`/layout triggers + reduced-motion guard):
+Each material folder follows one template — `<Name>.cs` (the token namespace, a
+`static partial class`) + `mat-<name>.css` (the Tier-2 role-token seam, plus any
+motion shared across the material's cells) + one folder per style under `Styles/`.
+A style folder holds `<Style>.cs` (its token + own `TransitionDefinition`),
+`<style>.css` (its Tier-3 look) and `<style>.motion.css` (its keyframes +
+`data-phase`/layout triggers + reduced-motion guard):
 
 ```
-Material/Neu/     mat-neu.css · raised.css · inset.css · cutout.css
-Material/Glass/   mat-glass.css (+ shared glass-in/out) · floaty.css · tint.css · well.css
+Material/Neu/     Neu.cs · mat-neu.css
+  Styles/Raised/  Raised.cs · raised.css · raised.motion.css
+  Styles/Inset/   Inset.cs  · inset.css  · inset.motion.css
+  Styles/Cutout/  Cutout.cs · cutout.css              (skins the shared Aperture — no motion of its own)
+Material/Glass/   Glass.cs · mat-glass.css (+ shared glass-in/out keyframes)
+  Styles/Floaty/  Floaty.cs · floaty.css · floaty.motion.css
+  Styles/Tint/    Tint.cs   · tint.css   · tint.motion.css
+  Styles/Well/    Well.cs   · well.css                (skins the shared Aperture)
 ```
+
+A style whose `Structure` is `Aperture` (Cutout, Well) skins the shared iris in
+`Surface/aperture.css` and carries no motion file — it *uses* the Aperture primitive,
+the way a flat style uses the plain `.morph-item` host.
 
 ## Setup
 
