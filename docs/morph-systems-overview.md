@@ -97,7 +97,7 @@ container model** — containers (Panel, Card, item hosts, the grid host, Apertu
 `stage`; opt-in `.morph-container`) are `inline-size` query containers owning spacing / context /
 queryability for their children, atoms never are; and **narrow forms as `@container` rules in
 each component's own CSS** (Grid step-down + `morph-grid-fixed` opt-out, Header stack ≤480,
-Stat tighten ≤220, Dial `80cqw` cap, SegmentedRow's scroll-state edge fades) — never viewport
+Stat tighten ≤220, Dial intrinsic `min(size, 100%)` cap, SegmentedRow's scroll-state edge fades) — never viewport
 `@media`, which stays legal only in the app shells. The consuming client adds one structural
 escape hatch (`ABox.Client.Ui/Core/Viewport/ViewportProvider` cascading `ViewportBand` at the
 same 600/960 edges) for markup swaps CSS can't express. *Guardrail:* the phone-viewport probe

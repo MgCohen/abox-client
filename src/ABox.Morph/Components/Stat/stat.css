@@ -8,10 +8,16 @@
     border-radius: var(--morph-stat-radius, var(--morph-radius-md));
 }
 
+/* Card's reference narrow hygiene on both text slots: min-width:0 lets the tile shrink below the
+   value's intrinsic width in a grid track; overflow-wrap contains a long unbroken value ("1,234,567"
+   in a ~124px KPI cell) by wrapping mid-token instead of spilling past the tile edge. This is the
+   load-bearing narrow-safety here — the ≤220px rule below can't see a bare grid cell. */
 .morph-stat-value {
     font-size: var(--morph-stat-size, 32px);
     font-weight: 800;
     color: var(--accent);
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .morph-stat-label {
@@ -19,6 +25,8 @@
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--text-muted);
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 /* Tight slot — the value type is already fluid (--morph-stat-size, theme.css); in a genuinely

@@ -200,7 +200,8 @@ their own (`docs/mobile-responsiveness-strategy.md` is the plan of record). Thre
    grid collapses inside a 300px pane on a desktop monitor (see `/components` in the demo).
    `MorphGrid` steps its columns down by its own width — capped mode holds *exactly up to* the
    authored count (≤900 caps 3, ≤640 caps 2, ≤420 stacks); `Fill` mode packs as many `Min`-wide
-   cells as fit; `morph-grid-fixed` opts a grid of small atoms out entirely; `MorphHeader` stacks under 480px; `MorphDial` caps at `80cqw`. `MorphCard` is the
+   cells as fit; `morph-grid-fixed` opts a grid of small atoms out entirely; `MorphHeader` stacks under 480px; `MorphDial` caps at its slot intrinsically (`min(size, 100%)` + `aspect-ratio` — works in a bare
+   grid cell, no container needed). `MorphCard` is the
    reference for narrow *hygiene* — `min-width: 0`, `overflow-wrap: anywhere`, a wrapping foot —
    which most components should reach for before a query. `MorphSegmentedRow` is the canonical
    pick-one-of-many strip: a one-row scrolling rail instead of a wrapping pill soup.

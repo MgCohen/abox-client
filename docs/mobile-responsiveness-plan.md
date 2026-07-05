@@ -329,6 +329,18 @@ Where the shipped implementation deviates from the letter of this plan, and why:
   fallback was dropped — both suites hold narrow-viewport baselines, which is the assurance the
   soak was buying. `--page-*`, `--tap-min`, the fluid type, containers, narrow forms, ViewportBand
   and the guardrail probe are unchanged.
+- **The dial's `80cqw` cap became an intrinsic `min(size, 100%)` + `aspect-ratio: 1`** (post-merge
+  review round). `cqw` measures the nearest *container*, which in a bare MorphGrid cell is the grid
+  host — the full grid — so the cap never protected the tight cell it was written for. Percentages
+  resolve against the containing block (a `minmax(0,1fr)` track is definite), so `min(…, 100%)`
+  caps by the actual slot in any composition, with zero roster dependency — the FILL-mode idiom
+  applied to an atom. Width-axis only + `aspect-ratio` (a block-axis percentage collapses against
+  indefinite heights — measured). MorphStat gained Card's `min-width: 0` + `overflow-wrap: anywhere`
+  hygiene on both text slots (the load-bearing containment for long values in ~124px KPI cells);
+  its ≤220px padding give-back stays for the slots that are real containers. A `MorphGridCell`
+  wrapper alternative was evaluated and rejected: opt-in (the motivating bug survives by default),
+  silently breaks grid stretch and `.wide` spanning, and duplicates the documented
+  `.morph-container`-in-the-track escape.
 - **The Welcome head (WP-5 audit)**: `welcome.css` already sizes with `clamp()`/percentage values
   of its own and carries no width `@media`; as a standalone public front door with its own visual
   language it deliberately does not consume the Morph layout tokens. No change was needed; it

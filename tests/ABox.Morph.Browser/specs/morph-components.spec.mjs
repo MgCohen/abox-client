@@ -173,4 +173,28 @@ test.describe('Morph /components catalog', () => {
     });
     expect(fixedCols).toBe(3);
   });
+
+  // Dial shrink-safety gate. The dial caps at its slot intrinsically (min(size, 100%) +
+  // aspect-ratio) — no container needed, so it must hold in a bare 100px box. The squareness
+  // assertion is the load-bearing one: it fails if a block-axis percentage ever sneaks back into
+  // the sizing (height would silently degrade to auto and collapse the gauge — the measured trap
+  // that shaped this formulation).
+  test('dial caps at a tight slot and stays square', async ({ page }) => {
+    await bootComponents(page);
+
+    const r = await page.evaluate(() => {
+      const pane = document.createElement('div');
+      pane.style.width = '100px';
+      pane.innerHTML = document.querySelector('.morph-dial').outerHTML;
+      document.body.appendChild(pane);
+      const dial = pane.querySelector('.morph-dial').getBoundingClientRect();
+      const well = pane.querySelector('.morph-dial-well').getBoundingClientRect();
+      pane.remove();
+      return { w: dial.width, h: dial.height, ww: well.width, wh: well.height };
+    });
+    expect(r.w).toBeLessThanOrEqual(100);
+    expect(Math.abs(r.w - r.h)).toBeLessThan(1);   // dial square
+    expect(Math.abs(r.ww - r.wh)).toBeLessThan(1); // well square (derives from the same var)
+    expect(r.ww).toBeCloseTo(r.w - 48, 0);         // well tracks the effective size
+  });
 });
