@@ -25,8 +25,9 @@ from whether it flows in or out:
 
 - **Lane A — generation-scoped annotations** (agent context over blocks). Composer reasoning,
   open questions, confidence notes. Produced by the composer, keyed to one doc **generation**,
-  meaningless against any other generation. → **Travels with the document** (static, sidecar),
-  plus an endpoint for freshness (see decision 2).
+  meaningless against any other generation. → **Travels with the document** (static, sidecar);
+  an optional on-demand endpoint exists only to keep big bodies out of the doc payload (size,
+  never freshness — see decisions 2–3).
 - **Lane B — living conversation** (user comments / feedback / questions, resolve state,
   eventually multi-author). Mutable, accumulates over time, deliberately **spans generations**
   (a comment must survive the revision it caused). → **API + DB**, fetched on demand, posted
@@ -42,15 +43,19 @@ extra round-trips for data that is always wanted with the doc.
 
 1. **The lifecycle split is accepted.** The original "sidecar vs API vs mix" question dissolves:
    each lane gets its natural home.
-2. **The composer may annotate during *and* after generation.** Consequence: lane A is an
-   **append-only, generation-scoped set**, not a frozen payload. The doc envelope carries a
-   snapshot (presence/counts) at fetch time; the client re-fetches the current set when a
-   block's panel opens. Late-arriving annotations are absorbed by that lazy fetch. Hard rule
-   kept: annotations attach to a generation and never mutate the doc; a regeneration starts a
-   fresh set.
-3. **Eager presence, lazy bodies.** Per-block summaries/counts ride with the doc; big payloads
-   (reasoning transcripts, thread contents) are separate on-demand fetches. Adopted as a
-   contract principle now — painful to retrofit.
+2. **Annotation timing is a non-issue.** Documents are not composed on client request: the
+   composer writes them at the server's own pace and they are stored, ready, before any client
+   sees them. Whether the composer annotates while writing or in a later pass, the set is
+   settled **before publication** — so lane A is **frozen at delivery**: write-once per
+   generation, complete in the envelope, cacheable with the doc. (Even an on-demand
+   composition still finishes — doc *and* annotations — before it ships.) Hard rule kept:
+   annotations attach to a generation and never mutate the doc; a regeneration starts a fresh
+   set.
+3. **Eager presence, lazy bodies — as a size optimization only.** Per-block summaries/counts
+   ride with the doc; big payloads (reasoning transcripts, thread contents) can be separate
+   on-demand fetches. Since lane A is frozen at delivery, this is purely about payload size —
+   a small annotation set may simply ship whole in the envelope. Adopted as a contract
+   principle now — painful to retrofit.
 4. **Sidecar transport folds into the open *parse-where* question.** If the server moves to
    returning a structured block tree (JSON) instead of markdown, the sidecar is trivially a
    sibling field of the same response. Don't decide this one standalone.
