@@ -32,8 +32,9 @@
 }
 
 /* The stage is the page-level container, and the only NAMED one: `@container stage (…)` is how a
-   component asks "how wide is the page region I'm in" regardless of intermediate slots —
-   MorphGrid's column collapse queries it (grid.css). */
+   component asks "how wide is the page region I'm in" regardless of intermediate slots. (No
+   consumer yet — MorphGrid deliberately asks its NEAREST container so it adapts per slot; the
+   name is here for the page-region case when it arises.) */
 .morph-stage {
     container-type: inline-size;
     container-name: stage;
