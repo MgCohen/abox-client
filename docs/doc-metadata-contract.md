@@ -1,0 +1,110 @@
+# Document metadata lanes — contract proposal (hand-off brief for ABox.Server)
+
+**Status:** client-side proposal, 2026-07-05. Born from the doc-render spike's per-block
+interaction layer (PR #61) and the design discussion it forced. Nothing here is wire-final:
+every shape below must originate in **`ABox.Api`** (the server owns the contract; the client
+only binds it — see `docs/shared-contracts.md`). This brief exists so that conversation starts
+from a worked position instead of a blank page.
+
+**The question it answers:** how data gets attached to a document — both directions — without
+polluting the document itself. Candidate mechanisms considered: everything in the doc; a
+data-only sidecar document; API + DB; a mix.
+
+## Vocabulary
+
+| Role | Who | Does |
+|------|-----|------|
+| **Composer** | The agent (server-side) authoring a document | Writes the blocks — and is the only party with "reasoning that doesn't belong in the doc body" |
+| **Doc engine** | Server machinery around it | Owns the format, catalog, block ids, generations, endpoints; structures and delivers what the composer produced |
+| **Renderer** | The client (`spike/hosted/doc-render`, later `ABox.Client.Ui`) | Turns the delivered document into the visual artifact; strictly read-only w.r.t. the doc — authors nothing, attaches nothing |
+
+## The rule: split by lifecycle, not by direction
+
+"Metadata" is two different kinds of data. Where each lives follows from its lifecycle, not
+from whether it flows in or out:
+
+- **Lane A — generation-scoped annotations** (agent context over blocks). Composer reasoning,
+  open questions, confidence notes. Produced by the composer, keyed to one doc **generation**,
+  meaningless against any other generation. → **Travels with the document** (static, sidecar),
+  plus an endpoint for freshness (see decision 2).
+- **Lane B — living conversation** (user comments / feedback / questions, resolve state,
+  eventually multi-author). Mutable, accumulates over time, deliberately **spans generations**
+  (a comment must survive the revision it caused). → **API + DB**, fetched on demand, posted
+  incrementally.
+
+Why not everything in the doc: lane B is mutable multi-author data and has no business inside a
+generated artifact (bloat, noisy diffs, and the doc engine would have to manage data it doesn't
+own). Why not everything behind the API: lane A is snapshot-coupled — storing it separately
+from the doc invites version skew (generation-5 reasoning shown against a generation-6 doc) and
+extra round-trips for data that is always wanted with the doc.
+
+## Decisions already taken (client-side)
+
+1. **The lifecycle split is accepted.** The original "sidecar vs API vs mix" question dissolves:
+   each lane gets its natural home.
+2. **The composer may annotate during *and* after generation.** Consequence: lane A is an
+   **append-only, generation-scoped set**, not a frozen payload. The doc envelope carries a
+   snapshot (presence/counts) at fetch time; the client re-fetches the current set when a
+   block's panel opens. Late-arriving annotations are absorbed by that lazy fetch. Hard rule
+   kept: annotations attach to a generation and never mutate the doc; a regeneration starts a
+   fresh set.
+3. **Eager presence, lazy bodies.** Per-block summaries/counts ride with the doc; big payloads
+   (reasoning transcripts, thread contents) are separate on-demand fetches. Adopted as a
+   contract principle now — painful to retrofit.
+4. **Sidecar transport folds into the open *parse-where* question.** If the server moves to
+   returning a structured block tree (JSON) instead of markdown, the sidecar is trivially a
+   sibling field of the same response. Don't decide this one standalone.
+
+## The join key: stable block ids
+
+Everything above joins on block identity: doc, annotations, and threads all address blocks the
+same way. Today the client anchors on the doc engine's `<!-- id: N -->` (with a fragile
+`type·title` fallback) — fine for a spike, not for real data. The prerequisite for both lanes:
+
+- Block ids are **server-owned** and **generation-stable**: a block edited in a revision keeps
+  its id; a genuinely new block gets a new one. The composer is exactly the actor most likely
+  to renumber ordinals when regenerating, so this must be an explicit doc-engine guarantee, not
+  an accident of authoring.
+- Orphan semantics fall out of the storage split for free: when a revision drops a block, its
+  lane-A annotations vanish with the old generation (correct — they were generation-scoped),
+  while its lane-B threads survive and render as detached ("block removed in revision N").
+
+## Shape sketches (illustrative, not wire-final)
+
+```csharp
+// ── Lane A ─────────────────────────────────────────────────────────────
+// The doc endpoint returns an envelope, not bare content:
+record DocEnvelope(DocDto Doc, int Generation, BlockAnnotationSummary[] Annotations);
+record BlockAnnotationSummary(string BlockId, string Kind, int Count);   // eager presence
+
+// GET /docs/{id}/generations/{gen}/annotations?block={blockId}          // lazy bodies
+record BlockAnnotation(string BlockId, string Kind, string Body, DateTimeOffset At);
+
+// ── Lane B ─────────────────────────────────────────────────────────────
+// GET /docs/{id}/threads                                                // spans generations
+record BlockThread(string ThreadId, string? BlockId, bool Resolved, ThreadEntry[] Entries);
+record ThreadEntry(string Author, string Kind, string Body, DateTimeOffset At);
+// BlockId null ⇒ doc-level thread; a detached thread keeps its BlockId but the block is gone.
+
+// POST /docs/{id}/reviews — feedback submits as a bundle (single comment = bundle of one),
+// so the agent receives one coherent prompt per review pass, not N disconnected pokes:
+record ReviewSubmission(int Generation, ReviewComment[] Comments);
+record ReviewComment(string? BlockId, string Kind, string Body);         // kind: comment|feedback|question
+```
+
+The client is already shaped to receive this: the render layer talks only to a session seam
+(`DocCommentSession`), so swapping its in-memory backing for these endpoints touches no block
+render. Lane A arrives as a second read-only cascade surfacing in the same per-block panel.
+
+## Open questions for the server team
+
+1. **Id minting rule** — what exactly counts as "the same block" across a revision (the
+   identity-preserving-edit rule)? This single rule decides whether threads survive revisions.
+2. **Annotation taxonomy** — which kinds exist (reasoning / open-question / confidence / …),
+   and is the set catalog-governed like block types, so the client can 1:1-render each kind and
+   degrade unknowns?
+3. **What a submitted review becomes** — immediately a prompt to the agent, queued, or inert
+   until a human triggers a revision? Defines what the client's submit button promises.
+4. **Resolve semantics** — who resolves (user only, or the agent when a revision addresses the
+   comment)? Does a new generation auto-resolve, auto-detach, or leave threads untouched?
+5. **Author identity** — the client has no identity yet; what's the minimum viable author field?

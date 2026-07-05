@@ -116,7 +116,10 @@ The store is deliberately a seam, not a feature: the render layer only ever talk
 `DocCommentSession`. Next steps slot in behind it without touching the blocks — pushing a
 comment back to the server as a prompt, a real per-block discussion (multi-author), more menu
 actions, and agent-attached block metadata (composer reasoning / open questions that don't
-belong in the doc body) surfacing in the same panel.
+belong in the doc body) surfacing in the same panel. How all of that attaches to a document
+(two lanes: generation-scoped annotations travel with the doc; living conversation goes
+API+DB) is worked out in `docs/doc-metadata-contract.md` — the hand-off brief for the server
+team, who own the wire shapes.
 
 ## Known gap — responsiveness (deferred)
 
