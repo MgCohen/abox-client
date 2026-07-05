@@ -4,7 +4,7 @@
     position: relative;
     width: var(--morph-dial-size, 128px);
     height: var(--morph-dial-size, 128px);
-    border-radius: 50%;
+    border-radius: var(--morph-radius-round);
     padding: 0;
     display: grid;
     place-items: center;
@@ -42,7 +42,7 @@
     position: relative;
     width: calc(var(--morph-dial-size, 128px) - 48px);
     height: calc(var(--morph-dial-size, 128px) - 48px);
-    border-radius: 50%;
+    border-radius: var(--morph-radius-round);
     background: var(--surface);
     box-shadow: var(--neu-shadow-inset);
     display: grid;

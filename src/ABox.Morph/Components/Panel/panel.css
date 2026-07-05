@@ -2,9 +2,9 @@
    (.neu-raised / .neu-inset / cut-out); this adds only the box: radius, padding, column layout.
    Geometry is tokenized so a consumer can reshape it without overriding selectors. */
 .morph-panel {
-    border-radius: var(--morph-panel-radius, 24px);
-    padding: var(--morph-panel-pad, 24px);
+    border-radius: var(--morph-panel-radius, var(--morph-radius-lg));
+    padding: var(--morph-panel-pad, var(--morph-space-xl));
     display: flex;
     flex-direction: column;
-    gap: var(--morph-panel-gap, 16px);
+    gap: var(--morph-panel-gap, var(--morph-space-md));
 }

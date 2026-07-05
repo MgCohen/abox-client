@@ -82,4 +82,28 @@
 
     /* Disabled affordance — tokenized here now that a second control (toggle/slider) consumes it. */
     --morph-disabled-opacity: 0.5;
+
+    /* ── Geometry scale (Tier 1) ──────────────────────────────────────────────
+       The single source of truth for spacing and corner radius. Every component's box tokens
+       (--morph-{name}-pad / -gap / -radius) default to a step on these ladders instead of a private
+       literal, so the whole system's rhythm is retuned HERE, in one place, not component-by-component.
+       This is design *vocabulary* (inert values), not layout: the library never dictates spacing
+       BETWEEN blocks — that rhythm is the app's job (the demo's flow tokens). A component still
+       overrides its own step per-instance via its --morph-{name}-* token; these are only the defaults.
+
+       t-shirt names match the existing --neu-shadow-*-sm convention. Font sizes and fixed element
+       dimensions are deliberately NOT on this scale — they are not spacing. */
+    --morph-space-2xs: 4px;
+    --morph-space-xs:  8px;
+    --morph-space-sm:  12px;
+    --morph-space-md:  16px;
+    --morph-space-lg:  20px;
+    --morph-space-xl:  24px;
+    --morph-space-2xl: 32px;
+
+    --morph-radius-sm:    12px;
+    --morph-radius-md:    18px;
+    --morph-radius-lg:    24px;
+    --morph-radius-pill:  999px;   /* full-round sentinel (chips, toggle/slider tracks) */
+    --morph-radius-round: 50%;     /* circles (avatar, circle, dial, thumbs) */
 }

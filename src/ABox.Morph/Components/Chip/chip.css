@@ -3,7 +3,7 @@
 .morph-chip {
     display: inline-block;
     padding: 5px 12px;
-    border-radius: 999px;
+    border-radius: var(--morph-radius-pill);
     font-size: 12px;
     font-weight: 600;
     background: var(--surface);

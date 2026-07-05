@@ -1,9 +1,9 @@
 /* MorphButton — raised at rest, pressed into an inset on :active. The press *is* the
    transition (raised → inset shadow), so it stays pure CSS, in the engine's charter. */
 .morph-button {
-    padding: var(--morph-button-pad, 9px 16px);
+    padding: var(--morph-button-pad, var(--morph-space-xs) var(--morph-space-md));
     border: none;
-    border-radius: var(--morph-button-radius, 12px);
+    border-radius: var(--morph-button-radius, var(--morph-radius-sm));
     font: inherit;
     font-weight: 600;
     font-size: 13px;

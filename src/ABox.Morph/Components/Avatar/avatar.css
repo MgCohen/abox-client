@@ -2,7 +2,7 @@
 .morph-avatar {
     width: var(--morph-avatar-size, 54px);
     height: var(--morph-avatar-size, 54px);
-    border-radius: 50%;
+    border-radius: var(--morph-radius-round);
     flex: 0 0 auto;
     padding: 0;
     display: flex;
