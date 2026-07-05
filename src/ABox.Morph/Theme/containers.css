@@ -1,0 +1,40 @@
+/* Container vocabulary — the CONTAINER tier of Morph's two-tier component model, promoted to
+   shared vocabulary the way `.morph-control` was for the interactive atoms (controls.css).
+
+   Morph splits into two tiers:
+
+   - ATOMS — Button, Chip, Toggle, Slider, Avatar, Circle, Dial, Stat, Image. Sized by their
+     content or intrinsics, they carry no external margins and adapt only through the tokens they
+     inherit. Atoms are NEVER containers: `container-type` imposes size containment on the inline
+     axis, which kills shrink-to-fit width (the spec's anti-circularity rule — children query the
+     container's width, so the width must not depend on the children).
+
+   - CONTAINERS — the boxes below. Width-constrained (their width comes from their parent: a grid
+     track, a stretched flex slot, the shell), so inline-size containment costs them nothing;
+     height stays fully content-driven. A container owns three things FOR ITS CHILDREN:
+     1. Spacing — padding inside, gap between children, consumed from the --space-* scale
+        (theme.css). "Outside" spacing of any component is its PARENT container's job (the
+        `.morph-stage > * + *` flow-gap rule states the principle: no child carries a margin).
+     2. Context — token rescoping. The Aperture floor is the existing proof: it remaps
+        --shadow-dark/light + text colour for everything on it, and nested surfaces revert via
+        --surface-shadow-* to any depth (cutout.css).
+     3. Queryability — `container-type: inline-size`, so children adapt to the slot they landed
+        in with `@container` rules (never viewport @media — a component's narrow form must apply
+        when its SLOT is narrow, not just the screen).
+
+   Consumers: put `@container (max-width: …)` rules in the component's own CSS; add
+   `.morph-container` to any hand-rolled width-constrained box that should be queryable. */
+.morph-container,
+.morph-panel,
+.morph-item-host,
+.aperture-floor {
+    container-type: inline-size;
+}
+
+/* The stage is the page-level container, and the only NAMED one: `@container stage (…)` is how a
+   component asks "how wide is the page region I'm in" regardless of intermediate slots —
+   MorphGrid's column collapse queries it (grid.css). */
+.morph-stage {
+    container-type: inline-size;
+    container-name: stage;
+}
