@@ -31,6 +31,12 @@
         var(--cutout-bg);
     --shadow-dark: rgba(var(--cutout-shade), 0.55);
     --shadow-light: rgba(196, 170, 255, 0.18);
+    /* Token rescoping is the floor's job (containers.css §Context), and overlays that fade to
+       "the surface behind me" read this seam: without it a segmented row's edge fades stay the
+       beige --surface default — opaque wedges over the purple. The floor's fill is a gradient,
+       so the seam is its flat midpoint, derived from the same endpoints the gradient uses
+       (theme.css) — re-themes with the floor for free. */
+    --morph-segmented-fade: color-mix(in srgb, var(--cutout-bg-a), var(--cutout-bg-b));
 }
 
 .neu-cutout .aperture-ring {

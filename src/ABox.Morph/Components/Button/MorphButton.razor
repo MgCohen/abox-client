@@ -3,7 +3,7 @@
 @* A native <button> styled as a Morph surface: raised at rest, pressed into an inset on :active
    (pure CSS, no JS). A real button element, so semantics/focus/keyboard are free, and unmatched
    attributes — @onclick, type, disabled, aria-* — splat straight onto it. Project-neutral, no logic. *@
-<button class="@($"morph-button morph-control {VariantClass} {Class}")" @attributes="Attributes">@ChildContent</button>
+<button class="@($"morph-button morph-control {VariantClass} {Class}")" @attributes="SplatShield.Shield(Attributes, Reserved)">@ChildContent</button>
 
 @code {
     [Parameter] public MorphButtonVariant Variant { get; set; } = MorphButtonVariant.Secondary;
@@ -13,9 +13,13 @@
     [Parameter] public string? Class { get; set; }
 
     /// <summary>Everything else — <c>@onclick</c>, <c>type</c>, <c>disabled</c>, <c>aria-*</c>,
-    /// <c>data-*</c> — passes through to the underlying button element.</summary>
+    /// <c>data-*</c> — passes through to the underlying button element. Only <c>class</c> is
+    /// shielded (the Class param is the channel) — a splatted class would strip the control
+    /// vocabulary the button is built on.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IDictionary<string, object>? Attributes { get; set; }
+
+    private static readonly string[] Reserved = ["class"];
 
     private string VariantClass => Variant == MorphButtonVariant.Primary ? "morph-button-primary" : "";
 }

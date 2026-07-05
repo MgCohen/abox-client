@@ -14,6 +14,11 @@
     width: var(--_dial);
     aspect-ratio: 1;
     height: auto;
+    /* Opt out of cross-axis stretch (a grid cell's or flex row's default): stretch makes height
+       definite, which beats aspect-ratio — an elliptical dial with the arc, rim and well desynced
+       from the surface. The dial's roundness is its geometry, not the slot's call. `center`
+       matches how every current placement aligns it anyway; re-align per instance if needed. */
+    align-self: center;
     border-radius: var(--morph-radius-round);
     padding: 0;
     display: grid;

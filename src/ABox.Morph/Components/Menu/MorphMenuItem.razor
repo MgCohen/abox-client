@@ -6,7 +6,7 @@
    floor are the shared vocabulary, not a private re-invention. *@
 <button type="button" class="morph-menu-item morph-control @Class" role="menuitem"
         popovertarget="@Menu?.Id" popovertargetaction="hide"
-        @attributes="Attributes">@ChildContent</button>
+        @attributes="SplatShield.Shield(Attributes, Reserved)">@ChildContent</button>
 
 @code {
     [CascadingParameter] private MorphMenu? Menu { get; set; }
@@ -16,6 +16,10 @@
     [Parameter] public string? Class { get; set; }
 
     /// <summary>Everything else — <c>@onclick</c>, <c>disabled</c>, <c>aria-*</c> — passes
-    /// through to the underlying button element.</summary>
+    /// through to the underlying button element. The attributes the item is built from
+    /// (<see cref="Reserved"/>) are shielded — a splatted <c>type</c>/<c>role</c>/
+    /// <c>popovertarget*</c> would break form safety, menu semantics or close-on-invoke.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? Attributes { get; set; }
+
+    private static readonly string[] Reserved = ["type", "class", "role", "popovertarget", "popovertargetaction"];
 }

@@ -36,9 +36,15 @@
     --shadow-light: var(--surface-shadow-light);
 
     /* Cut-out surface (consumed by Surface/aperture.css + the Material/Neu/Styles/Cutout/cutout.css cell) — themeable like any other surface: a theme
-       recolours the cut-out by overriding --cutout-bg (floor fill) and --cutout-shade (the deep
-       bevel base, given as an RGB triplet so the ring can vary its alpha: rgba(var(--cutout-shade), a)). */
-    --cutout-bg: linear-gradient(150deg, rgb(102, 102, 225) 0%, rgb(166, 121, 251) 100%);
+       recolours the cut-out by overriding the --cutout-bg-a/-b gradient endpoints (floor fill) and
+       --cutout-shade (the deep bevel base, given as an RGB triplet so the ring can vary its alpha:
+       rgba(var(--cutout-shade), a)). The endpoints are split out of the gradient so overlays that
+       need a representative FLAT colour of the floor — the segmented row's edge-fade seam
+       (cutout.css) — can derive one; a theme that overrides --cutout-bg wholesale instead should
+       re-derive that seam too. */
+    --cutout-bg-a: rgb(102, 102, 225);
+    --cutout-bg-b: rgb(166, 121, 251);
+    --cutout-bg: linear-gradient(150deg, var(--cutout-bg-a) 0%, var(--cutout-bg-b) 100%);
     --cutout-shade: 18, 8, 38;
 
     /* Glass material palette (consumed by Material/Glass/mat-glass.css). A dark, frosted tint so content

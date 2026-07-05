@@ -14,7 +14,7 @@
    pass the same name as Anchor; names must be per-instance so two menus on a page never fight
    over an anchor. Unanchored engines keep the UA's centered-dialog fallback (menu.css). *@
 <div class="morph-menu @Class" id="@Id" popover="auto" role="menu"
-     style="@AnchorStyle" @ref="_menu" @attributes="Attributes">
+     style="@MergedStyle" @ref="_menu" @attributes="SplatShield.Shield(Attributes, Reserved)">
     <CascadingValue TValue="MorphMenu" Value="this" IsFixed="true">@ChildContent</CascadingValue>
 </div>
 
@@ -33,10 +33,22 @@
 
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>Everything else — <c>aria-labelledby</c>, <c>data-*</c> — passes through.</summary>
+    /// <summary>Everything else — <c>aria-labelledby</c>, <c>data-*</c> — passes through. The
+    /// attributes the menu is built from (<see cref="Reserved"/>) are shielded: a splatted
+    /// <c>popover</c>/<c>role</c>/<c>id</c> would dismantle the primitive, and a splatted
+    /// <c>style</c> is merged instead of replacing the anchor wiring.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? Attributes { get; set; }
 
+    private static readonly string[] Reserved = ["id", "popover", "role", "class", "style"];
+
     private string? AnchorStyle => Anchor is null ? null : $"position-anchor: {Anchor}";
+
+    // A consumer style rides along; the authored anchor declaration comes last so it wins a
+    // conflict — the menu detaching from its trigger must not be one splatted `style` away.
+    private string? MergedStyle =>
+        Attributes?.TryGetValue("style", out var s) == true && s?.ToString() is { Length: > 0 } splat
+            ? AnchorStyle is null ? splat : $"{splat}; {AnchorStyle}"
+            : AnchorStyle;
 
     private ElementReference _menu;
     private IJSObjectReference? _module;

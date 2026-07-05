@@ -19,6 +19,17 @@
     position: relative;
 }
 
+/* Self-guard against shrink-to-fit slots. The frame has ~zero intrinsic width — the floor's
+   inline-size containment (Theme/containers.css) strips its content's contribution — so a
+   shrink-to-fit context (flex row, auto grid track, float) would collapse the whole aperture to a
+   sliver. Fill the slot by default instead, like a plain block would. :where() keeps the guard at
+   ZERO specificity on purpose: any class rule — a component's own width (.morph-circle's 72px,
+   --morph-dial-size) or a consumer Class — overrides it, so it never fights explicit sizing. */
+:where(.morph-item.morph-aperture) {
+    width: 100%;
+    min-width: 0;
+}
+
 /* The frame is a pure bevel: a consumer class (e.g. .card) sizes it, but its padding must land on
    the floor — padding here would inset the floor and gap. Keyed with the host class so it outranks
    a consumer's `.card` padding (the old `.morph-item.neu-cutout` specificity, kept).

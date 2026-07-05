@@ -6,12 +6,16 @@
    into a multi-row soup — the narrow form the wrapping pill row can't provide. Unopinionated
    about its children: the consumer supplies the segments (MorphChip, MorphButton, links) and
    owns selection semantics; keyboard focus scrolls a segment into view natively. *@
-<div class="morph-segmented-row @Class" @attributes="Attributes">@ChildContent</div>
+<div class="morph-segmented-row @Class" @attributes="SplatShield.Shield(Attributes, Reserved)">@ChildContent</div>
 
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     [Parameter] public string? Class { get; set; }
 
+    /// <summary>Everything else passes through. Only <c>class</c> is shielded (the Class param is
+    /// the channel) — a splatted class would strip the rail structure itself.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributes { get; set; }
+
+    private static readonly string[] Reserved = ["class"];
 }

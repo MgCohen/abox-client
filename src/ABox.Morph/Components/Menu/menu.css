@@ -10,6 +10,13 @@
     color: var(--text);
     box-shadow: var(--neu-shadow-raised);
     min-width: 180px;
+    /* …and being in the tree means custom properties INHERIT into the top layer: opened from an
+       aperture floor, the floor's remapped --shadow-dark/light would tint this raised shadow
+       indigo. The menu is its own surface floating OVER the page, not a thing resting on the
+       floor — re-pin the pair to the theme/mode default, the same --surface-shadow-* revert
+       nested surfaces use (cutout.css). */
+    --shadow-dark: var(--surface-shadow-dark);
+    --shadow-light: var(--surface-shadow-light);
 }
 
 .morph-menu:popover-open {

@@ -13,7 +13,7 @@
    questions); the menu's own keyboard contract lives on MorphMenu. The trigger deliberately sets
    NO aria-expanded: the UA exposes the expanded state of popovertarget invokers itself, and a
    hand-set attribute would override that mapping — going stale exactly on the degraded path. *@
-<div class="morph-action-row @Class" @ref="_row" @attributes="Attributes">
+<div class="morph-action-row @Class" @ref="_row" @attributes="SplatShield.Shield(Attributes, Reserved)">
     @foreach (var a in Actions)
     {
         <MorphButton @key="a.Id" data-overflow-item="@a.Id" data-overflow-pinned="@(a.Pinned ? "" : null)"
@@ -49,7 +49,11 @@
 
     [Parameter] public string? Class { get; set; }
 
+    /// <summary>Everything else passes through. Only <c>class</c> is shielded (the Class param is
+    /// the channel) — a splatted class would strip the fit engine's own hook.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IDictionary<string, object>? Attributes { get; set; }
+
+    private static readonly string[] Reserved = ["class"];
 
     private readonly string _uid = $"morph-ar-{Guid.NewGuid():N}";
     private ElementReference _row;

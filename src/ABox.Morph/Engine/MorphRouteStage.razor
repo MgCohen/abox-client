@@ -1,7 +1,10 @@
 @namespace ABox.Morph
 @inherits MorphStageBase
 
-<div class="morph-stage @Class" data-phase="@DataPhase" style="--max-depth:@MaxDepth" @ref="StageElement">
+@* morph-route-stage marks THE page-level stage: it alone carries the `stage` container name
+   (Theme/containers.css) so `@container stage (…)` always means the page region — an inline
+   MorphStage must not shadow it for the subtree it hosts. *@
+<div class="morph-stage morph-route-stage @Class" data-phase="@DataPhase" style="--max-depth:@MaxDepth" @ref="StageElement">
     <CascadingValue Value="RootContext" IsFixed="true">
         @Body
     </CascadingValue>

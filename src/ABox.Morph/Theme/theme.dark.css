@@ -18,7 +18,8 @@
     --surface-shadow-dark:  rgba(0, 0, 0, 0.55);
     --surface-shadow-light: rgba(255, 255, 255, 0.05);
 
-    --cutout-bg:    linear-gradient(150deg, #3a3f96 0%, #5a49d6 100%);
+    --cutout-bg-a:  #3a3f96;
+    --cutout-bg-b:  #5a49d6;
     --cutout-shade: 0, 0, 8;
 
     /* Glass palette on dark — deeper fill + softer rim/edge so the frost still reads over dark

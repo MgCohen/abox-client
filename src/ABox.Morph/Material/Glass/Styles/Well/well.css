@@ -12,6 +12,9 @@
         var(--surface-fill);
     -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(var(--surface-saturate));
     backdrop-filter: blur(var(--surface-blur)) saturate(var(--surface-saturate));
+    /* The edge-fade seam (see cutout.css): a frosted floor can't offer a flat match, but fading
+       toward the pane's own tint beats the beige --surface default an overlay would fall back to. */
+    --morph-segmented-fade: var(--glass-fill);
 }
 
 .glass-well .aperture-ring {
