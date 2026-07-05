@@ -192,14 +192,14 @@ body {
 
 /* The one legal viewport @media in the client (strategy §Layer 2): the shell is the only place
    where "the viewport" genuinely is the container. Components never do this — they adapt to
-   their slot with @container rules in their own CSS. */
+   the slot they land in (@container rules in their own CSS, as those land). */
 @media (max-width: 600px) {
     .topbar {
-        margin-bottom: var(--space-4);
+        margin-bottom: var(--space-4, 16px);
     }
 
     .topbar-end {
-        gap: var(--space-2);
+        gap: var(--space-2, 8px);
     }
 
     .nav {
@@ -207,7 +207,7 @@ body {
     }
 
     .nav a {
-        padding: 6px var(--space-2);
+        padding: 6px var(--space-2, 8px);
     }
 
     /* Action rows wrap instead of squeezing or overflowing. */
