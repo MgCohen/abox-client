@@ -7,6 +7,9 @@
     appearance: none;
     -webkit-appearance: none;
     flex: 0 0 auto;
+    /* Knob derives from the track height (3px inset each side), so resizing the track — a consumer
+       token override, or the touch-floor scale below — keeps the geometry consistent. */
+    --morph-toggle-knob: calc(var(--morph-toggle-height, 26px) - 6px);
     width: var(--morph-toggle-width, 48px);
     height: var(--morph-toggle-height, 26px);
     margin: 0;
@@ -23,8 +26,8 @@
     position: absolute;
     top: 3px;
     left: 3px;
-    width: 20px;
-    height: 20px;
+    width: var(--morph-toggle-knob);
+    height: var(--morph-toggle-knob);
     border-radius: 50%;
     background: var(--surface);
     box-shadow: var(--neu-shadow-raised-sm);
@@ -37,5 +40,15 @@
 
 /* Slide the knob to the far end: track width − knob − (3px inset each side). */
 .morph-toggle:checked::before {
-    transform: translateX(calc(var(--morph-toggle-width, 48px) - 20px - 6px));
+    transform: translateX(calc(var(--morph-toggle-width, 48px) - var(--morph-toggle-knob) - 6px));
+}
+
+/* Touch floor — the toggle's visual geometry IS the element, so the shared min-height stretch in
+   Theme/controls.css would leave a small knob adrift in a tall track. Instead the track scales its
+   own tokens up to the tap floor (proportions ~ the platform switch) and the knob follows. */
+@media (pointer: coarse) {
+    .morph-toggle {
+        --morph-toggle-width: 72px;
+        --morph-toggle-height: var(--tap-min, 44px);
+    }
 }

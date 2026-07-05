@@ -14,10 +14,12 @@ body {
     color: var(--text-muted);
 }
 
+/* The page frame consumes the fluid tokens (Morph theme.css): clamp() scales padding/gutter
+   continuously with the viewport — same recipe as the client shell. */
 .shell {
-    max-width: 1080px;
-    margin: 32px auto;
-    padding: 24px;
+    max-width: var(--page-max, 1080px);
+    margin: var(--page-gutter-y, 32px) auto;
+    padding: var(--page-pad, 24px);
 }
 
 /* Page vertical rhythm lives HERE, at the layout level — the stage owns the spacing between
@@ -49,6 +51,7 @@ body {
 .nav {
     font-size: 14px;
     display: flex;
+    flex-wrap: wrap;      /* nine tabs: wrap on narrow viewports instead of overflowing the page */
     gap: 6px;
 }
 
@@ -296,9 +299,11 @@ h2 {
     box-shadow: 3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light);
 }
 
-/* buttons — content inside panels, plus the test triggers */
+/* buttons — content inside panels, plus the test triggers. Wrap: a row that runs out of slot
+   width folds instead of overflowing (narrow viewports, tight panes). */
 .btn-row {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
 }
 

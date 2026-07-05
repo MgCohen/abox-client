@@ -3,8 +3,8 @@
    Geometry is tokenized so a consumer can reshape it without overriding selectors. */
 .morph-panel {
     border-radius: var(--morph-panel-radius, 24px);
-    padding: var(--morph-panel-pad, 24px);
+    padding: var(--morph-panel-pad, var(--space-5, 24px));
     display: flex;
     flex-direction: column;
-    gap: var(--morph-panel-gap, 16px);
+    gap: var(--morph-panel-gap, var(--space-4, 16px));
 }

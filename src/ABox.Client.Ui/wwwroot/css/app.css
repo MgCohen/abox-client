@@ -47,10 +47,12 @@ body {
     }
 }
 
+/* The page frame consumes the fluid tokens (theme.css): clamp() scales the padding/gutter
+   continuously with the viewport, so the shell needs no breakpoint to stop wasting phone width. */
 .shell {
-    max-width: 1080px;
-    margin: 32px auto;
-    padding: 24px;
+    max-width: var(--page-max, 1080px);
+    margin: var(--page-gutter-y, 32px) auto;
+    padding: var(--page-pad, 24px);
 }
 
 /* Page vertical rhythm lives at the layout level — the stage owns the spacing between
@@ -67,7 +69,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 24px;
+    margin-bottom: var(--space-5, 24px);
 }
 
 .brand {
@@ -111,7 +113,7 @@ body {
 
 .page-head {
     border-radius: 20px;
-    padding: 18px 24px;
+    padding: 18px var(--space-5, 24px);
 }
 
 .page-title {
@@ -186,4 +188,37 @@ body {
 
 #blazor-error-ui {
     display: none;
+}
+
+/* The one legal viewport @media in the client (strategy §Layer 2): the shell is the only place
+   where "the viewport" genuinely is the container. Components never do this — they adapt to
+   their slot with @container rules in their own CSS. */
+@media (max-width: 600px) {
+    .topbar {
+        margin-bottom: var(--space-4);
+    }
+
+    .topbar-end {
+        gap: var(--space-2);
+    }
+
+    .nav {
+        font-size: 13px;
+    }
+
+    .nav a {
+        padding: 6px var(--space-2);
+    }
+
+    /* Action rows wrap instead of squeezing or overflowing. */
+    .btn-row,
+    .row {
+        flex-wrap: wrap;
+    }
+
+    /* The inbox composer stacks: the input keeps full width, the button drops below. */
+    .row:has(.inbox-input) {
+        flex-direction: column;
+        align-items: stretch;
+    }
 }
