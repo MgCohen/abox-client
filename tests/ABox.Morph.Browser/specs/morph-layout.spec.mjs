@@ -50,29 +50,50 @@ test.describe('Morph /layout engine', () => {
     // Click a demo button by its text.
     const click = (label) => page.click(`.btn-row button:has-text("${label}")`);
 
-    // Sample, across a window, the peak running-animation count and the peak scale deviation
-    // of any host transform from identity (proves the FLIP scale path actually animates).
-    async function sampleTransition(ms) {
-      let peakAnims = 0, peakScale = 0;
+    // THE mid-flight sampler — every transition assertion below reads from this one loop.
+    // Across a window it records, for the hosts under `root`:
+    //   peakAnims  — peak running-animation count (proves concurrency)
+    //   peakScale  — peak |scale − 1| of ANY host transform (proves the FLIP scale path)
+    //   track: key — additionally, that host's peak translate distance (trackDist) and its own
+    //                peak scale (trackScale) — the shared-element hero assertions
+    //   pin: {key,left,top} — while that host is absolutely positioned (a leaver mid-flight),
+    //                that it was seen (pinSeen) and its max layout-box drift from the given
+    //                FIRST offsets (pinDrift) — the containing-block regression gate
+    async function sampleTransition(ms, { root = '.layout-grid', track = null, pin = null } = {}) {
+      let peakAnims = 0, peakScale = 0, trackDist = 0, trackScale = 0, pinSeen = false, pinDrift = 0;
       const end = Date.now() + ms;
       while (Date.now() < end) {
-        const m = await page.evaluate(() => {
+        const m = await page.evaluate(({ root, track, pinKey }) => {
           const anims = document.getAnimations().filter((a) => a.playState === 'running').length;
-          let scale = 0;
-          for (const h of document.querySelectorAll('.layout-grid [data-morph-key]')) {
+          let scale = 0, dist = 0, tScale = 0, pin = null;
+          for (const h of document.querySelectorAll(`${root} [data-morph-key]`)) {
             const t = getComputedStyle(h).transform;
             if (t && t.startsWith('matrix')) {
               const n = t.slice(t.indexOf('(') + 1, t.indexOf(')')).split(',').map(Number);
-              scale = Math.max(scale, Math.abs(n[0] - 1), Math.abs(n[3] - 1)); // |a-1|,|d-1| of the matrix
+              const s = Math.max(Math.abs(n[0] - 1), Math.abs(n[3] - 1)); // |a-1|,|d-1| of the matrix
+              scale = Math.max(scale, s);
+              if (h.dataset.morphKey === track) {
+                dist = Math.hypot(n[4], n[5]);
+                tScale = s;
+              }
             }
+            if (h.dataset.morphKey === pinKey && getComputedStyle(h).position === 'absolute')
+              pin = { left: h.offsetLeft, top: h.offsetTop };
           }
-          return { anims, scale };
-        });
+          return { anims, scale, dist, tScale, pin };
+        }, { root, track, pinKey: pin?.key ?? null });
         peakAnims = Math.max(peakAnims, m.anims);
         peakScale = Math.max(peakScale, m.scale);
+        trackDist = Math.max(trackDist, m.dist);
+        trackScale = Math.max(trackScale, m.tScale);
+        if (m.pin) {
+          pinSeen = true;
+          pinDrift = Math.max(pinDrift,
+            Math.abs(m.pin.left - pin.left), Math.abs(m.pin.top - pin.top));
+        }
         await sleep(16);
       }
-      return { peakAnims, peakScale };
+      return { peakAnims, peakScale, trackDist, trackScale, pinSeen, pinDrift };
     }
 
     await test.step('initial render is L0, in order', async () => {
@@ -91,39 +112,12 @@ test.describe('Morph /layout engine', () => {
       // Sample concurrency/scale AND the leaver's pin: while D is absolutely positioned
       // mid-flight, its layout box must sit exactly on its FIRST rect — a containing-block or
       // measurement-origin regression (e.g. from CSS containment changes) shows up here as a jump.
-      let peakAnims = 0, peakScale = 0, leaverSeen = false, leaverDrift = 0;
-      const end = Date.now() + 550;
-      while (Date.now() < end) {
-        const m = await page.evaluate(() => {
-          const anims = document.getAnimations().filter((a) => a.playState === 'running').length;
-          let scale = 0;
-          for (const h of document.querySelectorAll('.layout-grid [data-morph-key]')) {
-            const t = getComputedStyle(h).transform;
-            if (t && t.startsWith('matrix')) {
-              const n = t.slice(t.indexOf('(') + 1, t.indexOf(')')).split(',').map(Number);
-              scale = Math.max(scale, Math.abs(n[0] - 1), Math.abs(n[3] - 1));
-            }
-          }
-          const d = document.querySelector('.layout-grid [data-morph-key="D"]');
-          const leaver = d && getComputedStyle(d).position === 'absolute'
-            ? { left: d.offsetLeft, top: d.offsetTop }
-            : null;
-          return { anims, scale, leaver };
-        });
-        peakAnims = Math.max(peakAnims, m.anims);
-        peakScale = Math.max(peakScale, m.scale);
-        if (m.leaver) {
-          leaverSeen = true;
-          leaverDrift = Math.max(leaverDrift,
-            Math.abs(m.leaver.left - leaverFirst.left), Math.abs(m.leaver.top - leaverFirst.top));
-        }
-        await sleep(16);
-      }
+      const s1 = await sampleTransition(550, { pin: { key: 'D', left: leaverFirst.left, top: leaverFirst.top } });
       await transition;
-      expect(peakAnims, 'animations run concurrently (move+enter+leave)').toBeGreaterThanOrEqual(3);
-      expect(peakScale, 'survivor resize runs the FLIP scale path').toBeGreaterThan(0.02);
-      expect(leaverSeen, 'the leaver was observed pinned (position: absolute) mid-flight').toBe(true);
-      expect(leaverDrift, 'the pinned leaver sits on its FIRST rect (no containing-block drift)').toBeLessThanOrEqual(1);
+      expect(s1.peakAnims, 'animations run concurrently (move+enter+leave)').toBeGreaterThanOrEqual(3);
+      expect(s1.peakScale, 'survivor resize runs the FLIP scale path').toBeGreaterThan(0.02);
+      expect(s1.pinSeen, 'the leaver was observed pinned (position: absolute) mid-flight').toBe(true);
+      expect(s1.pinDrift, 'the pinned leaver sits on its FIRST rect (no containing-block drift)').toBeLessThanOrEqual(1);
 
       await settle(page);
       const s = await settledState();
@@ -160,25 +154,12 @@ test.describe('Morph /layout engine', () => {
       await sleep(600);
       // Promote tile C (currently at slot 3 → flies to slot 1); sample its translate+scale.
       const heroBtn = page.locator('.hero-grid [data-morph-key="C"] button');
-      const heroSample = heroBtn.click();
-      const heroPeak = { dist: 0, scale: 0 };
-      const end = Date.now() + 550;
-      while (Date.now() < end) {
-        const m = await page.evaluate(() => {
-          const h = document.querySelector('.hero-grid [data-morph-key="C"]');
-          const t = h && getComputedStyle(h).transform;
-          if (!t || !t.startsWith('matrix')) return { dist: 0, scale: 0 };
-          const n = t.slice(t.indexOf('(') + 1, t.indexOf(')')).split(',').map(Number);
-          return { dist: Math.hypot(n[4], n[5]), scale: Math.max(Math.abs(n[0] - 1), Math.abs(n[3] - 1)) };
-        });
-        heroPeak.dist = Math.max(heroPeak.dist, m.dist);
-        heroPeak.scale = Math.max(heroPeak.scale, m.scale);
-        await sleep(16);
-      }
-      await heroSample;
+      const heroClick = heroBtn.click();
+      const hero = await sampleTransition(550, { root: '.hero-grid', track: 'C' });
+      await heroClick;
       await settle(page);
-      expect(heroPeak.dist, 'hero tile moves').toBeGreaterThan(20);
-      expect(heroPeak.scale, 'hero tile resizes').toBeGreaterThan(0.02);
+      expect(hero.trackDist, 'hero tile moves').toBeGreaterThan(20);
+      expect(hero.trackScale, 'hero tile resizes').toBeGreaterThan(0.02);
       expect(await keys('.hero-grid'), 'promoted tile sorts to the front').toEqual(['C', 'A', 'B', 'D']);
     });
 
