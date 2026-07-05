@@ -22,15 +22,27 @@
 
 /* The frame is a pure bevel: a consumer class (e.g. .card) sizes it, but its padding must land on
    the floor — padding here would inset the floor and gap. Keyed with the host class so it outranks
-   a consumer's `.card` padding (the old `.morph-item.neu-cutout` specificity, kept). */
+   a consumer's `.card` padding (the old `.morph-item.neu-cutout` specificity, kept).
+
+   display is pinned for the same reason as padding: the consumer's Class lands on the host too
+   (for sizing — widths, caps), but its LAYOUT is meant for the content, which lives on the floor
+   where the same Class is also stamped. A consumer `display: flex` (row) leaking onto the frame
+   turns the floor into a shrink-to-fit flex item — zero content width under the container
+   roster's inline-size containment on .aperture-floor — collapsing the floor to a padding-wide
+   sliver. The frame is always a plain block: the floor fills it, the ring overlays it. */
 .morph-item.morph-aperture {
     padding: 0;
+    display: block;
 }
 
 /* The floor and ring are the layers the aperture animates. Their box — radius, clip, centring — is
-   material-neutral; only their surface/bevel is per-cell (below). */
+   material-neutral; only their surface/bevel is per-cell (below). border-box because the consumer's
+   Class lands here with its padding AND any explicit width (e.g. a `width: 100%` swatch): under
+   content-box the two add up wider than the frame — invisible while the frame's leaked flex let
+   the floor shrink back, a real overflow now that the frame is a plain block. */
 .aperture-floor {
     position: relative;
+    box-sizing: border-box;
     border-radius: 22px;
     overflow: hidden;
 }
