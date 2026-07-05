@@ -11,12 +11,14 @@
 
    Because every block render passes through this one shell, it is also the seam for per-block
    INTERACTION: when a comment session (from the page) and the current block (from BlockView) are
-   both cascading in, the head grows a hover-revealed 💬 nudge — count-badged once the block has
-   comments — that opens the page-level CommentDialog on this block's thread. That nudge is the
-   feature's ONLY footprint in the doc: the discussion itself is a modal, so the document renders
-   identically with or without comments. Standalone renders (gallery) get neither cascade, so the
-   affordance simply isn't there. *@
-<section class="block @ExtraClass" data-type="@Type">
+   both cascading in, the block becomes interactable — right-click anywhere on it, or click the
+   hover-revealed 💬 nudge in its head (count-badged once the block has comments), and the block
+   CONTEXT MENU opens at the cursor (page-level BlockMenu, actions from BlockActions; "Comments"
+   → the page-level CommentDialog). That nudge is the feature's ONLY footprint in the doc: menu
+   and dialog are overlays, so the document renders identically with or without comments.
+   Standalone renders (gallery) get neither cascade, so the affordance simply isn't there. *@
+<section class="block @ExtraClass" data-type="@Type"
+         @oncontextmenu="OpenMenu" @oncontextmenu:preventDefault="CanComment">
     @if (Foldable)
     {
         <details class="block-fold" open="@(!Collapsed)">
@@ -81,13 +83,18 @@
         if (_subscribed is not null) _subscribed.Changed -= OnCommentsChanged;
     }
 
+    private void OpenMenu(MouseEventArgs e)
+    {
+        if (CanComment) Comments!.OpenMenu(new BlockRef(Anchor, Title, Block!.Type), e.ClientX, e.ClientY);
+    }
+
     // stopPropagation/preventDefault: inside a foldable head the button lives in the <summary>,
-    // and the click must comment, not toggle the fold.
+    // and the click must open the menu, not toggle the fold.
     private RenderFragment? CommentButton => !CanComment ? null : __builder =>
     {
         <button type="button" class="comment-btn @(Count > 0 ? "has-comments" : "")"
-                title="Comment on this block" aria-label="Comment on this block"
-                @onclick="() => Comments!.OpenThread(Anchor, Title, Block!.Type)"
+                title="Block actions" aria-label="Block actions"
+                @onclick="OpenMenu"
                 @onclick:stopPropagation @onclick:preventDefault>
             <span aria-hidden="true">💬</span>
             @if (Count > 0)

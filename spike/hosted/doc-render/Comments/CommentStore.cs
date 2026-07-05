@@ -2,33 +2,46 @@ using DocRender.Parsing;
 
 namespace DocRender.Comments;
 
-/// <summary>One comment left on a block. <see cref="Author"/> is a placeholder until the
-/// client has identity; the record shape is what would go over the wire to the server.</summary>
-public sealed record BlockComment(string Author, string Text, DateTimeOffset At);
+/// <summary>One entry in a block's thread. <see cref="Kind"/> tags what the entry is
+/// ("comment" | "feedback" — mirrors which menu action produced it); <see cref="Author"/> is a
+/// placeholder until the client has identity. The record shape is what would go over the wire.</summary>
+public sealed record BlockComment(string Author, string Text, DateTimeOffset At, string Kind = "comment");
+
+/// <summary>Which flavor of the thread dialog is open — same thread, different framing
+/// (title chip, composer placeholder, how the entry is tagged).</summary>
+public enum ThreadMode { Comments, Feedback }
+
+/// <summary>Everything the interaction layer needs to address a block from page level: its
+/// anchor plus the title/type for chrome (dialog head, per-type accent).</summary>
+public sealed record BlockRef(string Anchor, string? Title, string? Type);
+
+/// <summary>The block context menu's state: which block it's for and where (viewport coords).</summary>
+public sealed record MenuState(BlockRef Block, double X, double Y);
 
 /// <summary>
-/// The comments of one document, keyed by block anchor. In-memory only — the spike's stand-in for
-/// the server-side per-block discussion feature: the render layer talks to this seam, so swapping
-/// the backing (POST the comment back as a prompt, subscribe to others') never touches the blocks.
-/// The same anchor→payload shape is where agent-attached block metadata (reasoning, open questions
-/// that don't belong in the doc body) would hang later.
+/// The interaction session of one document. Comments are keyed by block anchor and in-memory
+/// only — the spike's stand-in for the server-side per-block discussion feature: the render layer
+/// talks to this seam, so swapping the backing (POST the comment back as a prompt, subscribe to
+/// others') never touches the blocks. The same anchor→payload shape is where agent-attached block
+/// metadata (reasoning, open questions that don't belong in the doc body) would hang later.
 ///
-/// It also carries the one piece of UI state the feature needs — WHICH block's thread is open —
-/// because the discussion renders as a single page-level modal (CommentDialog), not inside the
-/// block: the doc must render identically with or without comments. A block's 💬 calls
-/// <see cref="OpenThread"/>; the dialog observes <see cref="Changed"/>.
+/// It also carries the UI state the feature needs — which block's context MENU is open (and
+/// where), and which block's thread DIALOG is open — because both render as page-level overlays
+/// (BlockMenu, CommentDialog), never inside the block: the doc must render identically with or
+/// without the feature. A block's nudge/right-click calls <see cref="OpenMenu"/>; a menu action
+/// calls <see cref="OpenThread"/>; the overlays observe <see cref="Changed"/>.
 /// </summary>
 public sealed class DocCommentSession
 {
     private readonly Dictionary<string, List<BlockComment>> _byAnchor = [];
 
-    /// <summary>Raised on any change — a comment added, the dialog opened/closed. Subscribers
-    /// (the dialog, each block's badge) just re-render; state lives here.</summary>
+    /// <summary>Raised on any change — a comment added, the menu/dialog opened or closed.
+    /// Subscribers (the overlays, each block's badge) just re-render; state lives here.</summary>
     public event Action? Changed;
 
-    public string? OpenAnchor { get; private set; }
-    public string? OpenTitle { get; private set; }
-    public string? OpenType { get; private set; }
+    public MenuState? Menu { get; private set; }
+    public BlockRef? OpenBlock { get; private set; }
+    public ThreadMode OpenMode { get; private set; }
 
     public IReadOnlyList<BlockComment> For(string anchor) =>
         _byAnchor.TryGetValue(anchor, out var list) ? list : [];
@@ -36,23 +49,36 @@ public sealed class DocCommentSession
     public int Count(string anchor) =>
         _byAnchor.TryGetValue(anchor, out var list) ? list.Count : 0;
 
-    public void Add(string anchor, string text, string author = "you")
+    public void Add(string anchor, string text, string kind = "comment", string author = "you")
     {
         if (string.IsNullOrWhiteSpace(text)) return;
         if (!_byAnchor.TryGetValue(anchor, out var list)) _byAnchor[anchor] = list = [];
-        list.Add(new BlockComment(author, text.Trim(), DateTimeOffset.Now));
+        list.Add(new BlockComment(author, text.Trim(), DateTimeOffset.Now, kind));
         Changed?.Invoke();
     }
 
-    public void OpenThread(string anchor, string? title, string? type)
+    public void OpenMenu(BlockRef block, double x, double y)
     {
-        (OpenAnchor, OpenTitle, OpenType) = (anchor, title, type);
+        Menu = new MenuState(block, x, y);
+        Changed?.Invoke();
+    }
+
+    public void CloseMenu()
+    {
+        Menu = null;
+        Changed?.Invoke();
+    }
+
+    public void OpenThread(BlockRef block, ThreadMode mode)
+    {
+        Menu = null; // an action was picked — the menu hands over to the dialog
+        (OpenBlock, OpenMode) = (block, mode);
         Changed?.Invoke();
     }
 
     public void CloseThread()
     {
-        (OpenAnchor, OpenTitle, OpenType) = (null, null, null);
+        OpenBlock = null;
         Changed?.Invoke();
     }
 

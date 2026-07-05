@@ -1,0 +1,56 @@
+@namespace DocRender.Comments
+@using System.Globalization
+@implements IDisposable
+
+@* The block context menu — rendered ONCE at page level (Renderer mounts it beside the doc) and
+   positioned at the click, so the document itself never changes. Opened by a block's 💬 nudge or
+   a right-click on the block (BlockShell → Session.OpenMenu); lists whatever BlockActions
+   declares, so it grows without touching this component. Click-away (or a second right-click)
+   closes it. Styled in the spike's glass vocabulary, accented per block type via data-type. *@
+@if (Session.Menu is { } m)
+{
+    <div class="menu-overlay" @onclick="Session.CloseMenu"
+         @oncontextmenu="Session.CloseMenu" @oncontextmenu:preventDefault>
+        <div class="block-menu" data-type="@m.Block.Type" role="menu" style="@StyleFor(m)"
+             @onclick:stopPropagation>
+            <div class="block-menu-head">
+                <span class="block-menu-title">@(m.Block.Title ?? "block")</span>
+                <span class="block-menu-anchor">@m.Block.Anchor</span>
+            </div>
+            @foreach (var action in BlockActions.All)
+            {
+                <button type="button" class="block-menu-item" role="menuitem"
+                        @onclick="() => action.Invoke(Session, m.Block)">
+                    <span class="block-menu-ic" aria-hidden="true">@action.Icon</span>
+                    @action.Label
+                </button>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public DocCommentSession Session { get; set; } = default!;
+
+    private DocCommentSession? _subscribed;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_subscribed, Session)) return;
+        if (_subscribed is not null) _subscribed.Changed -= OnSessionChanged;
+        _subscribed = Session;
+        Session.Changed += OnSessionChanged;
+    }
+
+    private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+
+    // Fixed at the click point, CSS-clamped so a click near the viewport's right/bottom edge
+    // doesn't push the menu off screen.
+    private static string StyleFor(MenuState m) => FormattableString.Invariant(
+        $"left: min({m.X:0}px, calc(100vw - 200px)); top: min({m.Y:0}px, calc(100vh - 150px));");
+
+    public void Dispose()
+    {
+        if (_subscribed is not null) _subscribed.Changed -= OnSessionChanged;
+    }
+}

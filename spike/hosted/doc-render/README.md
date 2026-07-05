@@ -47,7 +47,7 @@ touching its siblings.
 | `Parsing/DocParser.cs` | Markdown instance → block tree (front matter, `##`/`###`, `<!-- id -->`, attr lines, body; skips the generated INDEX). Handles the `procedure`→`step` third nesting level (`####`, ordinal lifted from the heading). |
 | `Blocks/*.razor` | **One render per block type** (14 1:1 components) + `UnknownBlock` fallback, on Morph primitives. Bodies render via Markdig. |
 | `Blocks/BlockBase.cs`, `Blocks/Layouts/*.razor` | Shared logic (the `Block` param + attr helpers) and shared markup (`ProseLayout`, group-wrapper `CollectionLayout`) the 1:1 block renders delegate to. |
-| `Comments/*` | The per-block **interaction layer** (review-style comments): `CommentStore.cs` is the in-memory per-doc session (the seam that later posts back to the server / carries agent-attached block metadata); `CommentDialog.razor` is the page-level modal the threads open in. The nudge itself lives in `BlockShell` — every block passes through it, so every block gets the 💬 for free (see below). |
+| `Comments/*` | The per-block **interaction layer**: `BlockActions.cs` declares the block context menu's actions (data-driven — one line per new action); `BlockMenu.razor` is the page-level context menu they render in; `CommentStore.cs` is the in-memory per-doc session (comments + the overlays' open-state — the seam that later posts back to the server / carries agent-attached block metadata); `CommentDialog.razor` is the page-level, theme-wearing modal the threads open in. The nudge itself lives in `BlockShell` — every block passes through it, so every block gets the 💬 + right-click for free (see below). |
 | `Blocks/Items/*.razor` | Per-type item renders (`PlainItem`, `PhaseItem`, `OpenQuestionItem`, `QuotationItem`, `ProcedureItem`, `StepItem`) — one member of a collection, split out so an item can stand alone (gallery) as well as inside its group. |
 | `Rendering/GroupView.razor` | Renders a **group** (segment): a labelled container bundling blocks of *different* types. `DocGroup` is a proposed shape — the server owns the group feature; the catalog/sample docs we have don't emit it, so the gallery renders one from fabricated data. |
 | `Envelopes/*.razor` | **One envelope per doctype** (`FeaturePlanDoc`, `ResearchDoc`, `GuideDoc`, `RubricDoc`) + `GenericDoc` fallback; `DocEnvelopeBase` + `Layouts/EnvelopeLayout` are the shared seam. |
@@ -79,29 +79,39 @@ dotnet run --project spike/hosted/doc-render/verify
 The render itself was checked live (Playwright over the running app): all three docs compose with
 correct block/member counts, zero unknown blocks, and no console errors.
 
-## Per-block comments (the interaction layer)
+## Per-block interaction (context menu → comments)
 
-Every rendered block is commentable, GitHub-review style, with **zero footprint on the document
-itself**: the doc renders identically with or without the feature. The only in-doc affordance is
-a nudge — hover a block → a 💬 appears in its head, staying visible (count-badged) once the block
-has comments. Clicking it opens the block's thread in a **page-level modal** (`CommentDialog`,
-mounted once by the Renderer, over a dimmed backdrop; Esc / backdrop / ✕ closes, Ctrl+Enter
-submits) — nothing is ever injected into the block cards. It works on all blocks with **zero
-changes to the 14 per-type renders**, because it rides the two existing seams:
+Every rendered block is interactable, with **zero footprint on the document itself**: the doc
+renders identically with or without the feature. The only in-doc affordance is a nudge — hover a
+block → a 💬 appears in its head, staying visible (count-badged) once the block has comments.
+
+The nudge (or a **right-click** anywhere on the block) opens the block **context menu** at the
+cursor — a page-level glass panel whose rows come from `BlockActions`, so growing the menu is
+one line, no component changes. Two actions today, both landing in the block's thread:
+**Comments** and **Give feedback** (same thread, different framing; feedback entries are
+kind-tagged). Picking one opens the **thread modal** — and rather than a generic white dialog,
+the panel is a small `renderer-paper` wearing the page's active block-style class with the
+thread rendered as a `.block` of the block's own type, so the five glass materials, the
+per-type accent, and the title icon apply to the dialog exactly as they do to the document
+(Esc / backdrop / ✕ closes, Ctrl+Enter submits).
+
+It works on all blocks with **zero changes to the 14 per-type renders**, because it rides the
+two existing seams:
 
 - `BlockView` cascades the `DocBlock` it dispatches; the Renderer page cascades the doc's
-  `DocCommentSession`. `BlockShell` — the shared chrome under every render — arms the nudge only
-  when **both** are present, so standalone renders (gallery) stay inert. The session also carries
-  the "which thread is open" state, which is how a click in a block reaches the page-level dialog.
+  `DocCommentSession`. `BlockShell` — the shared chrome under every render — arms the nudge and
+  the right-click only when **both** are present, so standalone renders (gallery) stay inert.
+  The session also carries the overlays' open-state (which block's menu, where; which thread),
+  which is how a click in a block reaches the page-level overlays.
 - Comments anchor to the doc engine's own block id (`<!-- id: N -->` → `#N`; type·title fallback
   for id-less docs) and are held in an in-memory `CommentStore`, one session per document, for
   the life of the app session.
 
 The store is deliberately a seam, not a feature: the render layer only ever talks to
 `DocCommentSession`. Next steps slot in behind it without touching the blocks — pushing a
-comment back to the server as a prompt, a real per-block discussion (multi-author), and
-agent-attached block metadata (composer reasoning / open questions that don't belong in the doc
-body) surfacing in the same panel.
+comment back to the server as a prompt, a real per-block discussion (multi-author), more menu
+actions, and agent-attached block metadata (composer reasoning / open questions that don't
+belong in the doc body) surfacing in the same panel.
 
 ## Known gap — responsiveness (deferred)
 

@@ -91,8 +91,11 @@
         </div>
     </MorphSurface>
 
-    @* The one page-level discussion modal every block's 💬 opens into (see CommentDialog). *@
-    <CommentDialog Session="_comments" />
+    @* The interaction overlays, mounted once at page level: the block context menu (opened by a
+       block's 💬 nudge or right-click) and the thread dialog its actions land in. The dialog
+       wears the active block style so it reads as part of the document, not a foreign popup. *@
+    <BlockMenu Session="_comments" />
+    <CommentDialog Session="_comments" Theme="@_theme" />
 </div>
 
 @code {

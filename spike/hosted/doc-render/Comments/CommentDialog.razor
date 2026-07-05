@@ -1,47 +1,65 @@
 @namespace DocRender.Comments
 @implements IDisposable
 
-@* The block-discussion modal — rendered ONCE at page level (Renderer mounts it beside the doc),
-   never inside a block, so the document renders identically with or without the comment feature.
-   A block's 💬 opens it via Session.OpenThread; backdrop click, ✕, or Escape closes it. Page-level
-   also dodges the block card's overflow clipping and the glass themes' filter containing-blocks —
-   the dialog is always the same light surface, whatever floor the doc is on. data-type re-uses the
-   per-type palette so the dialog carries the block's accent. *@
-@if (Session.OpenAnchor is { } anchor)
+@* The block-thread modal — rendered ONCE at page level (Renderer mounts it beside the doc),
+   never inside a block, so the document renders identically with or without the feature. Opened
+   by a context-menu action (Session.OpenThread, in Comments or Feedback mode — same thread,
+   different framing); backdrop click, ✕, or Escape closes it.
+
+   It keeps the LIBRARY'S look rather than a generic white card: the panel is a small
+   .renderer-paper carrying the page's active block-style class (the cut-out floor), and the
+   thread itself renders as a .block with the block's data-type — so the five glass materials,
+   the per-type accent, and the title icon all apply to the dialog exactly as they do to the
+   document. Page-level also dodges the block card's overflow clipping and the glass themes'
+   filter containing-blocks. *@
+@if (Session.OpenBlock is { } block)
 {
+    var anchor = block.Anchor;
+    var feedback = Session.OpenMode == ThreadMode.Feedback;
+
     <div class="comment-overlay" @onclick="Session.CloseThread" @onkeydown="OnKey">
-        <div class="comment-dialog" data-type="@Session.OpenType" role="dialog" aria-modal="true"
-             aria-label="Comments on @(Session.OpenTitle ?? anchor)" @onclick:stopPropagation>
-            <div class="comment-dialog-head">
-                <span class="comment-dialog-title">@(Session.OpenTitle ?? "Comments")</span>
-                <span class="comment-dialog-anchor">@anchor</span>
-                <button type="button" class="comment-close" aria-label="Close comments"
-                        @onclick="Session.CloseThread">✕</button>
-            </div>
+        <div class="renderer-paper comment-modal @Theme" @onclick:stopPropagation>
+            <section class="block comment-modal-block" data-type="@block.Type" role="dialog"
+                     aria-modal="true" aria-label="@(feedback ? "Feedback" : "Comments") on @(block.Title ?? anchor)">
+                <div class="attr-row block-head">
+                    <h2 class="block-title">@(block.Title ?? "block")</h2>
+                    <span class="block-label">@(feedback ? "feedback" : "comments")</span>
+                    <span class="comment-modal-anchor">@anchor</span>
+                    <button type="button" class="comment-close" aria-label="Close"
+                            @onclick="Session.CloseThread">✕</button>
+                </div>
 
-            @if (Session.Count(anchor) == 0)
-            {
-                <p class="comment-empty">No comments on this block yet.</p>
-            }
-            @foreach (var c in Session.For(anchor))
-            {
-                <div class="comment-item">
-                    <div class="comment-meta">
-                        <span class="comment-author">@c.Author</span>
-                        <span class="comment-when">@Ago(c.At)</span>
+                @if (Session.Count(anchor) == 0)
+                {
+                    <p class="comment-empty">Nothing on this block yet.</p>
+                }
+                @foreach (var c in Session.For(anchor))
+                {
+                    <div class="comment-item">
+                        <div class="comment-meta">
+                            <span class="comment-author">@c.Author</span>
+                            @if (c.Kind != "comment")
+                            {
+                                <span class="comment-kind">@c.Kind</span>
+                            }
+                            <span class="comment-when">@Ago(c.At)</span>
+                        </div>
+                        <p class="comment-text">@c.Text</p>
                     </div>
-                    <p class="comment-text">@c.Text</p>
-                </div>
-            }
+                }
 
-            <div class="comment-composer">
-                <textarea @ref="_input" rows="3" placeholder="Leave a comment on this block…"
-                          @bind="_draft" @bind:event="oninput" @onkeydown="OnComposerKey"></textarea>
-                <div class="comment-actions">
-                    <span class="comment-hint">Session-only for now — later this posts back to the server as a prompt.</span>
-                    <button type="button" class="comment-submit" disabled="@Empty" @onclick="Submit">Comment</button>
+                <div class="comment-composer">
+                    <textarea @ref="_input" rows="3"
+                              placeholder="@(feedback ? "What should change about this block?" : "Leave a comment on this block…")"
+                              @bind="_draft" @bind:event="oninput" @onkeydown="OnComposerKey"></textarea>
+                    <div class="comment-actions">
+                        <span class="comment-hint">Session-only for now — later this posts back to the server as a prompt.</span>
+                        <button type="button" class="comment-submit" disabled="@Empty" @onclick="Submit">
+                            @(feedback ? "Send feedback" : "Comment")
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </section>
         </div>
     </div>
 }
@@ -49,10 +67,14 @@
 @code {
     [Parameter, EditorRequired] public DocCommentSession Session { get; set; } = default!;
 
+    /// <summary>The page's active block-style class (theme-cut-glass…), so the modal wears the
+    /// same material as the document it comments on.</summary>
+    [Parameter] public string? Theme { get; set; }
+
     private DocCommentSession? _subscribed;
     private ElementReference _input;
     private string _draft = "";
-    private string? _focusedAnchor; // refocus the composer each time a (different) thread opens
+    private (string Anchor, ThreadMode Mode)? _focused; // refocus/reset when a different thread opens
 
     private bool Empty => string.IsNullOrWhiteSpace(_draft);
 
@@ -68,15 +90,19 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (Session.OpenAnchor is { } anchor && anchor != _focusedAnchor)
+        if (Session.OpenBlock is { } block)
         {
-            _focusedAnchor = anchor;
-            _draft = "";
-            await _input.FocusAsync();
+            var key = (block.Anchor, Session.OpenMode);
+            if (key != _focused)
+            {
+                _focused = key;
+                _draft = "";
+                await _input.FocusAsync();
+            }
         }
-        else if (Session.OpenAnchor is null)
+        else
         {
-            _focusedAnchor = null;
+            _focused = null;
         }
     }
 
@@ -90,7 +116,8 @@
 
     private async Task Submit()
     {
-        Session.Add(Session.OpenAnchor!, _draft); // raises Changed → dialog + block badge re-render
+        var kind = Session.OpenMode == ThreadMode.Feedback ? "feedback" : "comment";
+        Session.Add(Session.OpenBlock!.Anchor, _draft, kind); // raises Changed → dialog + badge re-render
         _draft = "";
         // Refocus the composer: posting disables the submit button, which would otherwise dump
         // focus on <body> — breaking both Escape-to-close and typing the next comment.

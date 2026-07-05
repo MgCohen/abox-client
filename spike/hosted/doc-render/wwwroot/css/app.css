@@ -136,11 +136,12 @@ body {
 .block-fold[open] > summary .fold-caret { transform: rotate(45deg); }
 
 /* ============================================================================================
-   BLOCK COMMENTS — the per-block interaction layer. Its only footprint inside the document is
-   the nudge: a hover-revealed 💬 in each block head, always visible (count-badged) once the
-   block has comments — the doc renders identically with or without the feature. Clicking it
-   opens the page-level modal (.comment-overlay/.comment-dialog, mounted once by the Renderer):
-   existing comments + a composer over a dimmed backdrop.
+   BLOCK INTERACTION — the per-block layer. Its only footprint inside the document is the nudge:
+   a hover-revealed 💬 in each block head, always visible (count-badged) once the block has
+   comments — the doc renders identically with or without the feature. The nudge (or a
+   right-click on the block) opens the CONTEXT MENU (.block-menu) at the cursor; its actions
+   land in the thread modal (.comment-overlay/.comment-modal). Both are page-level overlays
+   mounted once by the Renderer, styled in the spike's glass vocabulary.
    ============================================================================================ */
 .comment-btn {
     margin-left: auto; flex: none;
@@ -159,10 +160,49 @@ body {
     font-size: .68rem; font-weight: 700; color: #fff; background: var(--accent);
 }
 
-/* The modal itself — fixed at page level, so it is never inside a block card: no clipping under
-   the card's overflow, no filter/backdrop-filter containing-block surprises from the glass
-   themes, and one consistent light surface whatever floor the doc renders on. The panel carries
-   the block's data-type, so the per-type palette above colors its accents. */
+/* The CONTEXT MENU — a small glass panel fixed at the click point (page level, so the block's
+   overflow/filters can't clip or capture it). Rows come from BlockActions; the block's
+   data-type re-uses the per-type palette for the hover accent. */
+.menu-overlay { position: fixed; inset: 0; z-index: 1210; }
+.block-menu {
+    position: fixed; min-width: 185px;
+    display: flex; flex-direction: column; gap: .1rem;
+    padding: .35rem;
+    background: linear-gradient(160deg, rgba(48, 30, 92, .92), rgba(24, 12, 48, .94));
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    border: 1px solid rgba(255, 255, 255, .28); border-radius: 13px;
+    box-shadow: 0 14px 40px rgba(18, 8, 38, .55), inset 0 1px 0 rgba(255, 255, 255, .35);
+    color: #fff; font-size: .88rem;
+}
+.block-menu-head {
+    display: flex; align-items: baseline; gap: .45rem;
+    padding: .3rem .55rem .35rem; border-bottom: 1px solid rgba(255, 255, 255, .16);
+    margin-bottom: .15rem;
+}
+.block-menu-title {
+    font-weight: 700; font-size: .78rem; max-width: 11rem;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.block-menu-anchor {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .68rem; opacity: .55;
+}
+.block-menu-item {
+    display: flex; align-items: center; gap: .55rem; text-align: left;
+    border: 0; background: transparent; color: inherit; cursor: pointer;
+    padding: .45rem .55rem; border-radius: 9px; font: inherit; font-weight: 550;
+}
+.block-menu-item:hover, .block-menu-item:focus-visible {
+    background: color-mix(in srgb, var(--accent) 45%, rgba(255, 255, 255, .12));
+}
+.block-menu-ic { flex: none; }
+
+/* The THREAD MODAL — page level, so it is never inside a block card: no clipping under the
+   card's overflow, no filter/backdrop-filter containing-block surprises from the glass themes.
+   Not a generic white dialog: the panel is a small .renderer-paper carrying the page's active
+   block-style class (so it gets the cut-out floor treatment from the theme rules above), and
+   the thread inside renders as a .block with the block's data-type — the same glass material,
+   accent, and title icon as the document it comments on. */
 .comment-overlay {
     position: fixed; inset: 0; z-index: 1200;
     display: grid; place-items: center; padding: 1rem;
@@ -170,20 +210,17 @@ body {
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
 }
-.comment-dialog {
-    width: min(560px, 100%); max-height: min(75vh, 640px); overflow: auto;
-    display: flex; flex-direction: column; gap: .55rem;
-    padding: .9rem 1rem 1rem;
-    background: var(--card); color: var(--ink);
-    border-radius: 16px; border-top: 4px solid var(--accent);
-    box-shadow: 0 2px 6px rgba(20, 20, 40, .18), 0 24px 64px rgba(20, 20, 40, .35);
+.renderer-paper.comment-modal {
+    width: min(620px, 100%); max-height: min(80vh, 700px); overflow: auto;
+    margin: 0; padding: clamp(.9rem, 2.5vw, 1.4rem);
     font-size: .88rem;
 }
-.comment-dialog-head { display: flex; align-items: baseline; gap: .5rem; }
-.comment-dialog-title { font-weight: 700; font-size: 1rem; letter-spacing: -.01em; }
-.comment-dialog-anchor {
+.comment-modal .block { display: flex; flex-direction: column; gap: .55rem; }
+.comment-modal .block-head { margin-bottom: 0; }
+.comment-modal-anchor {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; opacity: .5;
 }
+.comment-modal .comment-close { margin-left: auto; }
 .comment-empty { margin: 0; opacity: .55; font-size: .85rem; }
 .comment-close {
     margin-left: auto; border: 0; background: transparent; color: inherit; cursor: pointer;
@@ -198,6 +235,11 @@ body {
 .comment-meta { display: flex; align-items: baseline; gap: .5rem; margin-bottom: .15rem; }
 .comment-author { font-weight: 700; font-size: .78rem; }
 .comment-when { font-size: .72rem; opacity: .55; }
+.comment-kind {
+    font-size: .62rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 700;
+    padding: .08rem .4rem; border-radius: 999px; color: #fff;
+    background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
 .comment-text { margin: 0; white-space: pre-wrap; line-height: 1.45; }
 
 .comment-composer textarea {
@@ -217,6 +259,17 @@ body {
 }
 .comment-submit:hover { filter: brightness(1.08); }
 .comment-submit:disabled { opacity: .4; cursor: default; filter: none; }
+
+/* On the cut-out floor (the themed modal rides the same theme classes as the doc paper) the
+   accent-on-card mixes go muddy — restate the thread innards in the glass vocabulary
+   (light-on-dark, white hairlines), like every other surface there. */
+.renderer-paper[class*="theme-cut-"] .comment-item { background: rgba(255, 255, 255, .10); }
+.renderer-paper[class*="theme-cut-"] .comment-composer textarea {
+    background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .25); color: #fff;
+}
+.renderer-paper[class*="theme-cut-"] .comment-composer textarea::placeholder {
+    color: rgba(255, 255, 255, .55);
+}
 
 /* ============================================================================================
    COLLECTION — bounded group of item cards.
