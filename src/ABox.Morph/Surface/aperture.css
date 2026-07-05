@@ -17,7 +17,6 @@
 
 .morph-aperture {
     position: relative;
-    border-radius: 22px;
 }
 
 /* The frame is a pure bevel: a consumer class (e.g. .card) sizes it, but its padding must land on
@@ -29,18 +28,29 @@
    where the same Class is also stamped. A consumer `display: flex` (row) leaking onto the frame
    turns the floor into a shrink-to-fit flex item — zero content width under the container
    roster's inline-size containment on .aperture-floor — collapsing the floor to a padding-wide
-   sliver. The frame is always a plain block: the floor fills it, the ring overlays it. */
+   sliver. The frame is always a plain block: the floor fills it, the ring overlays it.
+
+   border-radius is pinned because ONE radius must round five things at once: the frame, the floor,
+   the ring, the cut-out bevel's ::before, and the iris clip-path keyframes. A consumer
+   border-radius would re-round only the two layers its Class lands on and desync the rest — so the
+   radius is a token, not a property: re-round via --morph-aperture-radius, which every read site
+   (all five) resolves. */
 .morph-item.morph-aperture {
     padding: 0;
     display: block;
+    border-radius: var(--morph-aperture-radius, 22px);
 }
 
 /* The floor and ring are the layers the aperture animates. Their box — radius, clip, centring — is
    material-neutral; only their surface/bevel is per-cell (below). border-box because the consumer's
    Class lands here with its padding AND any explicit width (e.g. a `width: 100%` swatch): under
    content-box the two add up wider than the frame — invisible while the frame's leaked flex let
-   the floor shrink back, a real overflow now that the frame is a plain block. */
-.aperture-floor {
+   the floor shrink back, a real overflow now that the frame is a plain block.
+
+   Keyed under the structure class (0,2,0, like the frame pin above) so the geometry the primitive
+   owns — fill, clip, box model, radius — outranks the consumer Class stamped on the same element;
+   the consumer keeps padding/background/typography. */
+.morph-aperture > .aperture-floor {
     position: relative;
     box-sizing: border-box;
     /* The floor fills the frame in BOTH axes. Height matters when the frame is stretched past
@@ -49,7 +59,7 @@
        and ring. 100% resolves against a stretched (definite) frame and degrades to content
        height under a normal auto-height frame — no circularity. */
     height: 100%;
-    border-radius: 22px;
+    border-radius: var(--morph-aperture-radius, 22px);
     overflow: hidden;
 }
 
@@ -60,7 +70,7 @@
     width: 100%;
     height: 100%;
     transform: translate(-50%, -50%);
-    border-radius: 22px;
+    border-radius: var(--morph-aperture-radius, 22px);
     pointer-events: none;
 }
 
@@ -76,9 +86,9 @@
 /* OPEN — floor stays shut through pop + hold; the ring (bevel) extrudes as a
    point, then the aperture scales open. Per-segment easing lives per-stop. */
 @keyframes aperture-open-floor {
-    0% { clip-path: inset(50% round 22px); }
-    28.57% { clip-path: inset(50% round 22px); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
-    100% { clip-path: inset(0 round 22px); }
+    0% { clip-path: inset(50% round var(--morph-aperture-radius, 22px)); }
+    28.57% { clip-path: inset(50% round var(--morph-aperture-radius, 22px)); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
+    100% { clip-path: inset(0 round var(--morph-aperture-radius, 22px)); }
 }
 
 @keyframes aperture-open-ring {
@@ -90,9 +100,9 @@
 
 /* CLOSE — mirror: aperture collapses to the seed point, holds, shuts. */
 @keyframes aperture-close-floor {
-    0% { clip-path: inset(0 round 22px); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
-    71.43% { clip-path: inset(50% round 22px); }
-    100% { clip-path: inset(50% round 22px); }
+    0% { clip-path: inset(0 round var(--morph-aperture-radius, 22px)); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
+    71.43% { clip-path: inset(50% round var(--morph-aperture-radius, 22px)); }
+    100% { clip-path: inset(50% round var(--morph-aperture-radius, 22px)); }
 }
 
 @keyframes aperture-close-ring {

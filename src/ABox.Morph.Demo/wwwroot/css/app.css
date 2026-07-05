@@ -130,6 +130,7 @@ body {
 
 .section-head {
     border-radius: 16px;
+    --morph-aperture-radius: 16px; /* keep the aperture forms (cut-out/well) on the same radius */
     padding: var(--morph-space-sm) var(--morph-space-lg);
     display: flex;
     align-items: center;
@@ -237,6 +238,7 @@ body {
    (xl → lg → md) so nesting reads as a depth gradient. */
 .card {
     border-radius: 24px;
+    --morph-aperture-radius: 24px; /* keep the aperture forms (cut-out/well) on the same radius */
     padding: var(--morph-space-xl);
     display: flex;
     flex-direction: column;
@@ -629,6 +631,7 @@ h2 {
     width: 100%;
     min-height: 112px;
     border-radius: 18px;
+    --morph-aperture-radius: 18px; /* keep the aperture swatches (cut-out/well) on the same radius */
     display: flex;
     align-items: center;
     justify-content: center;

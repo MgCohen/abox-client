@@ -6,7 +6,9 @@
 <MorphSurface Style="Style" Class="@($"morph-circle {Class}")">@ChildContent</MorphSurface>
 
 @code {
-    [Parameter] public MorphStyle Style { get; set; } = Neu.Raised;
+    // Null follows a MorphStyleScope, like the other generic surfaces (panel/card); the unscoped
+    // default stays Raised (MorphSurface's own fallback). Set to override either.
+    [Parameter] public MorphStyle? Style { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

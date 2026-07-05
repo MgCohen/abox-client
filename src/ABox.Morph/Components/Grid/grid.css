@@ -10,6 +10,16 @@
    consulted — so wearing the host is harmless either way. The host's containment declaration lives
    in Theme/containers.css (the curated container roster owns ALL size containment). */
 
+/* The host must OWN its width: it is a size-query container (inline-size containment,
+   containers.css), so its content contributes nothing to sizing — as a bare div in a
+   shrink-to-fit context (a flex row, an auto grid track) it would compute 0px wide and the whole
+   grid would silently vanish. width: 100% keeps it slot-filling in any formatting context;
+   min-width: 0 keeps it shrinkable as a flex/grid item. In plain block flow both are no-ops. */
+.morph-grid-host {
+    width: 100%;
+    min-width: 0;
+}
+
 .morph-grid {
     display: grid;
     gap: var(--morph-grid-gap, var(--morph-space-lg));

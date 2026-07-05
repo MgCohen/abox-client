@@ -5,6 +5,9 @@
     --morph-image-pad: 6px;
     padding: var(--morph-image-pad);
     border-radius: var(--morph-image-radius, 20px);
+    /* Aperture styles round via their own token (Surface/aperture.css); keep the frame's radius
+       authoritative there too. */
+    --morph-aperture-radius: var(--morph-image-radius, 20px);
     overflow: hidden;
 }
 
