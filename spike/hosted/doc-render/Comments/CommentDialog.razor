@@ -6,70 +6,66 @@
    by a context-menu action (Session.OpenThread, in Comments or Feedback mode — same thread,
    different framing); backdrop click, ✕, or Escape closes it.
 
-   It keeps the LIBRARY'S look rather than a generic white card: the panel is a small
-   .renderer-paper carrying the page's active block-style class (the cut-out floor), and the
-   thread itself renders as a .block with the block's data-type — so the five glass materials,
-   the per-type accent, and the title icon all apply to the dialog exactly as they do to the
-   document. Page-level also dodges the block card's overflow clipping and the glass themes'
-   filter containing-blocks. *@
+   It keeps the LIBRARY'S look rather than a generic white card, via its own dedicated overlay
+   material — MODAL GLASS: a floating frosted pane over the dimmed page (see app.css). A doc
+   surface like the cut-out floor would be wrong here: that material reads as a hole punched
+   into the well, which makes no sense detached from one. The pane still carries the block's
+   data-type, so the per-type accent and title icon apply exactly as they do in the document.
+   Page-level also dodges the block card's overflow clipping and the glass themes' filter
+   containing-blocks. *@
 @if (Session.OpenBlock is { } block)
 {
     var anchor = block.Anchor;
     var feedback = Session.OpenMode == ThreadMode.Feedback;
 
     <div class="comment-overlay" @onclick="Session.CloseThread" @onkeydown="OnKey">
-        <div class="renderer-paper comment-modal @Theme" @onclick:stopPropagation>
-            <section class="block comment-modal-block" data-type="@block.Type" role="dialog"
-                     aria-modal="true" aria-label="@(feedback ? "Feedback" : "Comments") on @(block.Title ?? anchor)">
-                <div class="attr-row block-head">
-                    <h2 class="block-title">@(block.Title ?? "block")</h2>
-                    <span class="block-label">@(feedback ? "feedback" : "comments")</span>
-                    <span class="comment-modal-anchor">@anchor</span>
-                    <button type="button" class="comment-close" aria-label="Close"
-                            @onclick="Session.CloseThread">✕</button>
-                </div>
+        <section class="comment-modal" data-type="@block.Type" role="dialog" aria-modal="true"
+                 aria-label="@(feedback ? "Feedback" : "Comments") on @(block.Title ?? anchor)"
+                 @onclick:stopPropagation>
+            <div class="attr-row block-head">
+                <h2 class="block-title">@(block.Title ?? "block")</h2>
+                <span class="block-label">@(feedback ? "feedback" : "comments")</span>
+                <span class="comment-modal-anchor">@anchor</span>
+                <button type="button" class="comment-close" aria-label="Close"
+                        @onclick="Session.CloseThread">✕</button>
+            </div>
 
-                @if (Session.Count(anchor) == 0)
-                {
-                    <p class="comment-empty">Nothing on this block yet.</p>
-                }
-                @foreach (var c in Session.For(anchor))
-                {
-                    <div class="comment-item">
-                        <div class="comment-meta">
-                            <span class="comment-author">@c.Author</span>
-                            @if (c.Kind != "comment")
-                            {
-                                <span class="comment-kind">@c.Kind</span>
-                            }
-                            <span class="comment-when">@Ago(c.At)</span>
-                        </div>
-                        <p class="comment-text">@c.Text</p>
+            @if (Session.Count(anchor) == 0)
+            {
+                <p class="comment-empty">Nothing on this block yet.</p>
+            }
+            @foreach (var c in Session.For(anchor))
+            {
+                <div class="comment-item">
+                    <div class="comment-meta">
+                        <span class="comment-author">@c.Author</span>
+                        @if (c.Kind != "comment")
+                        {
+                            <span class="comment-kind">@c.Kind</span>
+                        }
+                        <span class="comment-when">@Ago(c.At)</span>
                     </div>
-                }
-
-                <div class="comment-composer">
-                    <textarea @ref="_input" rows="3"
-                              placeholder="@(feedback ? "What should change about this block?" : "Leave a comment on this block…")"
-                              @bind="_draft" @bind:event="oninput" @onkeydown="OnComposerKey"></textarea>
-                    <div class="comment-actions">
-                        <span class="comment-hint">Session-only for now — later this posts back to the server as a prompt.</span>
-                        <button type="button" class="comment-submit" disabled="@Empty" @onclick="Submit">
-                            @(feedback ? "Send feedback" : "Comment")
-                        </button>
-                    </div>
+                    <p class="comment-text">@c.Text</p>
                 </div>
-            </section>
-        </div>
+            }
+
+            <div class="comment-composer">
+                <textarea @ref="_input" rows="3"
+                          placeholder="@(feedback ? "What should change about this block?" : "Leave a comment on this block…")"
+                          @bind="_draft" @bind:event="oninput" @onkeydown="OnComposerKey"></textarea>
+                <div class="comment-actions">
+                    <span class="comment-hint">Session-only for now — later this posts back to the server as a prompt.</span>
+                    <button type="button" class="comment-submit" disabled="@Empty" @onclick="Submit">
+                        @(feedback ? "Send feedback" : "Comment")
+                    </button>
+                </div>
+            </div>
+        </section>
     </div>
 }
 
 @code {
     [Parameter, EditorRequired] public DocCommentSession Session { get; set; } = default!;
-
-    /// <summary>The page's active block-style class (theme-cut-glass…), so the modal wears the
-    /// same material as the document it comments on.</summary>
-    [Parameter] public string? Theme { get; set; }
 
     private DocCommentSession? _subscribed;
     private ElementReference _input;

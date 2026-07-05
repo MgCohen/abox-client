@@ -87,13 +87,16 @@ block → a 💬 appears in its head, staying visible (count-badged) once the bl
 
 The nudge (or a **right-click** anywhere on the block) opens the block **context menu** at the
 cursor — a page-level glass panel whose rows come from `BlockActions`, so growing the menu is
-one line, no component changes. Two actions today, both landing in the block's thread:
-**Comments** and **Give feedback** (same thread, different framing; feedback entries are
-kind-tagged). Picking one opens the **thread modal** — and rather than a generic white dialog,
-the panel is a small `renderer-paper` wearing the page's active block-style class with the
-thread rendered as a `.block` of the block's own type, so the five glass materials, the
-per-type accent, and the title icon apply to the dialog exactly as they do to the document
-(Esc / backdrop / ✕ closes, Ctrl+Enter submits).
+one line, no component changes. Placement is the standard **flip-then-clamp** (`placeMenu` in
+`doc-render.js`): the menu mounts hidden, is measured, flips to the other side of the cursor at
+a right/bottom viewport edge, and only then shows — it never cuts off. Two actions today, both
+landing in the block's thread: **Comments** and **Give feedback** (same thread, different
+framing; feedback entries are kind-tagged). Picking one opens the **thread modal** in the
+spike's dedicated **overlay glass** — the same deep-violet frosted material as the menu, scaled
+to a floating pane over the dimmed doc (a doc surface like the cut-out floor would read wrong
+here: a punched-hole material with no well around it). The pane carries the block's `data-type`,
+so the per-type accent and title icon apply exactly as in the document (Esc / backdrop / ✕
+closes, Ctrl+Enter submits).
 
 It works on all blocks with **zero changes to the 14 per-type renders**, because it rides the
 two existing seams:
