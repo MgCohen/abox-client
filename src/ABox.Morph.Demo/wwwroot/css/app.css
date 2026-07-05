@@ -603,3 +603,69 @@ h2 {
     font-weight: 600;
     font-size: 16px;
 }
+
+/* ── Component gallery · live style selector ─────────────────────────────────
+   The Components page wraps its catalog in a <MorphStyleScope> so a selector re-skins every
+   generic surface at once. MorphStyleScope renders no DOM element, so the surfaces are children
+   of .gallery (not the stage) — restate the stage's vertical rhythm here so the spacing is
+   unchanged. */
+.gallery > * + * {
+    margin-top: var(--flow-gap);
+}
+
+.gallery > .section-head + * {
+    margin-top: var(--flow-label-gap);
+}
+
+/* The control bar sits above the catalog (a direct child of the stage, so it keeps stage rhythm). */
+.gallery-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.seg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.seg-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-right: 4px;
+}
+
+/* Neu control chips — reuse the honest-neu control tokens (theme.css), like .nav does. */
+.seg-btn {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: none;
+    border-radius: 10px;
+    padding: 7px 14px;
+    cursor: pointer;
+    box-shadow: var(--neu-shadow-raised-sm);
+}
+
+.seg-btn.on {
+    color: var(--accent);
+    box-shadow: var(--neu-shadow-inset);
+}
+
+.theme-btn {
+    margin-left: auto;
+}
+
+/* Glass wants texture behind it (proposal §10 — over a flat fill the backdrop blur has nothing to
+   bite on). When a glass style is selected, back the catalog with the themeable cut-out floor so the
+   frost reads, mirroring the Glass page's "glass on a cut-out floor". */
+.gallery--glass {
+    border-radius: 20px;
+    padding: 20px;
+    background: var(--cutout-bg);
+}

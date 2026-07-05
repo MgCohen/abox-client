@@ -1,36 +1,59 @@
 @page "/components"
 @layout ShowcaseLayout
 @namespace ABox.Morph.Demo.Pages
+@using Microsoft.JSInterop
+@implements IDisposable
+@inject IJSRuntime JS
 
 <MorphSurface Style="@Neu.Raised" Class="page-head">
     <h1 class="page-title">Base components</h1>
     <p class="page-sub">Project-neutral building blocks on top of Morph surfaces — no business logic.
-        This catalog grows as the set fills in.</p>
+        Pick a style below to re-skin the catalog: the generic surfaces (<code>MorphPanel</code>,
+        <code>MorphCard</code>, <code>MorphCircle</code>, <code>MorphImage</code>) follow via a
+        <code>MorphStyleScope</code>; the role-shaped components (button · chip · avatar · stat · dial ·
+        toggle · slider · header) keep a fixed neu look by design.</p>
 </MorphSurface>
 
-<MorphSurface Style="@Neu.Raised" Class="section-head">
+<div class="gallery-controls">
+    <div class="seg">
+        <span class="seg-label">Style</span>
+        @foreach (var opt in Options)
+        {
+            <button class="seg-btn @(opt.Style == _style ? "on" : "")"
+                    @onclick="() => _style = opt.Style">@opt.Label</button>
+        }
+    </div>
+    <button class="seg-btn theme-btn" @onclick="ToggleDark">
+        @(_dark ? "☾ Dark" : "☀ Light")
+    </button>
+</div>
+
+<div class="gallery @(IsGlass ? "gallery--glass" : "")">
+<MorphStyleScope Default="_style">
+
+<MorphSurface Class="section-head">
     <h2 class="section">MorphPanel · the generic surface container</h2>
 </MorphSurface>
 <MorphGrid Columns="3">
-    <MorphPanel Style="Neu.Raised">
-        <strong>Raised</strong>
-        <span class="muted">Default. A box that rises off the surface.</span>
+    <MorphPanel>
+        <strong>Panel</strong>
+        <span class="muted">The generic box. Follows the selected style.</span>
     </MorphPanel>
-    <MorphPanel Style="Neu.Inset">
-        <strong>Inset</strong>
-        <span class="muted">Pressed into the surface.</span>
+    <MorphPanel>
+        <strong>Panel</strong>
+        <span class="muted">No explicit Style — inherits the scope.</span>
     </MorphPanel>
-    <MorphPanel Style="Neu.Cutout">
-        <strong>Cut-out</strong>
-        <span>Opens from a point; content reads light on the floor.</span>
+    <MorphPanel>
+        <strong>Panel</strong>
+        <span class="muted">Swap the selector to re-skin all three.</span>
     </MorphPanel>
 </MorphGrid>
 
-<MorphSurface Style="@Neu.Raised" Class="section-head">
+<MorphSurface Class="section-head">
     <h2 class="section">MorphCard · structured (title · subtitle · body · footer)</h2>
 </MorphSurface>
 <MorphGrid>
-    <MorphCard Title="Raised card" Subtitle="title + subtitle + body + footer">
+    <MorphCard Title="Card" Subtitle="title + subtitle + body + footer">
         <ChildContent>
             <p class="muted">The body slot. Everything is a Morph surface underneath, so the card
                 animates like any other.</p>
@@ -39,10 +62,6 @@
             <MorphButton>Secondary</MorphButton>
             <MorphButton Variant="MorphButtonVariant.Primary">Primary</MorphButton>
         </Footer>
-    </MorphCard>
-
-    <MorphCard Style="Neu.Inset" Title="Inset card" Subtitle="same structure, pressed in">
-        <p class="muted">Switch the surface with one parameter — the structure is identical.</p>
     </MorphCard>
 
     <MorphCard>
@@ -67,15 +86,15 @@
     </MorphCard>
 </MorphGrid>
 
-<MorphHeader Title="MorphHeader" Subtitle="text block + optional trailing actions — page or section band">
+<MorphHeader Title="MorphHeader" Subtitle="role component — fixed neu, keeps its look under the scope">
     <Actions>
         <MorphButton>Secondary</MorphButton>
         <MorphButton Variant="MorphButtonVariant.Primary">Primary</MorphButton>
     </Actions>
 </MorphHeader>
 
-<MorphSurface Style="@Neu.Raised" Class="section-head">
-    <h2 class="section">MorphButton · raised → inset on press</h2>
+<MorphSurface Class="section-head">
+    <h2 class="section">MorphButton · role component (raised → inset on press)</h2>
 </MorphSurface>
 <MorphPanel>
     <div class="row">
@@ -89,8 +108,8 @@
     <span class="muted">A native &lt;button&gt; — @@onclick, disabled, type, aria-* splat straight through.</span>
 </MorphPanel>
 
-<MorphSurface Style="@Neu.Raised" Class="section-head">
-    <h2 class="section">MorphChip · MorphAvatar · MorphStat</h2>
+<MorphSurface Class="section-head">
+    <h2 class="section">MorphChip · MorphAvatar · MorphStat · role components</h2>
 </MorphSurface>
 <MorphGrid>
     <MorphCard Title="Chips" Subtitle="small raised pills">
@@ -115,22 +134,22 @@
     <MorphStat Value="86%" Label="success" />
 </MorphGrid>
 
-<MorphSurface Style="@Neu.Raised" Class="section-head">
+<MorphSurface Class="section-head">
     <h2 class="section">MorphGrid · N-column layout primitive</h2>
 </MorphSurface>
 <MorphPanel>
     <p class="muted">Every row on this page is a <code>&lt;MorphGrid&gt;</code> — <code>Columns</code> sets the
         track count (2 by default). It replaces the hand-rolled <code>.grid</code> markup the demo used to repeat.</p>
     <MorphGrid Columns="4">
-        <MorphPanel Style="Neu.Inset"><span class="muted">1</span></MorphPanel>
-        <MorphPanel Style="Neu.Inset"><span class="muted">2</span></MorphPanel>
-        <MorphPanel Style="Neu.Inset"><span class="muted">3</span></MorphPanel>
-        <MorphPanel Style="Neu.Inset"><span class="muted">4</span></MorphPanel>
+        <MorphPanel><span class="muted">1</span></MorphPanel>
+        <MorphPanel><span class="muted">2</span></MorphPanel>
+        <MorphPanel><span class="muted">3</span></MorphPanel>
+        <MorphPanel><span class="muted">4</span></MorphPanel>
     </MorphGrid>
 </MorphPanel>
 
-<MorphSurface Style="@Neu.Raised" Class="section-head">
-    <h2 class="section">MorphDial · read-only gauge (non-interactive)</h2>
+<MorphSurface Class="section-head">
+    <h2 class="section">MorphDial · read-only gauge (role component)</h2>
 </MorphSurface>
 <MorphPanel>
     <div class="row dial-row">
@@ -143,7 +162,7 @@
         dial control is separate.</span>
 </MorphPanel>
 
-<MorphSurface Style="@Neu.Raised" Class="section-head">
+<MorphSurface Class="section-head">
     <h2 class="section">MorphToggle · MorphSlider · interactive controls (@@bind)</h2>
 </MorphSurface>
 <MorphGrid>
@@ -164,35 +183,66 @@
     </MorphCard>
 </MorphGrid>
 
-<MorphSurface Style="@Neu.Raised" Class="section-head">
-    <h2 class="section">MorphImage · picture in a Morph frame</h2>
+<MorphSurface Class="section-head">
+    <h2 class="section">MorphImage · picture in a Morph frame (follows the scope)</h2>
 </MorphSurface>
 <MorphGrid>
-    <MorphCard Title="Inset frame" Subtitle="default — pressed under glass">
+    <MorphCard Title="Framed image" Subtitle="the frame re-skins with the selected style">
         <MorphImage Src="img/sample.svg" Alt="Sample artwork" />
     </MorphCard>
-    <MorphCard Title="Raised frame" Subtitle="Style=Raised — lifts off the surface">
-        <MorphImage Src="img/sample.svg" Alt="Sample artwork" Style="Neu.Raised" />
+    <MorphCard Title="Framed image" Subtitle="a second frame, same scope">
+        <MorphImage Src="img/sample.svg" Alt="Sample artwork" />
     </MorphCard>
 </MorphGrid>
 
-<MorphSurface Style="@Neu.Raised" Class="section-head">
-    <h2 class="section">MorphCircle · round surface (raised by default)</h2>
+<MorphSurface Class="section-head">
+    <h2 class="section">MorphCircle · round surface (follows the scope)</h2>
 </MorphSurface>
 <MorphPanel>
     <div class="row">
         <MorphCircle />
         <MorphCircle Class="big" />
-        <MorphCircle Style="Neu.Inset" />
-        <MorphCircle Style="Neu.Cutout" />
         <MorphCircle><strong>★</strong></MorphCircle>
     </div>
-    <span class="muted">The round counterpart to MorphPanel: raised / inset / cut-out. MorphAvatar is the
-        inset, initials-bearing specialization.</span>
+    <span class="muted">The round counterpart to MorphPanel. MorphAvatar is the inset, initials-bearing
+        specialization (a role component, so it stays neu).</span>
 </MorphPanel>
+
+</MorphStyleScope>
+</div>
 
 @code {
     private int _clicks;
     private bool _toggle = true;
     private double _level = 40;
+
+    private MorphStyle _style = Neu.Raised;
+    private bool _dark;
+
+    private bool IsGlass => _style.Material == MorphMaterial.Glass;
+
+    private static (string Label, MorphStyle Style)[] Options =>
+    [
+        ("Raised", Neu.Raised),
+        ("Inset",  Neu.Inset),
+        ("Floaty", Glass.Floaty),
+        ("Tint",   Glass.Tint),
+    ];
+
+    private async Task ToggleDark()
+    {
+        _dark = !_dark;
+        if (_dark)
+            await JS.InvokeVoidAsync("document.documentElement.setAttribute", "data-theme", "dark");
+        else
+            await JS.InvokeVoidAsync("document.documentElement.removeAttribute", "data-theme");
+    }
+
+    // Leave the app in light mode when navigating away — the toggle owns the root attribute only
+    // while this page is mounted.
+    public void Dispose()
+    {
+        if (_dark)
+            _ = JS.InvokeVoidAsync("document.documentElement.removeAttribute", "data-theme");
+    }
 }
