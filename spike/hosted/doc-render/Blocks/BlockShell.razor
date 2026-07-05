@@ -1,6 +1,7 @@
 @namespace DocRender.Blocks
 @using DocRender.Comments
 @using DocRender.Parsing
+@implements IDisposable
 
 @* Shared chrome for every block render: a small type label (shows which render fired — useful
    for the spike) and the block's human title, then the render's content. The `Type` is emitted
@@ -10,9 +11,11 @@
 
    Because every block render passes through this one shell, it is also the seam for per-block
    INTERACTION: when a comment session (from the page) and the current block (from BlockView) are
-   both cascading in, the head grows a hover-revealed 💬 button — count-badged once the block has
-   comments — that opens the block's inline CommentThread. Standalone renders (gallery) get
-   neither cascade, so the affordance simply isn't there. *@
+   both cascading in, the head grows a hover-revealed 💬 nudge — count-badged once the block has
+   comments — that opens the page-level CommentDialog on this block's thread. That nudge is the
+   feature's ONLY footprint in the doc: the discussion itself is a modal, so the document renders
+   identically with or without comments. Standalone renders (gallery) get neither cascade, so the
+   affordance simply isn't there. *@
 <section class="block @ExtraClass" data-type="@Type">
     @if (Foldable)
     {
@@ -41,12 +44,6 @@
         </div>
         @ChildContent
     }
-
-    @* The thread sits after the fold, so an open discussion stays visible on a collapsed block. *@
-    @if (_discussing && CanComment)
-    {
-        <CommentThread Session="Comments!" Anchor="@Anchor" OnClose="() => _discussing = false" OnChanged="() => { }" />
-    }
 </section>
 
 @code {
@@ -61,19 +58,36 @@
     [CascadingParameter] private DocCommentSession? Comments { get; set; }
     [CascadingParameter] private DocBlock? Block { get; set; }
 
-    private bool _discussing;
+    private DocCommentSession? _subscribed;
 
     private bool CanComment => Comments is not null && Block is not null;
     private string Anchor => DocCommentSession.AnchorFor(Block!);
     private int Count => Comments!.Count(Anchor);
 
+    // The badge must tick when a comment is posted in the dialog (a different component), so the
+    // shell listens to the session — the same Changed the dialog itself re-renders on.
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_subscribed, Comments)) return;
+        if (_subscribed is not null) _subscribed.Changed -= OnCommentsChanged;
+        _subscribed = Comments;
+        if (_subscribed is not null) _subscribed.Changed += OnCommentsChanged;
+    }
+
+    private void OnCommentsChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (_subscribed is not null) _subscribed.Changed -= OnCommentsChanged;
+    }
+
     // stopPropagation/preventDefault: inside a foldable head the button lives in the <summary>,
     // and the click must comment, not toggle the fold.
     private RenderFragment? CommentButton => !CanComment ? null : __builder =>
     {
-        <button type="button" class="comment-btn @(Count > 0 || _discussing ? "has-comments" : "")"
+        <button type="button" class="comment-btn @(Count > 0 ? "has-comments" : "")"
                 title="Comment on this block" aria-label="Comment on this block"
-                @onclick="() => _discussing = !_discussing"
+                @onclick="() => Comments!.OpenThread(Anchor, Title, Block!.Type)"
                 @onclick:stopPropagation @onclick:preventDefault>
             <span aria-hidden="true">💬</span>
             @if (Count > 0)

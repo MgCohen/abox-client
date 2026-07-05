@@ -12,10 +12,23 @@ public sealed record BlockComment(string Author, string Text, DateTimeOffset At)
 /// the backing (POST the comment back as a prompt, subscribe to others') never touches the blocks.
 /// The same anchor→payload shape is where agent-attached block metadata (reasoning, open questions
 /// that don't belong in the doc body) would hang later.
+///
+/// It also carries the one piece of UI state the feature needs — WHICH block's thread is open —
+/// because the discussion renders as a single page-level modal (CommentDialog), not inside the
+/// block: the doc must render identically with or without comments. A block's 💬 calls
+/// <see cref="OpenThread"/>; the dialog observes <see cref="Changed"/>.
 /// </summary>
 public sealed class DocCommentSession
 {
     private readonly Dictionary<string, List<BlockComment>> _byAnchor = [];
+
+    /// <summary>Raised on any change — a comment added, the dialog opened/closed. Subscribers
+    /// (the dialog, each block's badge) just re-render; state lives here.</summary>
+    public event Action? Changed;
+
+    public string? OpenAnchor { get; private set; }
+    public string? OpenTitle { get; private set; }
+    public string? OpenType { get; private set; }
 
     public IReadOnlyList<BlockComment> For(string anchor) =>
         _byAnchor.TryGetValue(anchor, out var list) ? list : [];
@@ -28,6 +41,19 @@ public sealed class DocCommentSession
         if (string.IsNullOrWhiteSpace(text)) return;
         if (!_byAnchor.TryGetValue(anchor, out var list)) _byAnchor[anchor] = list = [];
         list.Add(new BlockComment(author, text.Trim(), DateTimeOffset.Now));
+        Changed?.Invoke();
+    }
+
+    public void OpenThread(string anchor, string? title, string? type)
+    {
+        (OpenAnchor, OpenTitle, OpenType) = (anchor, title, type);
+        Changed?.Invoke();
+    }
+
+    public void CloseThread()
+    {
+        (OpenAnchor, OpenTitle, OpenType) = (null, null, null);
+        Changed?.Invoke();
     }
 
     /// <summary>The stable address of a block within its document: the doc engine's own block id

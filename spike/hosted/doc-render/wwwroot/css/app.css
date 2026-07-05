@@ -136,10 +136,11 @@ body {
 .block-fold[open] > summary .fold-caret { transform: rotate(45deg); }
 
 /* ============================================================================================
-   BLOCK COMMENTS — the per-block interaction layer. A hover-revealed 💬 in each block head
-   (always visible once the block has comments, count-badged) opens an inline thread at the foot
-   of the card: existing comments + a composer. In-flow on purpose — no clipping under the
-   block's overflow:hidden, no anchoring math, and it reads like a GitHub review comment row.
+   BLOCK COMMENTS — the per-block interaction layer. Its only footprint inside the document is
+   the nudge: a hover-revealed 💬 in each block head, always visible (count-badged) once the
+   block has comments — the doc renders identically with or without the feature. Clicking it
+   opens the page-level modal (.comment-overlay/.comment-dialog, mounted once by the Renderer):
+   existing comments + a composer over a dimmed backdrop.
    ============================================================================================ */
 .comment-btn {
     margin-left: auto; flex: none;
@@ -158,22 +159,32 @@ body {
     font-size: .68rem; font-weight: 700; color: #fff; background: var(--accent);
 }
 
-.comment-thread {
-    margin-top: .8rem; padding: .65rem .75rem .7rem;
+/* The modal itself — fixed at page level, so it is never inside a block card: no clipping under
+   the card's overflow, no filter/backdrop-filter containing-block surprises from the glass
+   themes, and one consistent light surface whatever floor the doc renders on. The panel carries
+   the block's data-type, so the per-type palette above colors its accents. */
+.comment-overlay {
+    position: fixed; inset: 0; z-index: 1200;
+    display: grid; place-items: center; padding: 1rem;
+    background: rgba(18, 8, 38, .45);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+}
+.comment-dialog {
+    width: min(560px, 100%); max-height: min(75vh, 640px); overflow: auto;
     display: flex; flex-direction: column; gap: .55rem;
-    border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--accent) 4%, var(--card));
+    padding: .9rem 1rem 1rem;
+    background: var(--card); color: var(--ink);
+    border-radius: 16px; border-top: 4px solid var(--accent);
+    box-shadow: 0 2px 6px rgba(20, 20, 40, .18), 0 24px 64px rgba(20, 20, 40, .35);
     font-size: .88rem;
 }
-.comment-thread-head { display: flex; align-items: baseline; gap: .5rem; }
-.comment-thread-title {
-    font-weight: 700; font-size: .74rem; text-transform: uppercase; letter-spacing: .08em;
-    color: var(--accent);
-}
-.comment-thread-anchor {
+.comment-dialog-head { display: flex; align-items: baseline; gap: .5rem; }
+.comment-dialog-title { font-weight: 700; font-size: 1rem; letter-spacing: -.01em; }
+.comment-dialog-anchor {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; opacity: .5;
 }
+.comment-empty { margin: 0; opacity: .55; font-size: .85rem; }
 .comment-close {
     margin-left: auto; border: 0; background: transparent; color: inherit; cursor: pointer;
     font-size: .8rem; opacity: .45; padding: .1rem .3rem; border-radius: 6px;
@@ -206,20 +217,6 @@ body {
 }
 .comment-submit:hover { filter: brightness(1.08); }
 .comment-submit:disabled { opacity: .4; cursor: default; filter: none; }
-
-/* On the dark cut-out floor the accent-on-card mix goes muddy — restate the thread in the
-   glass vocabulary (light-on-dark, white hairlines), like every other surface there. */
-.renderer-paper[class*="theme-cut-"] .comment-thread {
-    background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22);
-}
-.renderer-paper[class*="theme-cut-"] .comment-thread-title { color: #fff; }
-.renderer-paper[class*="theme-cut-"] .comment-item { background: rgba(255, 255, 255, .08); }
-.renderer-paper[class*="theme-cut-"] .comment-composer textarea {
-    background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .25); color: #fff;
-}
-.renderer-paper[class*="theme-cut-"] .comment-composer textarea::placeholder {
-    color: rgba(255, 255, 255, .55);
-}
 
 /* ============================================================================================
    COLLECTION — bounded group of item cards.

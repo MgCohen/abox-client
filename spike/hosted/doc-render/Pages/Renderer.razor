@@ -81,14 +81,18 @@
             else if (_doc is not null)
             {
                 @* The doc's comment session cascades over the composed render, arming every
-                   block's comment affordance (BlockShell picks it up). Review-style feedback:
-                   click a block's 💬, leave a note — kept per doc for the app session. *@
+                   block's 💬 nudge (BlockShell picks it up). Review-style feedback: click a
+                   block's 💬 and its thread opens in the page-level dialog below — the doc
+                   itself renders unchanged. Kept per doc for the app session. *@
                 <CascadingValue Value="_comments">
                     <DocView Doc="_doc" />
                 </CascadingValue>
             }
         </div>
     </MorphSurface>
+
+    @* The one page-level discussion modal every block's 💬 opens into (see CommentDialog). *@
+    <CommentDialog Session="_comments" />
 </div>
 
 @code {

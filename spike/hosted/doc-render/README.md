@@ -47,7 +47,7 @@ touching its siblings.
 | `Parsing/DocParser.cs` | Markdown instance → block tree (front matter, `##`/`###`, `<!-- id -->`, attr lines, body; skips the generated INDEX). Handles the `procedure`→`step` third nesting level (`####`, ordinal lifted from the heading). |
 | `Blocks/*.razor` | **One render per block type** (14 1:1 components) + `UnknownBlock` fallback, on Morph primitives. Bodies render via Markdig. |
 | `Blocks/BlockBase.cs`, `Blocks/Layouts/*.razor` | Shared logic (the `Block` param + attr helpers) and shared markup (`ProseLayout`, group-wrapper `CollectionLayout`) the 1:1 block renders delegate to. |
-| `Comments/*` | The per-block **interaction layer** (review-style comments): `CommentStore.cs` is the in-memory per-doc session (the seam that later posts back to the server / carries agent-attached block metadata); `CommentThread.razor` is the inline thread panel. The affordance itself lives in `BlockShell` — every block passes through it, so every block gets the 💬 for free (see below). |
+| `Comments/*` | The per-block **interaction layer** (review-style comments): `CommentStore.cs` is the in-memory per-doc session (the seam that later posts back to the server / carries agent-attached block metadata); `CommentDialog.razor` is the page-level modal the threads open in. The nudge itself lives in `BlockShell` — every block passes through it, so every block gets the 💬 for free (see below). |
 | `Blocks/Items/*.razor` | Per-type item renders (`PlainItem`, `PhaseItem`, `OpenQuestionItem`, `QuotationItem`, `ProcedureItem`, `StepItem`) — one member of a collection, split out so an item can stand alone (gallery) as well as inside its group. |
 | `Rendering/GroupView.razor` | Renders a **group** (segment): a labelled container bundling blocks of *different* types. `DocGroup` is a proposed shape — the server owns the group feature; the catalog/sample docs we have don't emit it, so the gallery renders one from fabricated data. |
 | `Envelopes/*.razor` | **One envelope per doctype** (`FeaturePlanDoc`, `ResearchDoc`, `GuideDoc`, `RubricDoc`) + `GenericDoc` fallback; `DocEnvelopeBase` + `Layouts/EnvelopeLayout` are the shared seam. |
@@ -81,14 +81,18 @@ correct block/member counts, zero unknown blocks, and no console errors.
 
 ## Per-block comments (the interaction layer)
 
-Every rendered block is commentable, GitHub-review style: hover a block → a 💬 appears in its
-head (count-badged once the block has comments) → click it → an inline thread opens at the foot
-of the card with the existing comments and a composer (Ctrl+Enter submits). It works on all
-blocks with **zero changes to the 14 per-type renders**, because it rides the two existing seams:
+Every rendered block is commentable, GitHub-review style, with **zero footprint on the document
+itself**: the doc renders identically with or without the feature. The only in-doc affordance is
+a nudge — hover a block → a 💬 appears in its head, staying visible (count-badged) once the block
+has comments. Clicking it opens the block's thread in a **page-level modal** (`CommentDialog`,
+mounted once by the Renderer, over a dimmed backdrop; Esc / backdrop / ✕ closes, Ctrl+Enter
+submits) — nothing is ever injected into the block cards. It works on all blocks with **zero
+changes to the 14 per-type renders**, because it rides the two existing seams:
 
 - `BlockView` cascades the `DocBlock` it dispatches; the Renderer page cascades the doc's
-  `DocCommentSession`. `BlockShell` — the shared chrome under every render — arms the affordance
-  only when **both** are present, so standalone renders (gallery) stay inert.
+  `DocCommentSession`. `BlockShell` — the shared chrome under every render — arms the nudge only
+  when **both** are present, so standalone renders (gallery) stay inert. The session also carries
+  the "which thread is open" state, which is how a click in a block reaches the page-level dialog.
 - Comments anchor to the doc engine's own block id (`<!-- id: N -->` → `#N`; type·title fallback
   for id-less docs) and are held in an in-memory `CommentStore`, one session per document, for
   the life of the app session.

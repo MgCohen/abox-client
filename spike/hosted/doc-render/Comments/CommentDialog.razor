@@ -1,0 +1,113 @@
+@namespace DocRender.Comments
+@implements IDisposable
+
+@* The block-discussion modal — rendered ONCE at page level (Renderer mounts it beside the doc),
+   never inside a block, so the document renders identically with or without the comment feature.
+   A block's 💬 opens it via Session.OpenThread; backdrop click, ✕, or Escape closes it. Page-level
+   also dodges the block card's overflow clipping and the glass themes' filter containing-blocks —
+   the dialog is always the same light surface, whatever floor the doc is on. data-type re-uses the
+   per-type palette so the dialog carries the block's accent. *@
+@if (Session.OpenAnchor is { } anchor)
+{
+    <div class="comment-overlay" @onclick="Session.CloseThread" @onkeydown="OnKey">
+        <div class="comment-dialog" data-type="@Session.OpenType" role="dialog" aria-modal="true"
+             aria-label="Comments on @(Session.OpenTitle ?? anchor)" @onclick:stopPropagation>
+            <div class="comment-dialog-head">
+                <span class="comment-dialog-title">@(Session.OpenTitle ?? "Comments")</span>
+                <span class="comment-dialog-anchor">@anchor</span>
+                <button type="button" class="comment-close" aria-label="Close comments"
+                        @onclick="Session.CloseThread">✕</button>
+            </div>
+
+            @if (Session.Count(anchor) == 0)
+            {
+                <p class="comment-empty">No comments on this block yet.</p>
+            }
+            @foreach (var c in Session.For(anchor))
+            {
+                <div class="comment-item">
+                    <div class="comment-meta">
+                        <span class="comment-author">@c.Author</span>
+                        <span class="comment-when">@Ago(c.At)</span>
+                    </div>
+                    <p class="comment-text">@c.Text</p>
+                </div>
+            }
+
+            <div class="comment-composer">
+                <textarea @ref="_input" rows="3" placeholder="Leave a comment on this block…"
+                          @bind="_draft" @bind:event="oninput" @onkeydown="OnComposerKey"></textarea>
+                <div class="comment-actions">
+                    <span class="comment-hint">Session-only for now — later this posts back to the server as a prompt.</span>
+                    <button type="button" class="comment-submit" disabled="@Empty" @onclick="Submit">Comment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public DocCommentSession Session { get; set; } = default!;
+
+    private DocCommentSession? _subscribed;
+    private ElementReference _input;
+    private string _draft = "";
+    private string? _focusedAnchor; // refocus the composer each time a (different) thread opens
+
+    private bool Empty => string.IsNullOrWhiteSpace(_draft);
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_subscribed, Session)) return;
+        if (_subscribed is not null) _subscribed.Changed -= OnSessionChanged;
+        _subscribed = Session;
+        Session.Changed += OnSessionChanged;
+    }
+
+    private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Session.OpenAnchor is { } anchor && anchor != _focusedAnchor)
+        {
+            _focusedAnchor = anchor;
+            _draft = "";
+            await _input.FocusAsync();
+        }
+        else if (Session.OpenAnchor is null)
+        {
+            _focusedAnchor = null;
+        }
+    }
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") Session.CloseThread();
+    }
+
+    private Task OnComposerKey(KeyboardEventArgs e) =>
+        e is { CtrlKey: true, Key: "Enter" } && !Empty ? Submit() : Task.CompletedTask;
+
+    private async Task Submit()
+    {
+        Session.Add(Session.OpenAnchor!, _draft); // raises Changed → dialog + block badge re-render
+        _draft = "";
+        // Refocus the composer: posting disables the submit button, which would otherwise dump
+        // focus on <body> — breaking both Escape-to-close and typing the next comment.
+        await _input.FocusAsync();
+    }
+
+    private static string Ago(DateTimeOffset at)
+    {
+        var d = DateTimeOffset.Now - at;
+        return d.TotalMinutes < 1 ? "just now"
+             : d.TotalHours < 1 ? $"{(int)d.TotalMinutes}m ago"
+             : d.TotalDays < 1 ? $"{(int)d.TotalHours}h ago"
+             : at.ToString("yyyy-MM-dd");
+    }
+
+    public void Dispose()
+    {
+        if (_subscribed is not null) _subscribed.Changed -= OnSessionChanged;
+    }
+}
