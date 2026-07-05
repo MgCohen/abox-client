@@ -18,8 +18,8 @@ export function attach(row, dotnet) {
   const state = {
     widths: new Map(), // action id -> cached outer width while measurable
     moreWidth: 0,
+    gap: 0, // cached at measure time — keeps the per-resize pass read-light
     lastOverflowed: null, // join(',') signature of the last set .NET was told about
-    raf: 0,
   };
 
   const more = row.querySelector('[data-ov-more]');
@@ -44,13 +44,14 @@ export function attach(row, dotnet) {
     row.setAttribute('data-ov-measuring', '');
     for (const i of items()) state.widths.set(i.id, i.el.offsetWidth);
     state.moreWidth = more.offsetWidth;
+    state.gap = parseFloat(getComputedStyle(row).columnGap) || 0;
     row.removeAttribute('data-ov-measuring');
   }
 
   function layout() {
     const all = items();
-    const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-    const avail = row.clientWidth;
+    const gap = state.gap;
+    const avail = row.getBoundingClientRect().width;
     const width = (id) => state.widths.get(id) ?? 0;
 
     const total = all.reduce((s, i, n) => s + width(i.id) + (n ? gap : 0), 0);
@@ -93,12 +94,12 @@ export function attach(row, dotnet) {
     }
   }
 
-  // rAF-coalesced: a resize burst computes once per frame.
-  const schedule = () => {
-    cancelAnimationFrame(state.raf);
-    state.raf = requestAnimationFrame(layout);
-  };
-  const ro = new ResizeObserver(schedule);
+  // Synchronous on purpose: ResizeObserver callbacks run in the frame's rendering steps BEFORE
+  // paint, so flipping visibility here paints atomically with the new size. Deferring to rAF
+  // (the first cut) pushed the flip to the NEXT frame — one visible frame of stale layout per
+  // drag step. No feedback loop risk: the row is width-locked to its slot, so hiding children
+  // never resizes the observed box.
+  const ro = new ResizeObserver(layout);
   ro.observe(row);
 
   measure();
@@ -113,7 +114,6 @@ export function attach(row, dotnet) {
     },
     dispose() {
       ro.disconnect();
-      cancelAnimationFrame(state.raf);
       menu.removeEventListener('toggle', onToggle);
     },
   };

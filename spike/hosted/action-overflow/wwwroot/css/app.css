@@ -64,7 +64,9 @@ body {
 
 /* Width-locked to the slot (width:100% + min-width:0), never content-sized — that's what makes
    the fit decision a pure function of slot width (no feedback loop when items hide). Pre-first-
-   tick boot stance: all items visible + overflow:hidden = clip, don't wrap. */
+   tick boot stance: all items visible + clipping = clip, don't wrap. overflow:clip (not hidden)
+   plus a clip margin so the morph-control focus ring (2px outline at 2px offset) isn't cut by
+   the row box — the row is exactly button-height, so plain hidden shaved the ring's arcs off. */
 .ov-row {
     display: flex;
     align-items: center;
@@ -72,7 +74,8 @@ body {
     width: 100%;
     min-width: 0;
     flex-wrap: nowrap;
-    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: 6px;
     justify-content: var(--ov-justify, flex-start);
 }
 
@@ -91,14 +94,17 @@ body {
 
 /* ---- the menu — native popover, anchored to the ⋯ trigger ------------------------------- */
 
-/* The popover gives top-layer, light dismiss and Escape for free (no clipping by the row's
-   overflow:hidden). Unanchored engines keep the UA's centered-dialog fallback. */
+/* The popover gives top-layer, light dismiss and Escape for free (no clipping by the row).
+   Unanchored engines keep the UA's centered-dialog fallback. Themed as a Morph raised surface —
+   a top-layer popover is still in the document tree, so the :root theme tokens reach it; the
+   real MorphMenu would render this via MorphSurface/Neu.Raised. */
 .ov-menu {
-    padding: 6px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--card);
-    box-shadow: var(--shadow);
+    padding: var(--space-2, 8px);
+    border: none;
+    border-radius: 16px;
+    background: var(--surface, #ece3d5);
+    color: var(--text, #4d4434);
+    box-shadow: var(--neu-shadow-raised, 0 10px 26px rgba(20, 20, 40, .12));
     min-width: 180px;
 }
 
@@ -121,12 +127,15 @@ body {
     display: block;
     cursor: pointer;
     padding: 10px 14px;
-    border-radius: 8px;
+    border-radius: 10px;
     font: inherit;
     font-size: .92rem;
+    font-weight: 600;
+    color: var(--text, #4d4434);
 }
 
-.ov-menu-item:hover, .ov-menu-item:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ov-menu-item:hover { background: color-mix(in srgb, var(--accent, #6d5efc) 14%, transparent); }
+.ov-menu-item:focus-visible { outline: 2px solid var(--accent, #6d5efc); outline-offset: -2px; }
 
 /* Touch floor — input-based, per the responsive convention (never a viewport gate). */
 @media (pointer: coarse) {
