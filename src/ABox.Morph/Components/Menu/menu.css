@@ -1,0 +1,53 @@
+/* MorphMenu — a native-popover menu surface. The popover gives top-layer, light dismiss and
+   Escape for free (no clipping by whatever row or panel hosts the trigger). A top-layer popover
+   is still in the document tree, so the :root theme tokens reach it — the surface is a raised
+   Morph card by construction, and dark mode is the usual token swap. */
+.morph-menu {
+    padding: var(--morph-space-xs);
+    border: none;
+    border-radius: var(--morph-radius-md);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--neu-shadow-raised);
+    min-width: 180px;
+}
+
+.morph-menu:popover-open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+/* Anchored placement — below the trigger, trailing edges aligned, flipping when cramped.
+   @supports-guarded like segmentedrow's fades: unanchored engines keep the UA's centered-dialog
+   fallback, which is usable, just not attached. The anchor name itself is per-instance (set
+   inline by the consumer on trigger + menu) — two menus on a page must not fight over one name. */
+@supports (position-area: block-end) {
+    .morph-menu {
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-block, flip-inline;
+        inset: auto;
+        margin: var(--morph-space-xs) 0 0;
+    }
+}
+
+/* An item is a flat, full-width command — the raised look belongs to the menu surface, not each
+   row. Focus / disabled / tap floor come from `.morph-control` (Theme/controls.css); the flex
+   centering keeps the label centred when the coarse-pointer floor stretches the row. */
+.morph-menu-item {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    padding: 10px 14px;
+    border-radius: var(--morph-radius-sm);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.morph-menu-item:hover {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+}

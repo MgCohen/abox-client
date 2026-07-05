@@ -204,7 +204,11 @@ their own (`docs/mobile-responsiveness-strategy.md` is the plan of record). Thre
    grid cell, no container needed). `MorphCard` is the
    reference for narrow *hygiene* — `min-width: 0`, `overflow-wrap: anywhere`, a wrapping foot —
    which most components should reach for before a query. `MorphSegmentedRow` is the canonical
-   pick-one-of-many strip: a one-row scrolling rail instead of a wrapping pill soup.
+   pick-one-of-many strip: a one-row scrolling rail instead of a wrapping pill soup;
+   `MorphActionRow` is the canonical *command* row: surplus actions collapse into a
+   native-popover ⋯ `MorphMenu` (JS-measured Priority+, `wwwroot/actionrow.js` — the one fit
+   decision CSS can't make), and a `MorphHeader` hosting one holds a single line at every width
+   (actions collapse first, then the text ellipsizes) instead of wrapping or stacking.
 
 The guardrails run on two axes: the phone-viewport probe
 (`tests/ABox.Morph.Browser/specs/mobile-viewport.spec.mjs`, 390×844 + touch — no horizontal

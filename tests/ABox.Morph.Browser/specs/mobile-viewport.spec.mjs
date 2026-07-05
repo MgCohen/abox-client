@@ -101,6 +101,77 @@ test.describe('phone viewport — Morph demo', () => {
   }
 });
 
+// MorphActionRow — the probe additions the action-overflow memo pins for when the pattern lands
+// (docs/action-overflow-research.md): at phone width the header-hosted 5-action row must have
+// collapsed something into the ⋯ menu; the trigger meets the tap floor (it's a .morph-control,
+// but assert it — it's the one control that appears only when needed); CONSERVATION OF ACTIONS
+// (visible row buttons + menu items = N, labels matching); and the visible set is STABLE across
+// settled frames (the anti-oscillation guarantee: cached widths + reserved ⋯ width).
+test.describe('phone viewport — MorphActionRow overflow', () => {
+  test('390×844: /components action rows collapse, conserve and settle', async ({ page }) => {
+    await boot(page, '/components');
+
+    const rows = page.locator('.morph-action-row');
+    expect(await rows.count()).toBeGreaterThan(0);
+
+    const snapshot = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.morph-action-row')].map((row) => ({
+          total: row.querySelectorAll('[data-overflow-item]').length,
+          visible: [...row.querySelectorAll('[data-overflow-item]:not([data-overflow-hidden])')]
+            .map((el) => el.textContent.trim()),
+          menu: [...row.querySelectorAll('.morph-menu-item')].map((el) => el.textContent.trim()),
+          moreHidden: row.querySelector('[data-overflow-more]').hasAttribute('data-overflow-hidden'),
+          moreRect: row.querySelector('[data-overflow-more]').getBoundingClientRect().toJSON(),
+        })),
+      );
+
+    const first = await snapshot();
+    for (const row of first) {
+      // Conservation: every action renders exactly once — as a row button or a menu item.
+      expect(row.visible.length + row.menu.length).toBe(row.total);
+      // When anything overflowed, the ⋯ trigger is present and at the tap floor.
+      if (row.menu.length > 0) {
+        expect(row.moreHidden).toBe(false);
+        expect(row.moreRect.width).toBeGreaterThanOrEqual(TAP_MIN - 0.5);
+        expect(row.moreRect.height).toBeGreaterThanOrEqual(TAP_MIN - 0.5);
+      }
+    }
+    // At 390px the 7-action mail row cannot hold everything — the menu is genuinely exercised.
+    expect(first.some((row) => row.menu.length > 0)).toBe(true);
+
+    // Stability: two frames later the visible sets are identical (no measure→hide→show cycling).
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
+    const second = await snapshot();
+    expect(second.map((row) => row.visible)).toEqual(first.map((row) => row.visible));
+
+    // The one-line contract: a MorphHeader hosting a row keeps its text and actions on ONE line
+    // (the wrap/stack narrow forms are replaced), with nothing painting outside the band.
+    const headerBands = await page.evaluate(() =>
+      [...document.querySelectorAll('.morph-header')]
+        .filter((h) => h.querySelector('.morph-action-row'))
+        .map((h) => {
+          const band = h.getBoundingClientRect();
+          const text = h.querySelector('.morph-header-text').getBoundingClientRect();
+          const actions = h.querySelector('.morph-header-actions').getBoundingClientRect();
+          return {
+            sideBySide: actions.left >= text.left,
+            overlap: Math.min(text.bottom, actions.bottom) - Math.max(text.top, actions.top),
+            inside: actions.right <= band.right + 0.5 && text.left >= band.left - 0.5,
+          };
+        }),
+    );
+    expect(headerBands.length).toBeGreaterThan(0);
+    for (const b of headerBands) {
+      expect(b.sideBySide, 'actions sit beside the text, not below it').toBe(true);
+      expect(b.overlap, 'text and actions share the same line').toBeGreaterThan(0);
+      expect(b.inside, 'nothing paints outside the band').toBe(true);
+    }
+  });
+});
+
 // Client screens — the same three assertions against the real app (projects, inbox, command
 // center). Gated like the manual probes: this stage needs the ABox.Server (or a stub) on :5179
 // for data, and the web head itself — by default on :5210 in place of the demo (`dotnet run

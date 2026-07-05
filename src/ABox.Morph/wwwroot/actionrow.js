@@ -1,18 +1,18 @@
-// overflow.js — the fit engine for the action-overflow spike (docs/action-overflow-research.md).
+// actionrow.js — MorphActionRow's fit engine (docs/action-overflow-research.md).
 //
 // The converged Priority+ mechanism: JS measurement decides WHICH items fit; markup/CSS render the
-// two states; a popover menu hosts the surplus. The two oscillation killers from Fluent's
+// two states; a MorphMenu popover hosts the surplus. The two oscillation killers from Fluent's
 // overflowManager are both here:
 //   • item widths are CACHED at attach/remeasure time (never re-read from a possibly-hidden
 //     element mid-layout), and
 //   • the "⋯" trigger's width is ALWAYS reserved whenever anything overflows,
 // so the visible-set decision is a pure function of the row's width — hiding items can't feed
-// back into it (the row is width-locked to its slot, not content-sized).
+// back into it (the row is width-locked to its slot, not content-sized; actionrow.css).
 //
-// Edge discipline (same as viewport.js): visibility flips land synchronously in JS as
-// data-ov-hidden attributes (CSS does display:none) — no .NET round-trip on the hot path, no
-// flicker; .NET is invoked ONLY when the overflowed set actually changes, so Blazor re-renders
-// just the menu contents.
+// Edge discipline (same as ABox.Client.Ui's viewport.js): visibility flips land synchronously in
+// JS as data-overflow-hidden attributes (CSS does display:none) — no .NET round-trip on the hot
+// path, no flicker; .NET is invoked ONLY when the overflowed set actually changes, so Blazor
+// re-renders just the menu contents.
 
 export function attach(row, dotnet) {
   const state = {
@@ -22,8 +22,8 @@ export function attach(row, dotnet) {
     lastOverflowed: null, // join(',') signature of the last set .NET was told about
   };
 
-  const more = row.querySelector('[data-ov-more]');
-  const menu = row.querySelector('[data-ov-menu]');
+  const more = row.querySelector('[data-overflow-more]');
+  const menu = row.querySelector('[data-overflow-menu]');
 
   // Keep the trigger's aria-expanded true to the native popover's actual state (light dismiss and
   // Escape close it without Blazor knowing).
@@ -31,21 +31,21 @@ export function attach(row, dotnet) {
   menu.addEventListener('toggle', onToggle);
 
   const items = () =>
-    [...row.querySelectorAll('[data-ov-item]')].map((el) => ({
+    [...row.querySelectorAll('[data-overflow-item]')].map((el) => ({
       el,
-      id: el.dataset.ovItem,
-      pinned: el.hasAttribute('data-ov-pinned'),
+      id: el.dataset.overflowItem,
+      pinned: el.hasAttribute('data-overflow-pinned'),
     }));
 
-  // Measure everything while forced measurable (data-ov-measuring beats the hidden attrs with
-  // visibility:hidden, so nothing paints mid-measure). Called at attach and when the item set
-  // changes — never per-resize; per-resize reads only the cache.
+  // Measure everything while forced measurable (data-overflow-measuring beats the hidden attrs
+  // with visibility:hidden, so nothing paints mid-measure). Called at attach and when the item
+  // set changes — never per-resize; per-resize reads only the cache.
   function measure() {
-    row.setAttribute('data-ov-measuring', '');
+    row.setAttribute('data-overflow-measuring', '');
     for (const i of items()) state.widths.set(i.id, i.el.offsetWidth);
     state.moreWidth = more.offsetWidth;
     state.gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-    row.removeAttribute('data-ov-measuring');
+    row.removeAttribute('data-overflow-measuring');
   }
 
   function layout() {
@@ -64,7 +64,8 @@ export function attach(row, dotnet) {
       // the rest in DOM order until the first one that doesn't fit — no gap-filling with later
       // smaller items, which would visually reorder the row. Pinned is a PRIORITY, not physics:
       // a pinned action that can't fit the budget collapses too — nothing ever paints clipped.
-      // The floor is the ⋯ trigger alone (its slot minimum lives in CSS).
+      // The floor is the ⋯ trigger alone (its slot minimum lives in the host's CSS, e.g.
+      // header.css's hosting form).
       let budget = avail - state.moreWidth - gap;
       visible = new Set();
       let used = 0;
@@ -82,8 +83,8 @@ export function attach(row, dotnet) {
     }
 
     const overflowed = all.filter((i) => !visible.has(i.id));
-    for (const i of all) i.el.toggleAttribute('data-ov-hidden', !visible.has(i.id));
-    more.toggleAttribute('data-ov-hidden', overflowed.length === 0);
+    for (const i of all) i.el.toggleAttribute('data-overflow-hidden', !visible.has(i.id));
+    more.toggleAttribute('data-overflow-hidden', overflowed.length === 0);
 
     // A collapsed-away focused control must hand focus to the trigger, not evaporate (APG).
     if (document.activeElement && overflowed.some((i) => i.el === document.activeElement)) {
@@ -99,9 +100,9 @@ export function attach(row, dotnet) {
 
   // Synchronous on purpose: ResizeObserver callbacks run in the frame's rendering steps BEFORE
   // paint, so flipping visibility here paints atomically with the new size. Deferring to rAF
-  // (the first cut) pushed the flip to the NEXT frame — one visible frame of stale layout per
-  // drag step. No feedback loop risk: the row is width-locked to its slot, so hiding children
-  // never resizes the observed box.
+  // (the spike's first cut) pushed the flip to the NEXT frame — one visible frame of stale
+  // layout per drag step. No feedback loop risk: the row is width-locked to its slot, so hiding
+  // children never resizes the observed box.
   const ro = new ResizeObserver(layout);
   ro.observe(row);
 
