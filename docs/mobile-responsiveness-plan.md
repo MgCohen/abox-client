@@ -318,6 +318,17 @@ Where the shipped implementation deviates from the letter of this plan, and why:
 - **The `/` gallery fix came for free** — wrapping demo `.row`s shrank the cards' min-content
   enough for the hand-rolled `repeat(2, 1fr)` grid to fit 390px; composing it with `MorphGrid`
   remains the nicer end state but was not needed.
+- **Reconciliation with the spacing/grid overhaul (PR #60, merged after this work).** That PR
+  landed a library-prefixed geometry ladder (`--morph-space-2xs…2xl` + `--morph-radius-*`) and
+  rebuilt `MorphGrid` as one engine with two modes (CAPPED, stepping by the grid's OWN width via a
+  `.morph-grid-host` container, and FILL, `data-fill` auto-fit). On merge the two systems were
+  unified: the `--space-1…6` ladder in this plan was absorbed into `--morph-space-*` (same values;
+  every consumer re-pointed), the grid kept PR #60's engine + step edges (900/640/420, with a
+  3-column tier) plus this plan's `.morph-grid-fixed` opt-out, the host's containment declaration
+  moved into `Theme/containers.css` (the roster owns ALL size containment), and the `@media` soak
+  fallback was dropped — both suites hold narrow-viewport baselines, which is the assurance the
+  soak was buying. `--page-*`, `--tap-min`, the fluid type, containers, narrow forms, ViewportBand
+  and the guardrail probe are unchanged.
 - **The Welcome head (WP-5 audit)**: `welcome.css` already sizes with `clamp()`/percentage values
   of its own and carries no width `@media`; as a standalone public front door with its own visual
   language it deliberately does not consume the Morph layout tokens. No change was needed; it

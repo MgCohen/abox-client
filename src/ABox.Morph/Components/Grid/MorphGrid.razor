@@ -1,14 +1,50 @@
 @namespace ABox.Morph
 
-@* Layout primitive: an N-column responsive grid. Promotes the demo's hand-rolled .grid/.grid-3
-   into the component set — the most-duplicated layout in the app. Project-neutral, no surface. *@
-<div class="morph-grid @Class" style="@($"--morph-grid-cols:{Columns}")">@ChildContent</div>
+@* Layout primitive: the app's single grid engine. Two collapse modes over one token vocabulary —
+   CAPPED (default: exactly up to Columns, stepped down by the grid's own width) and FILL (opt-in:
+   as many Min-wide cells as fit). Project-neutral, no surface. The inert host establishes a
+   size-query container so CAPPED steps its columns by ITS OWN width, not the viewport's. *@
+<div class="morph-grid-host">
+    <div class="morph-grid @Class" data-fill="@(Fill ? "" : null)" style="@Style">@ChildContent</div>
+</div>
 
 @code {
-    /// <summary>Number of equal columns. Default 2.</summary>
+    /// <summary>CAPPED mode: the maximum number of equal columns; the grid steps down to fit its box
+    /// but never exceeds this. Default 2. Ignored when <see cref="Fill"/> is set.</summary>
     [Parameter] public int Columns { get; set; } = 2;
+
+    /// <summary>Switches to FILL mode — pack as many cells of at least <see cref="Min"/> width as fit,
+    /// reflowing by the grid's own width. No fixed column count; safe on any element (no container
+    /// wrapper needed). Use when the column count should follow how many cells fit.</summary>
+    [Parameter] public bool Fill { get; set; }
+
+    /// <summary>FILL mode: the minimum comfortable cell width in px (the collapse floor). Default 220.
+    /// Maps to <c>--morph-grid-min</c>. Ignored outside FILL mode.</summary>
+    [Parameter] public int? Min { get; set; }
+
+    /// <summary>Track gap as a spacing-scale step (<c>xs</c>/<c>sm</c>/<c>md</c>/<c>lg</c>/<c>xl</c>…);
+    /// null keeps the CSS default (<c>--morph-space-lg</c>). Maps to <c>--morph-grid-gap</c>.</summary>
+    [Parameter] public string? Gap { get; set; }
 
     [Parameter] public string? Class { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string Style
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (Fill)
+            {
+                if (Min is int m) parts.Add($"--morph-grid-min:{m}px");
+            }
+            else
+            {
+                parts.Add($"--morph-grid-cols:{Columns}");
+            }
+            if (Gap is not null) parts.Add($"--morph-grid-gap:var(--morph-space-{Gap})");
+            return string.Join(';', parts);
+        }
+    }
 }

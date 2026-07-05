@@ -1,45 +1,55 @@
-/* MorphGrid — N equal columns; minmax(0,1fr) so wide children can't blow the tracks out. */
+/* MorphGrid — ONE grid engine, one custom-property vocabulary, two collapse modes. Every content
+   grid in the app expresses columns / gap / cell-floor through the same tokens
+   (--morph-grid-cols, --morph-grid-min, --morph-grid-gap); a consumer picks a mode and tunes the
+   seams. The MorphGrid component is the common consumer, but the contract is just CSS — any element
+   (a MorphLayout track, a bespoke stage) can wear `.morph-grid` and drive it with the same tokens.
+
+   The host is a size-query container so CAPPED mode can step columns by the grid's OWN inline size
+   (not the viewport): the same grid also collapses inside a narrow pane on a wide screen, which a
+   viewport breakpoint can never do. It is inert in FILL mode — a full-width block, no query
+   consulted — so wearing the host is harmless either way. The host's containment declaration lives
+   in Theme/containers.css (the curated container roster owns ALL size containment). */
+
 .morph-grid {
     display: grid;
-    grid-template-columns: repeat(var(--morph-grid-cols, 2), minmax(0, 1fr));
-    gap: var(--morph-grid-gap, 18px);
+    gap: var(--morph-grid-gap, var(--morph-space-lg));
 }
 
-/* Responsive: the authored column count is a desktop intent — in a narrow SLOT those tracks get
-   too tight to hold their content, so step down (≤960px: cap at 2, ≤600px: collapse to 1). The
-   queries ask the nearest CONTAINER (Theme/containers.css — panel, item host, aperture floor,
-   stage), not the viewport: the same grid also collapses inside a narrow pane on a wide screen,
-   which a viewport breakpoint can never do.
+/* FILL mode (opt-in, [data-fill]) — as many cells of at least --morph-grid-min as fit, then reflow.
+   Pure intrinsic sizing: it collapses continuously by the track's OWN width with no @container and
+   no wrapper, so it is safe on ANY element, including a FLIP track (a MorphLayout's own grid). Use
+   it when the column count is a function of how many cells fit, not a fixed intent. `min(…, 100%)`
+   so a single cell never overflows a container narrower than the floor. */
+.morph-grid[data-fill] {
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--morph-grid-min, 220px), 100%), 1fr));
+}
+
+/* CAPPED mode (default) — EXACTLY up to --morph-grid-cols equal tracks, stepped down by the host's
+   inline size. For layouts where N is semantic: a 2-pane compare must be 2, never "as many as fit".
+   Content-driven breakpoints — the width below which N tracks stop holding a ~200px cell: ≤900 caps
+   at 3, ≤640 caps at 2, ≤420 collapses to 1. `min(N, cap)` so a grid never GAINS columns.
 
    Opt-out: `.morph-grid-fixed` keeps the authored count in any slot — for rows of small atoms
    (a KPI/stat strip) where N tight columns genuinely beat stacking; the consumer takes over
-   responsibility for the narrow case. Overrides grid-template-columns directly, so it wins over
-   the inline --morph-grid-cols regardless of N. */
-@container (max-width: 960px) {
-    .morph-grid:not(.morph-grid-fixed) {
+   responsibility for the narrow case. */
+.morph-grid:not([data-fill]) {
+    grid-template-columns: repeat(var(--morph-grid-cols, 2), minmax(0, 1fr));
+}
+
+@container (max-width: 900px) {
+    .morph-grid:not([data-fill]):not(.morph-grid-fixed) {
+        grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 3), minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 640px) {
+    .morph-grid:not([data-fill]):not(.morph-grid-fixed) {
         grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 2), minmax(0, 1fr));
     }
 }
 
-@container (max-width: 600px) {
-    .morph-grid:not(.morph-grid-fixed) {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-/* Viewport fallback — byte-for-byte the pre-container behaviour, kept one release and placed
-   LAST so wherever it matches (viewport ≤960px) it wins the cascade outright and the layout is
-   exactly what it was before containers landed; the @container rules above only extend behaviour
-   where the fallback is silent (wide viewports: the narrow-pane win). TODO(remove): drop these
-   once the container rules have soaked — then slots rule everywhere. */
-@media (max-width: 960px) {
-    .morph-grid:not(.morph-grid-fixed) {
-        grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 2), minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 600px) {
-    .morph-grid:not(.morph-grid-fixed) {
+@container (max-width: 420px) {
+    .morph-grid:not([data-fill]):not(.morph-grid-fixed) {
         grid-template-columns: minmax(0, 1fr);
     }
 }

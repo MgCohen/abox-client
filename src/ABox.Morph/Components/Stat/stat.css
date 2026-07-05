@@ -3,9 +3,9 @@
 .morph-stat {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: var(--morph-stat-pad, 20px);
-    border-radius: var(--morph-stat-radius, 18px);
+    gap: var(--morph-space-xs);
+    padding: var(--morph-stat-pad, var(--morph-space-lg));
+    border-radius: var(--morph-stat-radius, var(--morph-radius-md));
 }
 
 .morph-stat-value {
@@ -25,6 +25,6 @@
    tight container the tile also gives back padding so the number keeps the room. */
 @container (max-width: 220px) {
     .morph-stat {
-        padding: var(--space-3, 12px);
+        padding: var(--morph-space-sm);
     }
 }

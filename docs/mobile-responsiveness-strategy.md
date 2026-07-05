@@ -1,7 +1,9 @@
 # Mobile responsiveness — strategy
 
 **Status: implemented** (system + guardrail + first sweep; see the execution plan's
-implementation notes for what shipped and where it deviated). Supersedes the deferred brief in
+implementation notes for what shipped and where it deviated — including the post-merge
+reconciliation with PR #60, which absorbed the `--space-1…6` scale shown below into the library's
+`--morph-space-*` geometry ladder: same values, one vocabulary). Supersedes the deferred brief in
 [`doc-render-responsiveness.md`](doc-render-responsiveness.md), which spotted the gap while spiking
 doc-render block styles. This is the plan of record for how the client and Morph stay responsive.
 The file-by-file execution plan is

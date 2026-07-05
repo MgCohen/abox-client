@@ -19,8 +19,6 @@ public partial class ResponsiveTests
     [GeneratedRegex(@"\bcontainer(?:-type)?\s*:[^;{}]*\binline-size\b", RegexOptions.IgnoreCase)]
     private static partial Regex SizeContainment();
 
-    // The grid's viewport fallback rides out a soak period, then leaves (see the TODO in the file).
-    private const string SoakException = "src/ABox.Morph/Components/Grid/grid.css";
     private const string ContainerVocabulary = "src/ABox.Morph/Theme/containers.css";
     private const string ViewportJs = "src/ABox.Client.Ui/wwwroot/js/viewport.js";
 
@@ -28,7 +26,7 @@ public partial class ResponsiveTests
     public void NoViewportMediaOutsideTheShell()
     {
         var offenders = StyleSheets.AuthoredCss()
-            .Where(f => !StyleSheets.IsShell(f) && f != SoakException)
+            .Where(f => !StyleSheets.IsShell(f))
             .Where(f => WidthMedia().IsMatch(StyleSheets.Read(f)))
             .ToList();
 
@@ -39,7 +37,7 @@ public partial class ResponsiveTests
             A component's narrow form must apply when its SLOT is narrow, not just the screen — use a
             @container rule in the component's own CSS (the panel/host/stage tier in containers.css is
             already queryable). Viewport @media is legal only in app-shell CSS, where the shell's
-            container genuinely is the viewport. (grid.css's fallback is a TODO'd soak-period exception.)
+            container genuinely is the viewport.
             """);
     }
 
@@ -82,7 +80,7 @@ public partial class ResponsiveTests
         if (found == 0)
             throw new InvalidOperationException(
                 "No width @media found anywhere — the band-edge guard would be vacuously green; " +
-                "if the soak fallback was removed, delete this scan's CSS half rather than let it rot.");
+                "if the shells no longer use width @media, delete this scan's CSS half rather than let it rot.");
 
         var viewportJs = StyleSheets.Read(ViewportJs);
         if (!Regex.IsMatch(viewportJs, @"COMPACT_MAX\s*=\s*600\b"))
@@ -95,7 +93,7 @@ public partial class ResponsiveTests
             Viewport band edges drifted from 600/960:
             {Bullets(offenders)}
             The bands (Compact ≤600 < Medium ≤960 < Wide) are one definition with several consumers —
-            viewport.js's matchMedia edges, the shell @media, the grid's soak fallback, ViewportBand's
+            viewport.js's matchMedia edges, the shell @media, ViewportBand's
             docs. A different width literal in a viewport @media means either a drifted edge (fix the
             number) or a brand-new band (a design decision: update viewport.js, ViewportBand, and this
             rule together).

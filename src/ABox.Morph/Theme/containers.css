@@ -12,9 +12,9 @@
    - CONTAINERS — the boxes below. Width-constrained (their width comes from their parent: a grid
      track, a stretched flex slot, the shell), so inline-size containment costs them nothing;
      height stays fully content-driven. A container owns three things FOR ITS CHILDREN:
-     1. Spacing — padding inside, gap between children, consumed from the --space-* scale
+     1. Spacing — padding inside, gap between children, consumed from the --morph-space-* scale
         (theme.css). "Outside" spacing of any component is its PARENT container's job (the
-        `.morph-stage > * + *` flow-gap rule states the principle: no child carries a margin).
+        app shell's flow-gap rule states the principle: no child carries a margin).
      2. Context — token rescoping. The Aperture floor is the existing proof: it remaps
         --shadow-dark/light + text colour for everything on it, and nested surfaces revert via
         --surface-shadow-* to any depth (cutout.css).
@@ -25,13 +25,17 @@
    Consumers: put `@container (max-width: …)` rules in the component's own CSS; add
    `.morph-container` to any hand-rolled width-constrained box that should be queryable.
 
-   A grid TRACK is not a slot: MorphGrid does not wrap its cells (no box between track and
-   child), so children of a bare grid resolve their queries against the container OUTSIDE the
-   grid. When children must adapt to cell width, put a Panel/Card/`.morph-container` in the
-   track — that box is the slot. */
+   A grid TRACK is not a slot: MorphGrid wraps the GRID in a host (so the grid can query its own
+   width) but does not wrap its cells — no box sits between track and child, so children of a grid
+   resolve their queries against the grid's host. When children must adapt to cell width, put a
+   Panel/Card/`.morph-container` in the track — that box is the slot.
+
+   .morph-grid-host is MorphGrid's own wrapper (Grid/grid.css) — the containment declaration lives
+   HERE because this roster owns ALL size containment; the grid's step rules query it. */
 .morph-container,
 .morph-panel,
 .morph-item-host,
+.morph-grid-host,
 .aperture-floor {
     container-type: inline-size;
 }

@@ -4,15 +4,15 @@
 .morph-segmented-row {
     /* Private geometry: the fades' swallow calc (below) must mirror the gap and fade width
        exactly, so both are defined once here and only consumed via these vars. Retune the gap
-       by setting --space-2 in scope (never a direct `gap:` override — it would bypass --_gap). */
-    --_gap: var(--space-2, 8px);
+       by setting --morph-space-xs in scope (never a direct `gap:` override — it would bypass --_gap). */
+    --_gap: var(--morph-space-xs);
     --_fade: 28px;
     display: flex;
     gap: var(--_gap);
     overflow-x: auto;
     scroll-snap-type: x proximity;
-    scroll-padding-inline: var(--space-4, 16px);
-    padding: var(--space-2, 8px) 2px;
+    scroll-padding-inline: var(--morph-space-md);
+    padding: var(--morph-space-xs) 2px;
     scrollbar-width: none;                     /* the fades are the affordance, not a scrollbar */
 }
 

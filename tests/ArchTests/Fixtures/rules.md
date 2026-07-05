@@ -43,9 +43,9 @@ return as more layered code lands; `ArchitectureModel`'s band/layer scaffold sta
   a component's narrow form must apply when its *slot* is narrow — a tight pane on a wide desktop —
   not just when the screen is. Viewport `@media` in component CSS silently breaks that promise and
   reopens the door to scattered ad-hoc breakpoints. The app shells are the sanctioned exception (the
-  shell's container genuinely is the viewport); `grid.css`'s fallback is a TODO'd soak-period one.
+  shell's container genuinely is the viewport).
 - **How:** A stylesheet scan (`StyleSheets.AuthoredCss`) for width-feature `@media` preludes outside
-  `wwwroot/css/app.css` / `welcome.css` and the grid soak file. `@container` rules are untouched —
+  `wwwroot/css/app.css` / `welcome.css`. `@container` rules are untouched —
   they ARE the convention.
 
 ### Only the container tier declares size containment
@@ -59,7 +59,7 @@ return as more layered code lands; `ArchitectureModel`'s band/layer scaffold sta
 
 ### Viewport band edges are 600 and 960 everywhere
 - **Why:** The band edges (Compact ≤600 < Medium ≤960 < Wide) are one definition with several
-  consumers — `viewport.js`'s matchMedia edges, the shell `@media`, the grid soak fallback,
+  consumers — `viewport.js`'s matchMedia edges, the shell `@media`,
   `ViewportBand`'s docs. CSS cannot `var()` a media prelude, so the literals must repeat; this rule
   is what keeps the copies from drifting apart.
 - **How:** A stylesheet scan collecting every width literal in viewport `@media` preludes (each must

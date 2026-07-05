@@ -9,7 +9,7 @@
 .morph-card-head {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1, 4px);
+    gap: var(--morph-space-2xs);
 }
 
 /* Long, unbroken values (a project name, a raw GUID subtitle) must wrap inside the cell rather than
@@ -34,7 +34,7 @@
 .morph-card-body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3, 12px);
+    gap: var(--morph-space-sm);
 }
 
 .morph-card-foot {

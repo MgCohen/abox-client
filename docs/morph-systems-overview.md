@@ -90,10 +90,11 @@ a neutral `.morph-aperture` class, opted into by `Neu.Cutout` and `Glass.Well`, 
 
 **18. Responsive system** — *(System)* — `Theme/theme.css` (layout tokens) + `Theme/controls.css`
 (touch floor) + `Theme/containers.css` (container vocabulary) + per-component `@container` rules.
-Three layers, cheapest first (`docs/mobile-responsiveness-strategy.md`): a **layout token scale**
-(`--space-1…6`, the fluid `--page-*` frame, `--tap-min`, fluid header/stat type); the **two-tier
-container model** — containers (Panel, Card, item hosts, Aperture floor, the named `stage`;
-opt-in `.morph-container`) are `inline-size` query containers owning spacing / context /
+Three layers, cheapest first (`docs/mobile-responsiveness-strategy.md`): **layout tokens**
+(the `--morph-space-*` geometry scale, the fluid `--page-*` frame, `--tap-min`, fluid
+header/stat type); the **two-tier
+container model** — containers (Panel, Card, item hosts, the grid host, Aperture floor, the named
+`stage`; opt-in `.morph-container`) are `inline-size` query containers owning spacing / context /
 queryability for their children, atoms never are; and **narrow forms as `@container` rules in
 each component's own CSS** (Grid step-down + `morph-grid-fixed` opt-out, Header stack ≤480,
 Stat tighten ≤220, Dial `80cqw` cap, SegmentedRow's scroll-state edge fades) — never viewport

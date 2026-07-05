@@ -18,7 +18,7 @@
     width: var(--_tw);
     height: var(--_th);
     margin: 0;
-    border-radius: 999px;
+    border-radius: var(--morph-radius-pill);
     background: var(--surface);
     box-shadow: var(--neu-shadow-inset);
     cursor: pointer;
@@ -33,7 +33,7 @@
     left: 3px;
     width: var(--_knob);
     height: var(--_knob);
-    border-radius: 50%;
+    border-radius: var(--morph-radius-round);
     background: var(--surface);
     box-shadow: var(--neu-shadow-raised-sm);
     transition: transform 160ms ease;
