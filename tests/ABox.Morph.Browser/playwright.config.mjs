@@ -48,6 +48,22 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], ...(executablePath ? { launchOptions: { executablePath } } : {}) },
+      testIgnore: /mobile-viewport/,
+    },
+    // Phone profile — the responsiveness guardrail (specs/mobile-viewport.spec.mjs) only. 390×844
+    // is the iPhone-ish default; hasTouch makes `@media (pointer: coarse)` match, so the touch
+    // floor (Theme/controls.css) is active exactly like on a real phone. deviceScaleFactor stays 1
+    // so the committed baselines are viewport-sized, not retina-doubled.
+    {
+      name: 'mobile-chromium',
+      use: {
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+        deviceScaleFactor: 1,
+        ...(executablePath ? { launchOptions: { executablePath } } : {}),
+      },
+      testMatch: /mobile-viewport/,
     },
   ],
   // Auto-boot the demo if it isn't already running; reuse a `dotnet watch` you started by hand.

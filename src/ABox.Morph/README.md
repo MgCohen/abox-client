@@ -177,6 +177,43 @@ This is the library's only JS beyond `prefersReducedMotion` — JS is admitted o
 for a browser primitive C#/CSS can't express ("this subtree's animations are
 done"). All phase logic, dispatch, timing, and config stay in C#/CSS.
 
+## Responsive behaviour — tokens → containers → `@container`
+
+Morph is responsive at the system level, so pages composed from it need no responsive CSS of
+their own (`docs/mobile-responsiveness-strategy.md` is the plan of record). Three rules:
+
+1. **Values come from the theme's layout tokens** (`Theme/theme.css`): the `--morph-space-*`
+   geometry scale for container padding/gap (with `--morph-radius-*` for corners), the fluid page frame (`--page-pad` / `--page-max` / `--page-gutter-y`),
+   `--tap-min` for touch targets. Interactive controls get the tap floor automatically on coarse
+   pointers (`Theme/controls.css`; opt out per control with `morph-control-dense`).
+2. **Containers are queryable, atoms are not** (`Theme/containers.css` — the two-tier model).
+   Panel (and so Card on top of it), `MorphLayout`'s item hosts, the grid host, the Aperture
+   floor and the stage declare `container-type: inline-size`; mark any hand-rolled
+   width-constrained box with `.morph-container` to join. A grid **track is not a slot** —
+   `MorphGrid` wraps the grid in a `.morph-grid-host` (so the grid queries its own width) but
+   doesn't wrap its cells; put a Panel/Card/`.morph-container` in the track when children must
+   query cell width. Atoms (Button, Chip,
+   Toggle, Slider, Avatar, Circle, Dial, Stat, Image) never join — inline-size containment
+   would break their shrink-to-fit sizing.
+3. **A component's narrow form is an `@container` rule in its own CSS — never a viewport
+   `@media`.** A component must adapt when its *slot* is narrow, not just the screen: the same
+   grid collapses inside a 300px pane on a desktop monitor (see `/components` in the demo).
+   `MorphGrid` steps its columns down by its own width — capped mode holds *exactly up to* the
+   authored count (≤900 caps 3, ≤640 caps 2, ≤420 stacks); `Fill` mode packs as many `Min`-wide
+   cells as fit; `morph-grid-fixed` opts a grid of small atoms out entirely; `MorphHeader` stacks under 480px; `MorphDial` caps at its slot intrinsically (`min(size, 100%)` + `aspect-ratio` — works in a bare
+   grid cell, no container needed). `MorphCard` is the
+   reference for narrow *hygiene* — `min-width: 0`, `overflow-wrap: anywhere`, a wrapping foot —
+   which most components should reach for before a query. `MorphSegmentedRow` is the canonical
+   pick-one-of-many strip: a one-row scrolling rail instead of a wrapping pill soup.
+
+The guardrails run on two axes: the phone-viewport probe
+(`tests/ABox.Morph.Browser/specs/mobile-viewport.spec.mjs`, 390×844 + touch — no horizontal
+overflow, every interactive element at the tap floor, a narrow visual baseline per demo page),
+and the convention itself as ArchTest rules (`tests/ArchTests` → `ResponsiveTests`: no viewport
+`@media` outside the shells, size containment only in
+`Theme/containers.css`, band edges pinned to 600/960) — so `dotnet test` enforces rules 2–3
+mechanically.
+
 ## Reduced motion
 
 Each style's CSS zeroes its animation under `prefers-reduced-motion: reduce`.

@@ -1,10 +1,15 @@
 /* MorphCard — structure on top of .morph-panel: head / body / foot are the panel's flex
    children (inheriting its 16px column gap). Pure layout + type scale; colours come from the
-   theme tokens and the surface. */
+   theme tokens and the surface.
+
+   Card is the REFERENCE narrow-safety pattern for the component tier: min-width: 0 +
+   overflow-wrap: anywhere on every text slot (title/sub) so unbroken values wrap instead of
+   spilling, and a wrapping action row (foot) — a card needs no @container rule of its own to
+   survive any slot. New components should copy this hygiene before reaching for queries. */
 .morph-card-head {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--morph-space-2xs);
 }
 
 /* Long, unbroken values (a project name, a raw GUID subtitle) must wrap inside the cell rather than
@@ -29,11 +34,12 @@
 .morph-card-body {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--morph-space-sm);
 }
 
 .morph-card-foot {
     display: flex;
+    flex-wrap: wrap;      /* action rows fold in tight slots instead of overflowing the card */
     gap: 10px;
 }
 

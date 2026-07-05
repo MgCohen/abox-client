@@ -1,0 +1,109 @@
+@namespace ABox.Client.Ui.Core.Viewport
+@using Microsoft.JSInterop
+@inject IJSRuntime Js
+@implements IAsyncDisposable
+
+@* Cascades the current <see cref="ViewportBand"/> to the component tree, re-rendering
+   subscribers ONLY when the band actually changes (matchMedia edges in js/viewport.js — never
+   per resize event).
+
+   HOUSE RULE (enforced in review): consume the band for STRUCTURAL swaps only — different
+   markup, different interaction (a table ⇄ card-list swap, a control substitution). Toggling
+   spacing, visibility or layout with it is a smell: that's the job of the theme tokens and the
+   components' own @container rules, which adapt to the SLOT rather than the viewport and need
+   no re-render. *@
+<CascadingValue Value="@_band">@ChildContent</CascadingValue>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // Wide until interop lands: the desktop-shaped tree is the boot default. The module import
+    // is a fetch, so a phone may paint one desktop-shaped frame before the band corrects —
+    // harmless while consumers use the band for structure, not first-paint styling (see house
+    // rule; styling is CSS's job and is right from the first frame).
+    private ViewportBand _band = ViewportBand.Wide;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<ViewportProvider>? _self;
+    private int _watchId;
+    private bool _disposed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _self = DotNetObjectReference.Create(this);
+        try
+        {
+            var module = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/ABox.Client.Ui/js/viewport.js");
+
+            // Disposal can interleave at every await here (page torn down mid-boot): bail before
+            // touching the disposed _self, and undo whatever this continuation created itself.
+            if (_disposed)
+            {
+                await module.DisposeAsync();
+                return;
+            }
+
+            _module = module;
+            var handle = await _module.InvokeAsync<WatchHandle>("watch", _self);
+            _watchId = handle.Id;
+            if (_disposed)
+            {
+                // Registered after disposal ran: undo it so no listener holds a dead .NET ref.
+                await UnwatchAsync();
+                return;
+            }
+
+            Apply(handle.Band);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or ObjectDisposedException)
+        {
+            // Two benign shapes land here. Torn down while wiring up: the in-flight interop call
+            // rejected against the already-disposed module/ref — nothing left to watch. Or the
+            // module itself failed to load/register (blocked fetch, stale asset): a viewport
+            // watcher must degrade, not take the shell down — the band stays Wide, the
+            // desktop-shaped default, and the CSS layers keep carrying the responsive load.
+        }
+    }
+
+    [JSInvokable]
+    public void OnBandChanged(string band) => Apply(band);
+
+    private void Apply(string band) => InvokeAsync(() =>
+    {
+        // On the sync context (safe beyond single-threaded WASM); re-render only on band change.
+        var next = band switch
+        {
+            "compact" => ViewportBand.Compact,
+            "medium" => ViewportBand.Medium,
+            _ => ViewportBand.Wide,
+        };
+        if (next == _band) return;
+        _band = next;
+        StateHasChanged();
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        await UnwatchAsync();
+        _self?.Dispose();
+    }
+
+    private async Task UnwatchAsync()
+    {
+        if (_module is null) return;
+        try
+        {
+            await _module.InvokeVoidAsync("unwatch", _watchId);
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // circuit/page torn down — the browser side is already gone
+        }
+
+        _module = null;
+    }
+
+    private sealed record WatchHandle(int Id, string Band);
+}

@@ -1,0 +1,17 @@
+@namespace ABox.Morph
+
+@* The canonical pick-one-of-many strip (mobile strategy §canonical patterns): a single-row,
+   horizontally scrolling rail for chips/segments/buttons. On a wide slot it reads like a plain
+   chip row; in a narrow one it scrolls (snap, edge fades, hidden scrollbar) instead of wrapping
+   into a multi-row soup — the narrow form the wrapping pill row can't provide. Unopinionated
+   about its children: the consumer supplies the segments (MorphChip, MorphButton, links) and
+   owns selection semantics; keyboard focus scrolls a segment into view natively. *@
+<div class="morph-segmented-row @Class" @attributes="Attributes">@ChildContent</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributes { get; set; }
+}

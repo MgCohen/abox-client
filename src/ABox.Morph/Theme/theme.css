@@ -106,4 +106,24 @@
     --morph-radius-lg:    24px;
     --morph-radius-pill:  999px;   /* full-round sentinel (chips, toggle/slider tracks) */
     --morph-radius-round: 50%;     /* circles (avatar, circle, dial, thumbs) */
+
+    /* ── Responsive layer (docs/mobile-responsiveness-strategy.md, Layer 1) ──────────────────────
+       Container paddings/gaps consume the geometry scale above — one ladder, no parallel --space-N
+       vocabulary. The tokens below are the responsive-only additions. Mode-agnostic on purpose
+       (theme.dark.css never overrides them). */
+
+    /* Fluid page frame — clamp() scales the shell continuously with the viewport, so the common
+       case needs no breakpoint at all. Consumed by the app shells (client + demo app.css). */
+    --page-pad:      clamp(12px, 3vw, var(--morph-space-xl));
+    --page-max:      1080px;
+    --page-gutter-y: clamp(16px, 4vw, var(--morph-space-2xl));
+
+    /* Touch floor — the minimum tap-target for interactive controls (platform norm). Applied by
+       Theme/controls.css on coarse pointers only. */
+    --tap-min: 44px;
+
+    /* Fluid type for the two sizes that visibly break on phones. The clamps top out at the old
+       fixed values, so wide layouts are pixel-identical; they only shrink below ~880px viewports. */
+    --morph-header-size: clamp(19px, 2.5vw, 22px);
+    --morph-stat-size:   clamp(26px, 4vw, 32px);
 }

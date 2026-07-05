@@ -20,3 +20,16 @@
         transition: none;
     }
 }
+
+/* Touch floor — on coarse pointers every control meets the platform tap target (--tap-min,
+   theme.css). Input-based on purpose: a touch laptop gets it, a narrow desktop window doesn't —
+   "narrow" is a layout condition, "touch" is an input one. Controls whose visual geometry IS the
+   element (the toggle's track) scale their own size tokens to the floor in their component CSS
+   instead of stretching here. Opt-out: `.morph-control-dense` for genuinely dense desktop-style
+   contexts (data tables, toolbars) — deliberate, and never on a primary touch path. */
+@media (pointer: coarse) {
+    .morph-control:not(.morph-control-dense) {
+        min-height: var(--tap-min);
+        min-width: var(--tap-min);      /* both dimensions — a narrow icon button is as missable as a short one */
+    }
+}

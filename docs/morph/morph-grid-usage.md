@@ -59,13 +59,18 @@ box ≤ 900px → cap at 3     box ≤ 640px → cap at 2     box ≤ 420px → 
 stays 2 down to 420px; a `Columns="4"` grid goes 4 → 3 → 2 → 1. Use CAPPED when
 the number carries meaning and shouldn't drift with content width.
 
-**The 420px floor is mandatory — "exactly N" means "up to N, but always 1 on a
+**The 420px floor is the default — "exactly N" means "up to N, but always 1 on a
 phone".** Every CAPPED grid collapses to a single column at ≤420px, including a
-`Columns="2"` compare. There is deliberately **no** "never collapse" knob: a
-two-pane compare squeezed into a phone is unreadable side-by-side, so stacking is
-the right call, not a regression. If you truly need N columns that never
-collapse (rare — usually a fixed toolbar, not content), that's not a job for this
-engine; use a plain `display:grid` and own the consequence.
+`Columns="2"` compare: a two-pane compare squeezed into a phone is unreadable
+side-by-side, so stacking is the right call, not a regression.
+
+The one sanctioned escape is **`.morph-grid-fixed`** (via `Class`): it opts the
+grid out of the whole step ladder, keeping the authored count in any slot. It
+exists for rows of *small atoms* — a KPI/stat strip where three tight columns
+genuinely beat stacking (`KpiStripWidget` is the reference consumer) — and the
+consumer takes over responsibility for the narrow case. If content cards ever
+feel like they need it, they don't; that's a layout smell, not a knob to reach
+for.
 
 ### FILL (opt-in)
 

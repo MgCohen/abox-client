@@ -3,8 +3,9 @@
 The rule book. Each `### ` header **is** a rule, stated as the constraint itself, and is the **single
 source of truth** for it; a `[Rule("<header>")]` test in this project enforces it, and `RuleBookTests`
 fails the build if a header has no test or a test cites no header. The bullets under a rule carry its
-rationale. To add a rule: append a `### ` block here and its tagged test in `RuleTests.cs` or
-`StructureTests.cs`. Categories are resolved to types by namespace convention in `ArchitectureModel`.
+rationale. To add a rule: append a `### ` block here and its tagged test in `RuleTests.cs`,
+`StructureTests.cs`, or `ResponsiveTests.cs`. Categories are resolved to types by namespace
+convention in `ArchitectureModel`.
 
 The filesystem structure guards are below. The first reference-graph (layer-dependency) rules have
 landed too — the client UI's slice-isolation rules in `RuleTests`, governing `ABox.Client.Ui`'s
@@ -36,6 +37,33 @@ return as more layered code lands; `ArchitectureModel`'s band/layer scaffold sta
   `Core`; cross-feature *composition* happens up in `Screens`.
 - **How:** An ArchUnitNET slice rule (`RuleTests`) over `ABox.Client.Ui.Features.(*)` — no slice may
   depend on any other. Namespaces match folders, so each feature folder is exactly one slice.
+
+### Component CSS adapts to its container, not the viewport
+- **Why:** The responsive system's core convention (`docs/mobile-responsiveness-strategy.md` §Layer 2):
+  a component's narrow form must apply when its *slot* is narrow — a tight pane on a wide desktop —
+  not just when the screen is. Viewport `@media` in component CSS silently breaks that promise and
+  reopens the door to scattered ad-hoc breakpoints. The app shells are the sanctioned exception (the
+  shell's container genuinely is the viewport).
+- **How:** A stylesheet scan (`StyleSheets.AuthoredCss`) for width-feature `@media` preludes outside
+  `wwwroot/css/app.css` / `welcome.css`. `@container` rules are untouched —
+  they ARE the convention.
+
+### Only the container tier declares size containment
+- **Why:** `Theme/containers.css` is the curated roster of queryable boxes — Morph's two-tier model.
+  Atoms must never be containers: `container-type: inline-size` imposes inline-size containment,
+  which kills shrink-to-fit width (the spec's anti-circularity rule). A stray declaration elsewhere
+  either breaks an atom or forks the vocabulary.
+- **How:** A stylesheet scan for size-containment declarations (`container-type` / `container`
+  shorthand carrying `inline-size`) in any authored CSS other than `Theme/containers.css`.
+  `scroll-state` containment (state, not size) is not restricted.
+
+### Viewport band edges are 600 and 960 everywhere
+- **Why:** The band edges (Compact ≤600 < Medium ≤960 < Wide) are one definition with several
+  consumers — `viewport.js`'s matchMedia edges, the shell `@media`,
+  `ViewportBand`'s docs. CSS cannot `var()` a media prelude, so the literals must repeat; this rule
+  is what keeps the copies from drifting apart.
+- **How:** A stylesheet scan collecting every width literal in viewport `@media` preludes (each must
+  be 600 or 960) plus a check that `viewport.js` declares `COMPACT_MAX = 600` / `MEDIUM_MAX = 960`.
 
 ### Core depends on neither features nor screens
 - **Why:** `Core` is the shared kernel every feature builds on (the `ApiQuery` cache, shared layout /

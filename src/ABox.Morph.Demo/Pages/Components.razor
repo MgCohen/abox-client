@@ -129,8 +129,34 @@
         <MorphButton Variant="MorphButtonVariant.Primary" @onclick="() => _clicks++">
             Clicked @_clicks ×
         </MorphButton>
+        <MorphButton Class="morph-control-dense">Dense</MorphButton>
     </div>
-    <span class="muted">A native &lt;button&gt; — @@onclick, disabled, type, aria-* splat straight through.</span>
+    <span class="muted">A native &lt;button&gt; — @@onclick, disabled, type, aria-* splat straight through.
+        <code>morph-control-dense</code> opts a control out of the coarse-pointer tap floor for
+        genuinely dense desktop contexts.</span>
+</MorphPanel>
+
+<MorphSurface Class="section-head">
+    <h2 class="section">MorphSegmentedRow · the pick-one-of-many strip</h2>
+</MorphSurface>
+<MorphPanel>
+    <p class="muted">A one-row scrolling rail — on a wide slot it reads like a chip row; in a
+        narrow one it scrolls (snap + edge fades) instead of wrapping into a multi-row soup.
+        The 300px pane below shows the narrow behaviour on any screen.</p>
+    <MorphSegmentedRow aria-label="All filters">
+        @foreach (var f in _filters)
+        {
+            <MorphChip>@f</MorphChip>
+        }
+    </MorphSegmentedRow>
+    <div class="morph-container narrow-pane-demo">
+        <MorphSegmentedRow aria-label="Filters in a narrow pane">
+            @foreach (var f in _filters)
+            {
+                <MorphChip>@f</MorphChip>
+            }
+        </MorphSegmentedRow>
+    </div>
 </MorphPanel>
 
 <MorphSurface Class="section-head">
@@ -171,6 +197,16 @@
         <MorphPanel><span class="muted">3</span></MorphPanel>
         <MorphPanel><span class="muted">4</span></MorphPanel>
     </MorphGrid>
+    <p class="muted">The column count adapts to the grid's <em>container</em>, not the viewport:
+        the same 3-column grid inside this 300px pane collapses to one column even on a wide
+        screen (<code>morph-container</code> marks any hand-rolled box as a queryable slot).</p>
+    <div class="morph-container narrow-pane-demo">
+        <MorphGrid Columns="3">
+            <MorphPanel Style="Neu.Inset"><span class="muted">a</span></MorphPanel>
+            <MorphPanel Style="Neu.Inset"><span class="muted">b</span></MorphPanel>
+            <MorphPanel Style="Neu.Inset"><span class="muted">c</span></MorphPanel>
+        </MorphGrid>
+    </div>
 </MorphPanel>
 
 <MorphSurface Class="section-head">
@@ -240,6 +276,9 @@
     private int _clicks;
     private bool _toggle = true;
     private double _level = 40;
+
+    private static readonly string[] _filters =
+        ["all", "active", "failing", "queued", "done", "archived", "mine", "starred"];
 
     private MorphMaterial _material = MorphMaterial.Neumorphic;
     private MorphStyle _style = Neu.Raised;

@@ -5,11 +5,10 @@
    (a MorphLayout track, a bespoke stage) can wear `.morph-grid` and drive it with the same tokens.
 
    The host is a size-query container so CAPPED mode can step columns by the grid's OWN inline size
-   (not the viewport). It is inert in FILL mode — a full-width block, no query consulted — so wearing
-   the host is harmless either way. */
-.morph-grid-host {
-    container-type: inline-size;
-}
+   (not the viewport): the same grid also collapses inside a narrow pane on a wide screen, which a
+   viewport breakpoint can never do. It is inert in FILL mode — a full-width block, no query
+   consulted — so wearing the host is harmless either way. The host's containment declaration lives
+   in Theme/containers.css (the curated container roster owns ALL size containment). */
 
 .morph-grid {
     display: grid;
@@ -28,25 +27,29 @@
 /* CAPPED mode (default) — EXACTLY up to --morph-grid-cols equal tracks, stepped down by the host's
    inline size. For layouts where N is semantic: a 2-pane compare must be 2, never "as many as fit".
    Content-driven breakpoints — the width below which N tracks stop holding a ~200px cell: ≤900 caps
-   at 3, ≤640 caps at 2, ≤420 collapses to 1. `min(N, cap)` so a grid never GAINS columns. */
+   at 3, ≤640 caps at 2, ≤420 collapses to 1. `min(N, cap)` so a grid never GAINS columns.
+
+   Opt-out: `.morph-grid-fixed` keeps the authored count in any slot — for rows of small atoms
+   (a KPI/stat strip) where N tight columns genuinely beat stacking; the consumer takes over
+   responsibility for the narrow case. */
 .morph-grid:not([data-fill]) {
     grid-template-columns: repeat(var(--morph-grid-cols, 2), minmax(0, 1fr));
 }
 
 @container (max-width: 900px) {
-    .morph-grid:not([data-fill]) {
+    .morph-grid:not([data-fill]):not(.morph-grid-fixed) {
         grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 3), minmax(0, 1fr));
     }
 }
 
 @container (max-width: 640px) {
-    .morph-grid:not([data-fill]) {
+    .morph-grid:not([data-fill]):not(.morph-grid-fixed) {
         grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 2), minmax(0, 1fr));
     }
 }
 
 @container (max-width: 420px) {
-    .morph-grid:not([data-fill]) {
+    .morph-grid:not([data-fill]):not(.morph-grid-fixed) {
         grid-template-columns: minmax(0, 1fr);
     }
 }

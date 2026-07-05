@@ -129,4 +129,72 @@ test.describe('Morph /components catalog', () => {
     await settle(page);
     await expect(page).toHaveScreenshot('components-settled-dark.png', { fullPage: true });
   });
+
+  // Grid step-down wiring gate. The CAPPED ladder only works if three files stay wired together:
+  // MorphGrid.razor renders .morph-grid-host, containers.css declares its inline-size containment,
+  // grid.css's @container steps query it. Break any link and the queries evaluate *unknown* — every
+  // capped grid silently keeps its authored count at all widths, with no build error. This is the
+  // one probe that fails when that happens. Edges (900/640/420) are the grid's content-driven
+  // ladder (grid.css), asserted against the HOST's own width — hence the narrow-pane check, which
+  // no viewport breakpoint could ever pass.
+  test('capped grid steps columns by its own width, not the viewport', async ({ page }) => {
+    await bootComponents(page);
+
+    const cols = (locator) =>
+      locator.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    const demoGrid = page.locator('.morph-grid[style*="--morph-grid-cols:4"]');
+    const paneGrid = page.locator('.narrow-pane-demo .morph-grid[style*="--morph-grid-cols:3"]');
+
+    // Wide viewport (1280 default): host ≈ 1030px > 900 → the full authored count…
+    expect(await cols(demoGrid)).toBe(4);
+    // …while the SAME page's 300px pane is already on the ≤420 rung — the container-query proof.
+    expect(await cols(paneGrid)).toBe(1);
+
+    // Step the viewport so the host crosses each edge (host ≈ viewport − shell/panel chrome).
+    await page.setViewportSize({ width: 950, height: 720 });   // host ≈ 840 → ≤900 rung
+    expect(await cols(demoGrid)).toBe(3);
+    await page.setViewportSize({ width: 700, height: 720 });   // host ≈ 595 → ≤640 rung
+    expect(await cols(demoGrid)).toBe(2);
+    await page.setViewportSize({ width: 460, height: 844 });   // host ≈ 370 → ≤420 rung
+    expect(await cols(demoGrid)).toBe(1);
+
+    // morph-grid-fixed opts out of the whole ladder (KpiStripWidget's contract): same tight slot,
+    // authored count kept. Injected — the demo page has no fixed grid of its own.
+    const fixedCols = await page.evaluate(() => {
+      const pane = document.createElement('div');
+      pane.className = 'morph-container';
+      pane.style.width = '300px';
+      pane.innerHTML =
+        '<div class="morph-grid-host"><div class="morph-grid morph-grid-fixed" style="--morph-grid-cols:3"></div></div>';
+      document.body.appendChild(pane);
+      const n = getComputedStyle(pane.querySelector('.morph-grid')).gridTemplateColumns.split(' ').length;
+      pane.remove();
+      return n;
+    });
+    expect(fixedCols).toBe(3);
+  });
+
+  // Dial shrink-safety gate. The dial caps at its slot intrinsically (min(size, 100%) +
+  // aspect-ratio) — no container needed, so it must hold in a bare 100px box. The squareness
+  // assertion is the load-bearing one: it fails if a block-axis percentage ever sneaks back into
+  // the sizing (height would silently degrade to auto and collapse the gauge — the measured trap
+  // that shaped this formulation).
+  test('dial caps at a tight slot and stays square', async ({ page }) => {
+    await bootComponents(page);
+
+    const r = await page.evaluate(() => {
+      const pane = document.createElement('div');
+      pane.style.width = '100px';
+      pane.innerHTML = document.querySelector('.morph-dial').outerHTML;
+      document.body.appendChild(pane);
+      const dial = pane.querySelector('.morph-dial').getBoundingClientRect();
+      const well = pane.querySelector('.morph-dial-well').getBoundingClientRect();
+      pane.remove();
+      return { w: dial.width, h: dial.height, ww: well.width, wh: well.height };
+    });
+    expect(r.w).toBeLessThanOrEqual(100);
+    expect(Math.abs(r.w - r.h)).toBeLessThan(1);   // dial square
+    expect(Math.abs(r.ww - r.wh)).toBeLessThan(1); // well square (derives from the same var)
+    expect(r.ww).toBeCloseTo(r.w - 48, 0);         // well tracks the effective size
+  });
 });

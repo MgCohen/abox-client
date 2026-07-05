@@ -1,8 +1,9 @@
 # Responsiveness — deferred follow-up (doc-render + Morph)
 
-**Status: deferred / not started.** This is a hand-off brief, not a plan of record. It captures a
-gap noticed while spiking the doc-render block styles (`spike/doc-render`) so a later agent can pick
-it up cold. Scope it before acting.
+**Status: superseded.** The strategy this brief asked for now exists —
+[`mobile-responsiveness-strategy.md`](mobile-responsiveness-strategy.md) is the plan of record
+(container queries as the Morph convention, a layout token scale, a viewport-service escape hatch,
+and a phone-viewport Playwright guardrail). This file is kept for the original symptom notes below.
 
 ## The insight
 

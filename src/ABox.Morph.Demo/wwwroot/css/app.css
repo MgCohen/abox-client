@@ -14,10 +14,12 @@ body {
     color: var(--text-muted);
 }
 
+/* The page frame consumes the fluid tokens (Morph theme.css): clamp() scales padding/gutter
+   continuously with the viewport — same recipe as the client shell. */
 .shell {
-    max-width: 1080px;
-    margin: var(--morph-space-2xl) auto;
-    padding: var(--morph-space-xl);
+    max-width: var(--page-max, 1080px);
+    margin: var(--page-gutter-y, 32px) auto;
+    padding: var(--page-pad, 24px);
 }
 
 /* Page vertical rhythm — the app's own concern, so it lives on an app-owned `.page` class (stamped on
@@ -44,11 +46,6 @@ body {
    no per-block media queries. The shell frame shrinks, the page-head tightens, and every block gap
    steps down together because they all read --flow-gap. */
 @media (max-width: 600px) {
-    .shell {
-        margin: 12px auto;
-        padding: 14px;
-    }
-
     .page {
         --flow-gap: var(--morph-space-lg);
         --flow-label-gap: var(--morph-space-xs);
@@ -73,7 +70,7 @@ body {
 .nav {
     font-size: 14px;
     display: flex;
-    flex-wrap: wrap;   /* 8 tabs must wrap on narrow viewports, not run off the right edge */
+    flex-wrap: wrap;   /* nine tabs: wrap on narrow viewports instead of overflowing the page */
     gap: var(--morph-space-xs);
 }
 
@@ -89,6 +86,24 @@ body {
     color: var(--accent);
     background: var(--surface);
     box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+}
+
+/* Touch floor for the shell's own controls — the nav links and the demo's hand-rolled buttons
+   (.btn, .swap, …) are not .morph-control, so Morph's controls.css floor doesn't reach them.
+   One blanket rule instead of a class roster: any raw button in the demo gets the floor.
+   Input-based (pointer), never viewport-based. */
+@media (pointer: coarse) {
+    .nav a {
+        min-height: var(--tap-min, 44px);
+        display: inline-flex;
+        align-items: center;
+    }
+
+    button:not(.morph-control),
+    input[type="color"] {
+        min-height: var(--tap-min, 44px);
+        min-width: var(--tap-min, 44px);
+    }
 }
 
 .page-head {
@@ -152,7 +167,7 @@ body {
 
 .row {
     display: flex;
-    flex-wrap: wrap;   /* button / chip / avatar groups wrap on narrow viewports */
+    flex-wrap: wrap;   /* rows fold in tight slots (phone, narrow pane) instead of overflowing */
     gap: var(--morph-space-md);
     align-items: center;
 }
@@ -166,6 +181,11 @@ body {
     display: flex;
     flex-direction: column;
     gap: var(--morph-space-xs);
+}
+
+/* /components — the container-query demo pane: a deliberately narrow slot on any screen size. */
+.narrow-pane-demo {
+    max-width: 300px;
 }
 
 .spread {
@@ -325,7 +345,8 @@ h2 {
     box-shadow: 3px 3px 7px var(--shadow-dark), -3px -3px 7px var(--shadow-light);
 }
 
-/* buttons — content inside panels, plus the test triggers */
+/* buttons — content inside panels, plus the test triggers. Wrap: a row that runs out of slot
+   width folds instead of overflowing (narrow viewports, tight panes). */
 .btn-row {
     display: flex;
     flex-wrap: wrap;

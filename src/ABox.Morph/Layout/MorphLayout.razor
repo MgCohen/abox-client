@@ -5,7 +5,12 @@
 @* Rearranges a collection as one coordinated transition: survivors MOVE (FLIP geometry),
    leavers EXIT and newcomers ENTER — each rendered per item in the active style's own idiom
    (neu melts out / extrudes in; glass fades). Sits beside MorphStage (which replaces content);
-   see Layout/MorphLayout.razor.cs for the dance. *@
+   see Layout/MorphLayout.razor.cs for the dance.
+
+   Item hosts are QUERY CONTAINERS (Theme/containers.css) — each item can adapt to the slot it
+   landed in with @container rules. The trade: a host's width can never come from its content, so
+   the caller's track definition must be width-constrained — minmax(0, 1fr) / fixed / % tracks,
+   not auto or max-content (those would collapse contained hosts to zero width). *@
 <div class="morph-layout @Class" @ref="_stage">
     @foreach (var entry in _rendered)
     {
