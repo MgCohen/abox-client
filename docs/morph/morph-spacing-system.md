@@ -1,8 +1,8 @@
 # Morph spacing system
 
-Status: **A1 landed** (Tier-1 scale + library rebase), **A2 mostly landed** (demo rebased onto the
-scale; flow-token collapse + rhythm relocation still deferred), **B started** (MorphGrid `Gap` prop +
-`.stack` utility). C planned. Details per phase below.
+Status: **A1 + A2 landed** — the whole system (component spacing AND page rhythm) now flows from one
+Tier-1 scale; the page rhythm moved to an app-owned `.page` class. **B started** (MorphGrid `Gap` prop
++ `.stack` utility). C planned. Details per phase below.
 
 The plan for turning Morph's spacing from ~40 scattered literals into a composable, single-source-of-truth
 system. Grew out of a full audit (library + demo + prior art) and two adversarial reviews; the reviewers'
@@ -76,11 +76,14 @@ Font sizes and fixed element dimensions are deliberately **not** on the scale �
   to `md`; grid gaps go one step up (`lg`) to keep the grid-vs-panel gradient. Property-aware — font
   sizes, fixed dims (`.circle` 54/72, thumbs), and radii left literal. Verified across Home / Dashboard /
   Sequence / Styles / mobile Components: no regression, zero console errors.
-- **Deferred (needs the relocation + reflow sign-off):** the `--flow-gap`/`--flow-label-gap` tokens
-  (28/14, mobile 20/10) are still literal — collapsing them re-rhythms the most-visible gap on every page,
-  and per `morph-next-steps.md` §6 the flow rhythm should first move off the library-owned `.morph-stage`
-  onto an app-owned `.page` class (`MorphRouteStage` gains a `Class` passthrough). Also left literal:
-  demo radii, `.chip` padding, micro `2px` label gaps.
+- **Rhythm relocation + flow collapse ✅ (landed):** `MorphRouteStage` gained a `Class` passthrough; the
+  layouts stamp `class="page"` on the stage (alongside `morph-stage`, so the `[data-phase]` animation
+  selectors still match). The flow rhythm moved from `.morph-stage > * + *` to `.page > * + *`, and the
+  tokens now read the scale — `--flow-gap: var(--morph-space-2xl)` (28→32, a touch more air), 
+  `--flow-label-gap: var(--morph-space-sm)` (14→12, tighter hug); mobile `lg`/`xs`. The library no longer
+  owns any inter-block margin rule, and the inner `MorphStage` instances (single `.morph-screen` child)
+  are unaffected. Verified: stage renders `morph-stage page`, block gap measures 32px, no regression.
+- **Still literal (intentional):** demo radii, `.chip` padding, micro `2px` label gaps.
 
 ### B — composition primitives (the "compose screens" payoff)
 - **Landed:** **MorphGrid** gained a `Gap` prop (`Gap="lg"` → `--morph-grid-gap: var(--morph-space-lg)`);
