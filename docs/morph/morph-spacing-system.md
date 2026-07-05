@@ -1,8 +1,9 @@
 # Morph spacing system
 
-Status: **A1 + A2 landed** — the whole system (component spacing AND page rhythm) now flows from one
-Tier-1 scale; the page rhythm moved to an app-owned `.page` class. **B started** (MorphGrid `Gap` prop
-+ `.stack` utility). C planned. Details per phase below.
+Status: **A1 + A2 + B + C landed** — the whole system (component spacing AND page rhythm) flows from one
+Tier-1 scale; the page rhythm lives on an app-owned `.page` class; composition primitives (MorphGrid
+`Gap` prop + `.stack` utility) are in and adopted across the demo; and MorphGrid is now
+**container-responsive** (steps its columns down by its own width, not the viewport). Details per phase below.
 
 The plan for turning Morph's spacing from ~40 scattered literals into a composable, single-source-of-truth
 system. Grew out of a full audit (library + demo + prior art) and two adversarial reviews; the reviewers'
@@ -90,20 +91,32 @@ Font sizes and fixed element dimensions are deliberately **not** on the scale �
   and a demo **`.stack`** utility (flex column reading `--stack-gap`, with `.stack-sm/-lg/-xl` modifiers) —
   the vertical-rhythm primitive, opt-in on any wrapper, so intra-block stacking is a class + step, not a
   hand-tuned literal. Both are `gap`-based, so neither risks the FLIP-settle snap.
-- **Next:** adopt `MorphGrid Gap` / `.stack` across the pages still using raw `.grid` and the bespoke
-  wrappers (`.cutout-*`, `.glass-floor-body`, `.seq-stage`) — a mechanical migration.
+- **Adopted ✅:** every raw `.grid` on the demo (Home, Explore, Dashboard, GlassPage) is now a
+  `<MorphGrid>`; the glass grid uses `Gap="md"` in place of its bespoke `.glass-floor-body .grid`
+  override. `.grid` / `.grid-3` are retired from `app.css`. The remaining bespoke wrappers
+  (`.cutout-*`, `.seq-stage`) are structural, not N-col grids, and stay as-is.
 - **Rejected:** `MorphStack`/`MorphRow` as wrapper *components* — they reinvent CSS `gap`, and an owl-margin
   (`> * + *`) on a MorphLayout track regresses FLIP settle (un-animated snap when a leaver's node is
   removed). Composition stays utility-class / `Gap`-prop shaped.
 - **Guardrails:** never put an owl-margin rule on a `morph-item`/MorphLayout track (grids stay `gap`-based);
   sweep every descendant selector keyed on a class before renaming it.
 
-### C — responsive (the real fix, not polish)
-- Move the layout primitives to **container queries** — the audit calls MorphGrid's current viewport
-  collapse "wrong for a reusable primitive" (a 3-col grid in a narrow sidebar won't collapse until the
-  *window* is narrow). This is the responsive answer, phased in.
-- Canonicalize the 600/960 breakpoint pair meanwhile; consider `@layer` for app-over-library override
-  determinism.
+### C — responsive: container queries ✅ (landed)
+- **MorphGrid moved to container queries.** The audit called the old viewport-media collapse "wrong for
+  a reusable primitive" — a 3-col grid in a narrow sidebar wouldn't collapse until the whole *window*
+  narrowed, so it crammed N tracks into a narrow box. Fixed: MorphGrid now renders an inert
+  `.morph-grid-host` wrapper (`container-type: inline-size`), and the grid steps its columns by the
+  host's inline size via `@container` — so it collapses with *its own box*, wherever it's placed.
+- **Content-driven breakpoints, not viewport-mimics.** The ladder keys on the width below which N tracks
+  stop holding a ~200px cell: `≤900 → cap 3`, `≤640 → cap 2`, `≤420 → 1`, via `min(N, cap)` so a grid
+  never *gains* columns. First calibration mirrored the old 960/600 viewport widths and wrongly stacked
+  the 520px-wide glass panel (2 cols → 1); the content-driven ladder holds it at 2, the correct call.
+- **Verified** across Home/Dashboard/Explore (2-col: 2 desktop/tablet, 1 phone), Components (3/4 desktop,
+  cap 3 tablet, 1 phone), the nested Glass grid (2 at its capped 520px width), and mobile (all → 1, no
+  overflow). Motion probe after four route hops: 0 stuck transforms, 0 orphan leavers — the host's
+  size-containment is inert to the FLIP engine (it reads `.morph-layout` tracks, not grid hosts).
+- **Deferred (not needed yet):** `@layer` for app-over-library override determinism — no ordering
+  conflict has surfaced; revisit only if one does.
 
 ## Safety
 

@@ -148,15 +148,7 @@ body {
 .stack-lg { --stack-gap: var(--morph-space-lg); }
 .stack-xl { --stack-gap: var(--morph-space-xl); }
 
-.grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--morph-space-lg);
-}
-
-.grid-3 {
-    grid-template-columns: repeat(3, 1fr);
-}
+/* .grid / .grid-3 retired — every grid on the demo is now a <MorphGrid> (container-responsive). */
 
 .row {
     display: flex;
@@ -339,6 +331,7 @@ h2 {
 /* buttons — content inside panels, plus the test triggers */
 .btn-row {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--morph-space-sm);
 }
 
@@ -536,10 +529,6 @@ h2 {
 
 .glass-floor-body {
     padding: var(--morph-space-lg);
-}
-
-.glass-floor-body .grid {
-    gap: var(--morph-space-md);
 }
 
 .glass-floor-body .card {

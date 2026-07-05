@@ -1,20 +1,37 @@
-/* MorphGrid — N equal columns; minmax(0,1fr) so wide children can't blow the tracks out. */
+/* MorphGrid — N equal columns; minmax(0,1fr) so wide children can't blow the tracks out.
+   The host is a size-query container (see below) but generates no box of its own beyond a
+   full-width block, so it's visually transparent — the grid it wraps looks identical. */
+.morph-grid-host {
+    container-type: inline-size;
+}
+
 .morph-grid {
     display: grid;
     grid-template-columns: repeat(var(--morph-grid-cols, 2), minmax(0, 1fr));
     gap: var(--morph-grid-gap, var(--morph-space-lg));
 }
 
-/* Responsive: the authored column count is a desktop intent — on narrow viewports those tracks get
-   too tight to hold their content, so step down (tablet caps at 2, phone collapses to 1). Overrides
-   grid-template-columns directly, so it wins over the inline --morph-grid-cols regardless of N. */
-@media (max-width: 960px) {
+/* Responsive by CONTAINER, not viewport. The authored column count is a roomy-layout intent — as the
+   grid's OWN width gets too tight to hold that many tracks, step it down. Because the query keys on the
+   host's inline size, a 3-col grid dropped into a narrow sidebar, card, or capped panel collapses with
+   *that box* — the correct behaviour for a reusable primitive, which a viewport media query can't give
+   (it wouldn't collapse until the whole window narrowed, cramming N tracks into a narrow container).
+   The breakpoints are content-driven — the width below which N tracks stop holding a ~200px cell:
+   ≤900 caps at 3, ≤640 caps at 2, ≤420 collapses to 1. `min(N, cap)` so a grid never gains columns.
+   Overrides grid-template-columns directly, so it wins over the inline --morph-grid-cols regardless of N. */
+@container (max-width: 900px) {
+    .morph-grid {
+        grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 3), minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 640px) {
     .morph-grid {
         grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 2), minmax(0, 1fr));
     }
 }
 
-@media (max-width: 600px) {
+@container (max-width: 420px) {
     .morph-grid {
         grid-template-columns: minmax(0, 1fr);
     }

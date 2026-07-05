@@ -11,7 +11,7 @@
     <p class="page-sub">A gallery of things to poke at — the Morph library and the throwaway spikes. Each opens on demand.</p>
 </MorphSurface>
 
-<div class="grid">
+<MorphGrid>
     @foreach (var x in ExplorationCatalog.All)
     {
         <MorphSurface Style="@Neu.Raised" Class="card">
@@ -24,4 +24,4 @@
                          @onclick="() => Nav.NavigateTo(x.Route)">Open</MorphButton>
         </MorphSurface>
     }
-</div>
+</MorphGrid>
