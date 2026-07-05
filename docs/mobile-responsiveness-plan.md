@@ -31,18 +31,39 @@ Component defaults that currently hard-code the values these tokens replace get 
 consume them (`--morph-panel-pad: 24px` → `var(--space-5)`, header pad, stat pad, card gaps).
 Mechanical, low-risk, one commit.
 
-### WP-2 · Containers — make slots queryable
+### WP-2 · The container vocabulary — a two-tier component model, made explicit
 
-*The enabling step for every `@container` rule. Small diff, needs care.*
+*The enabling step for every `@container` rule — and a normalization Morph half-has already.
+Small diff, needs care.*
 
-Container queries query an **ancestor** container, never the element itself — so the boxes that
-*hold* components declare themselves containers, and components query the slot they landed in.
+Morph already splits, implicitly, into two tiers, and the split should become vocabulary the way
+`.morph-control` did for the interactive atoms (promoted out of MorphButton so controls "can't
+silently re-invent and visibly disagree"):
+
+- **Atoms** — Button, Chip, Toggle, Slider, Avatar, Circle, Dial, Stat, Image. Sized by their
+  content or intrinsics, they carry **no external margins** and adapt only through the tokens
+  they inherit. Atoms are **never** CSS containers (`container-type` imposes size containment,
+  which breaks shrink-to-fit sizing).
+- **Containers** — Stage, Panel, Card, Grid, the **Aperture floor**, and the rearrange engine's
+  item hosts. Width-constrained boxes that own three things *for their children*:
+  1. **Spacing** — padding inside, gap between children (the `--flow-gap` /
+     `.morph-stage > * + *` rule already states the principle: spacing lives at the container,
+     no child carries a margin). "Outside" spacing of any component is therefore its *parent*
+     container's job — containers all the way up, normalized into the layout.
+  2. **Context** — token rescoping. The Cutout/Aperture floor already does exactly this: it
+     remaps `--shadow-dark/light` and text colour for everything on it, and nested surfaces
+     revert via `--surface-shadow-*` "to any depth" (`cutout.css`). That is the existing proof
+     that "a container re-establishes the world for its children" is a Morph concept.
+  3. **Queryability** — `container-type: inline-size`, so children adapt to the slot they landed
+     in (container queries ask an *ancestor*, never the element itself).
 
 | File | Change |
 | --- | --- |
-| `src/ABox.Morph/Layout/layout.css` | `.morph-item-host { container-type: inline-size; }` — every item the rearrange engine wraps becomes a queryable slot. |
-| `src/ABox.Morph/Components/Panel/panel.css` | `.morph-panel { container-type: inline-size; }` — content inside a panel adapts to the panel. |
-| `src/ABox.Morph/Engine/engine.css` | The stage (`.morph-stage`) declares `container-type: inline-size; container-name: stage` — the page-level container, and the thing `MorphGrid` queries for its column collapse. |
+| `src/ABox.Morph/Theme/containers.css` | **New** — the shared vocabulary, parallel to `controls.css`: `.morph-container { container-type: inline-size; }` plus the spacing-ownership contract (padding/gap consumed from the `--space-*` tokens) documented in its header. |
+| `src/ABox.Morph/Layout/layout.css` | `.morph-item-host` joins the vocabulary — every item the rearrange engine wraps becomes a queryable slot. |
+| `src/ABox.Morph/Components/Panel/panel.css`, `Components/Card/card.css` | Panel (and Card's body, which is the panel's flex child) wear `.morph-container` semantics; their hard-coded pads/gaps move onto the spacing tokens (overlaps WP-1 — land together). |
+| `src/ABox.Morph/Surface/aperture.css` | `.aperture-floor` joins as a container — it already rescopes context; it gains queryability and the spacing contract. |
+| `src/ABox.Morph/Engine/engine.css` | The stage declares `container-name: stage` — the page-level container, and the thing `MorphGrid` queries for its column collapse. |
 
 **The one real risk in this plan:** `container-type: inline-size` applies size containment — the
 element's inline size can no longer be derived from its contents. That is safe for boxes whose
