@@ -28,6 +28,8 @@
     <BlazorWebAssemblyLazyLoad Include="doc-render.wasm" />
     <BlazorWebAssemblyLazyLoad Include="Markdig.wasm" />
     <BlazorWebAssemblyLazyLoad Include="ABox.Api.wasm" />
+    <!-- (action-overflow) -->
+    <BlazorWebAssemblyLazyLoad Include="action-overflow.wasm" />
   </ItemGroup>
 
   <ItemGroup>
@@ -38,6 +40,7 @@
     <TrimmerRootAssembly Include="doc-render" />
     <TrimmerRootAssembly Include="ABox.Api" />
     <TrimmerRootAssembly Include="Markdig" />
+    <TrimmerRootAssembly Include="action-overflow" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,134 @@
+/* Throwaway spike chrome + the overflow-row prototype styles. Morph ships its own component CSS;
+   this file is page scaffolding plus the .ov-* rules that pair with overflow.js. */
+
+html { scrollbar-gutter: stable; }
+
+:root {
+    /* Force light, like the Morph demo — the spike ignores the OS dark-mode preference. */
+    color-scheme: light;
+    --accent: #6c5ce7;
+    --ink: var(--morph-ink, #2a2a33);
+    --bg: var(--morph-bg, #ecebf0);
+    --card: #ffffff;
+    --line: color-mix(in srgb, currentColor 14%, transparent);
+    --shadow: 0 1px 2px rgba(20, 20, 40, .06), 0 10px 26px rgba(20, 20, 40, .10);
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 80% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent), var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+}
+
+.shell { max-width: 940px; margin: 0 auto; padding: 1.5rem 1.25rem 5rem; }
+
+.topbar { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; justify-content: space-between; }
+.brand { font-size: 1.05rem; font-weight: 700; letter-spacing: -.01em; }
+.nav { display: flex; gap: .25rem; }
+.nav-link { text-decoration: none; color: inherit; opacity: .65; padding: .25rem .7rem; border-radius: 999px; font-size: .85rem; }
+.nav-link:hover { opacity: 1; }
+
+/* ---- demo scaffolding ------------------------------------------------------------------- */
+
+.demo { margin-bottom: 2.5rem; }
+.demo h1 { font-size: 1.5rem; margin: 0 0 .35rem; }
+.demo h2 { font-size: 1.15rem; margin: 0 0 .35rem; }
+.lede { margin: 0 0 1rem; opacity: .75; max-width: 62ch; }
+.muted { opacity: .6; }
+.log { font-size: .9rem; }
+
+.controls { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; margin-bottom: .75rem; font-size: .88rem; }
+.control { display: inline-flex; align-items: center; gap: .5rem; }
+.readout { font-variant-numeric: tabular-nums; opacity: .75; }
+
+/* The "slot" the row lives in — the thing whose width the engine answers to. */
+.ov-slot {
+    max-width: 100%;
+    border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: 14px;
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+.ov-slot-resize { resize: horizontal; overflow: hidden; min-width: 240px; }
+
+/* The header adoption case: the actions slot must be allowed to shrink for the row to have
+   anything to measure — MorphHeader's default is content-sized (flex: 0 0 auto). This is the
+   one real adoption question the spike surfaces; noted in the research memo's open questions. */
+.ov-header-demo .morph-header-actions { flex: 1 1 auto; min-width: 0; }
+.ov-header-demo .ov-row { justify-content: flex-end; }
+
+/* ---- the overflow row (pairs with overflow.js) ------------------------------------------ */
+
+/* Width-locked to the slot (width:100% + min-width:0), never content-sized — that's what makes
+   the fit decision a pure function of slot width (no feedback loop when items hide). Pre-first-
+   tick boot stance: all items visible + overflow:hidden = clip, don't wrap. */
+.ov-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2, 8px);
+    width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    justify-content: var(--ov-justify, flex-start);
+}
+
+.ov-row .morph-button { flex: 0 0 auto; white-space: nowrap; }
+
+/* Engine-driven visibility. display:none takes losers out of layout AND tab order. */
+.ov-row :is([data-ov-item], [data-ov-more])[data-ov-hidden] { display: none !important; }
+
+/* While measuring, everything is forced measurable but invisible — nothing paints mid-measure.
+   Higher specificity than the hidden rule above so it wins during the measure pass. */
+.ov-row[data-ov-measuring] :is([data-ov-item], [data-ov-more]),
+.ov-row[data-ov-measuring] :is([data-ov-item], [data-ov-more])[data-ov-hidden] {
+    display: inline-flex !important;
+    visibility: hidden !important;
+}
+
+/* ---- the menu — native popover, anchored to the ⋯ trigger ------------------------------- */
+
+/* The popover gives top-layer, light dismiss and Escape for free (no clipping by the row's
+   overflow:hidden). Unanchored engines keep the UA's centered-dialog fallback. */
+.ov-menu {
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+    min-width: 180px;
+}
+
+.ov-menu:popover-open { display: flex; flex-direction: column; gap: 2px; }
+
+@supports (position-area: block-end) {
+    /* position-anchor is set inline per row instance (unique anchor names — two rows on one page
+       must not fight over the same anchor). */
+    .ov-menu {
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-block, flip-inline;
+        inset: auto;
+        margin: 8px 0 0;
+    }
+}
+
+.ov-menu-item {
+    all: unset;
+    box-sizing: border-box;
+    display: block;
+    cursor: pointer;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font: inherit;
+    font-size: .92rem;
+}
+
+.ov-menu-item:hover, .ov-menu-item:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* Touch floor — input-based, per the responsive convention (never a viewport gate). */
+@media (pointer: coarse) {
+    .ov-menu-item { min-height: var(--tap-min, 44px); display: flex; align-items: center; }
+}

@@ -1,0 +1,91 @@
+@namespace ActionOverflow.Components
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The MorphActionRow prototype. Every action renders exactly once as a real button; overflow.js
+   flips data-ov-hidden on the losers (display:none — out of layout AND tab order) and tells .NET
+   only when the overflowed set changes, so Blazor re-renders just the menu items. The menu is a
+   native popover (top-layer, light dismiss, Escape — all free) anchored to the ⋯ trigger via CSS
+   anchor positioning; the anchor name is per-instance so multiple rows on a page don't fight. *@
+
+<div class="ov-row" @ref="_row">
+    @foreach (var a in Actions)
+    {
+        <MorphButton @key="a.Id" data-ov-item="@a.Id" data-ov-pinned="@(a.Pinned ? "" : null)"
+                     type="button" @onclick="() => OnInvoke.InvokeAsync(a)">
+            @a.Label
+        </MorphButton>
+    }
+
+    <MorphButton Class="ov-more" data-ov-more type="button" id="@($"{_uid}-more")"
+                 popovertarget="@($"{_uid}-menu")" aria-haspopup="menu" aria-expanded="false"
+                 aria-label="More actions" style="@($"anchor-name: --{_uid}")">⋯</MorphButton>
+
+    <div class="ov-menu" data-ov-menu id="@($"{_uid}-menu")" popover="auto" role="menu"
+         aria-labelledby="@($"{_uid}-more")" style="@($"position-anchor: --{_uid}")">
+        @foreach (var a in _overflowed)
+        {
+            <button @key="a.Id" type="button" class="ov-menu-item" role="menuitem"
+                    popovertarget="@($"{_uid}-menu")" popovertargetaction="hide"
+                    @onclick="() => OnInvoke.InvokeAsync(a)">@a.Label</button>
+        }
+    </div>
+</div>
+
+@code {
+    /// <summary>The actions, in DOM/priority order. Pinned ones never collapse.</summary>
+    [Parameter] public IReadOnlyList<OvAction> Actions { get; set; } = [];
+
+    /// <summary>Fires with the invoked action — same callback from a row button or a menu item.</summary>
+    [Parameter] public EventCallback<OvAction> OnInvoke { get; set; }
+
+    /// <summary>How many actions are currently collapsed into the menu (for demo readouts).</summary>
+    [Parameter] public EventCallback<int> OverflowCountChanged { get; set; }
+
+    private readonly string _uid = $"ov-{Guid.NewGuid():N}";
+    private ElementReference _row;
+    private List<OvAction> _overflowed = [];
+    private string _signature = "";
+
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _handle;
+    private DotNetObjectReference<OverflowRow>? _self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var signature = string.Join("|", Actions.Select(a => $"{a.Id}:{a.Label}:{a.Pinned}"));
+        if (firstRender)
+        {
+            _signature = signature;
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/action-overflow/js/overflow.js");
+            _self = DotNetObjectReference.Create(this);
+            _handle = await _module.InvokeAsync<IJSObjectReference>("attach", _row, _self);
+        }
+        else if (signature != _signature && _handle is not null)
+        {
+            // The item set changed (not just our own menu re-render) — explicit re-measure.
+            _signature = signature;
+            await _handle.InvokeVoidAsync("remeasure");
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnOverflowChanged(string[] ids)
+    {
+        var set = ids.ToHashSet();
+        _overflowed = Actions.Where(a => set.Contains(a.Id)).ToList();
+        await OverflowCountChanged.InvokeAsync(_overflowed.Count);
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_handle is not null) { await _handle.InvokeVoidAsync("dispose"); await _handle.DisposeAsync(); }
+            if (_module is not null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { /* page torn down — nothing to release */ }
+        _self?.Dispose();
+    }
+}
