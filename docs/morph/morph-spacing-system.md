@@ -125,6 +125,10 @@ Font sizes and fixed element dimensions are deliberately **not** on the scale �
   conflict has surfaced; revisit only if one does.
 
 ### D — unify: one grid engine, seams instead of bespoke grids ✅ (landed)
+> **Using the grid engine?** This section is the *why*. The cold-readable
+> **how-to** — modes, parameters, recipes, how to extend it — is
+> `docs/morph/morph-grid-usage.md`.
+
 The Phase-C carve-outs (a fixed storyboard, an auto-fill swatch row, two FLIP tracks) each proved to
 be a *different responsive intent*, not a reason to hand-roll a grid. So the engine grew seams to
 cover them, and **every multi-column grid in the demo now wears `.morph-grid`** — a single CSS
