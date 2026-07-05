@@ -66,6 +66,16 @@ extra round-trips for data that is always wanted with the doc.
 4. **Sidecar transport folds into the open *parse-where* question.** If the server moves to
    returning a structured block tree (JSON) instead of markdown, the sidecar is trivially a
    sibling field of the same response. Don't decide this one standalone.
+5. **Starter taxonomy: three kinds — and the extension point is the real deliverable.** For
+   now exactly three: **annotation** (composer context/reasoning over a block — lane A),
+   **comment** (opens a conversation — lane B), **feedback** (open form: tell the composer
+   what to change — lane B). They deliberately don't share a channel; the lanes *are* the
+   channels. What actually matters is that adding a kind is a declared, ready expansion
+   point. The acceptance test: a hypothetical per-block rating (1–5) must only require its
+   own logic (grading UI + storage) — attach-to-block, transport, and render dispatch must
+   already have slots. The spike proves the client half today (a new kind is a two-line diff
+   in `BlockActions`); the contract must preserve the same property on the wire (see open
+   question 2 for the governance mechanism).
 
 ## The join key: stable block ids
 
@@ -113,9 +123,12 @@ record ThreadEntry(string Author, string Kind, string Body, DateTimeOffset At);
 // BlockId null ⇒ doc-level thread; a detached thread keeps its BlockId but the block is gone.
 
 // POST /docs/{id}/reviews — feedback submits as a bundle (single comment = bundle of one),
-// so the agent receives one coherent prompt per review pass, not N disconnected pokes:
+// so the composer receives one coherent prompt per review pass, not N disconnected pokes.
+// The client sends the bundle STRUCTURED; the doc engine — not the renderer — flattens it
+// into the composer's prompt (prompt format is server-owned and can evolve without a client
+// redeploy; entries stay addressable as lane-B threads instead of dissolving into prose):
 record ReviewSubmission(int Generation, ReviewComment[] Comments);
-record ReviewComment(string? BlockId, string Kind, string Body);         // kind: comment|feedback|question
+record ReviewComment(string? BlockId, string Kind, string Body);         // kind: comment|feedback
 ```
 
 The client is already shaped to receive this: the render layer talks only to a session seam
@@ -130,11 +143,19 @@ render. Lane A arrives as a second read-only cascade surfacing in the same per-b
    *maintained* across revisions (regeneration, split/merge, id reuse) is server-internal and
    deliberately **not** a contract question: the client is a pure id-mapper and behaves
    identically either way (see join-key section).
-2. **Annotation taxonomy** — which kinds exist (reasoning / open-question / confidence / …),
-   and is the set catalog-governed like block types, so the client can 1:1-render each kind and
-   degrade unknowns?
-3. **What a submitted review becomes** — immediately a prompt to the agent, queued, or inert
-   until a human triggers a revision? Defines what the client's submit button promises.
+2. **Kind governance** — the starter set is decided (annotation / comment / feedback —
+   decision 5); what remains is only the mechanism: are kinds catalog-governed like block
+   types, so the client 1:1-renders each and degrades unknowns, or a plain string interpreted
+   best-effort? Catalog-governed is the client's preference — it is the exact pattern the
+   block renders already prove.
+3. **Review submission — a doc-engine feature, parked.** Sending feedback is not a block-level
+   feature: it belongs to the same generic surface where a document is requested — a review
+   POST on the doc path, potentially answered by the updated envelope itself (which fits the
+   git model: the response to acted-on feedback *is* the next generation). Needs an endpoint
+   at that layer; park until the doc-engine conversation, but the client-side division is
+   proposed now in the shape sketch: structured bundle up, doc engine renders the composer's
+   prompt. Still open underneath: what submit *promises* — immediate revision, queued, or
+   inert until triggered.
 4. **Resolve semantics** — who resolves (user only, or the agent when a revision addresses the
    comment)? Does a new generation auto-resolve, auto-detach, or leave threads untouched?
 5. **Author identity** — the client has no identity yet; what's the minimum viable author field?
