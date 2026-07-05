@@ -39,6 +39,29 @@ body {
     margin-top: var(--flow-label-gap);
 }
 
+/* Mobile: shed the desktop chrome padding and retune the rhythm in ONE place (the flow tokens) —
+   no per-block media queries. The shell frame shrinks, the page-head tightens, and every block gap
+   steps down together because they all read --flow-gap. */
+@media (max-width: 600px) {
+    .shell {
+        margin: 12px auto;
+        padding: 14px;
+    }
+
+    .morph-stage {
+        --flow-gap: 20px;
+        --flow-label-gap: 10px;
+    }
+
+    .page-head {
+        padding: 15px 18px;
+    }
+
+    .page-title {
+        font-size: 22px;
+    }
+}
+
 .topbar {
     display: flex;
     align-items: center;
@@ -49,6 +72,7 @@ body {
 .nav {
     font-size: 14px;
     display: flex;
+    flex-wrap: wrap;   /* 8 tabs must wrap on narrow viewports, not run off the right edge */
     gap: 6px;
 }
 
@@ -122,6 +146,7 @@ body {
 
 .row {
     display: flex;
+    flex-wrap: wrap;   /* button / chip / avatar groups wrap on narrow viewports */
     gap: 14px;
     align-items: center;
 }
@@ -622,18 +647,22 @@ h2 {
 .gallery-controls {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
 }
 
 .ctrl-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     flex-wrap: wrap;
 }
 
+/* The tuning row (theme · accent · saturate) is a distinct group — give it a hairline separator and
+   a little more air above so the three rows don't read as one clump. */
 .ctrl-row--tune {
-    margin-top: 2px;
+    margin-top: 4px;
+    padding-top: 14px;
+    border-top: 1px solid color-mix(in srgb, var(--text-muted) 22%, transparent);
 }
 
 .seg {

@@ -5,6 +5,7 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;   /* narrow viewports: the actions drop below the text instead of overflowing */
     gap: 16px;
     border-radius: var(--morph-header-radius, 18px);
     padding: var(--morph-header-pad, 16px 22px);
