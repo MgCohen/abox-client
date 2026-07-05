@@ -119,8 +119,9 @@ dotnet build src/ABox.Client.Maui -f net10.0-android -t:Run            # mobile 
 
 **Responsive convention:** values come from the theme's layout tokens (`--space-*`, `--page-*`,
 `--tap-min`); a component's narrow form is an `@container` rule in its own CSS — never a viewport
-`@media` in components (legal only in app-shell CSS). See `docs/mobile-responsiveness-strategy.md`
-+ the Morph README's "Responsive behaviour"; the guardrail is the 390×844 probe
+`@media` in components (legal only in app-shell CSS; sole sanctioned exception: `grid.css`'s
+TODO'd soak-period fallback). See `docs/mobile-responsiveness-strategy.md` + the Morph README's
+"Responsive behaviour"; the guardrail is the 390×844 probe
 (`tests/ABox.Morph.Browser/specs/mobile-viewport.spec.mjs`).
 
 Live data comes from the sibling **ABox.Server** (`C:\Unity\A.Box-server`):

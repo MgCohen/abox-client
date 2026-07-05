@@ -103,7 +103,8 @@ const CLIENT_PAGES = ['/', '/inbox', '/projects/11111111-1111-1111-1111-11111111
 
 test.describe('phone viewport — client screens (gated on live server)', () => {
   test.beforeAll(async () => {
-    const up = await fetch('http://localhost:5179/projects').then((r) => r.ok, () => false);
+    const up = await fetch('http://localhost:5179/projects', { signal: AbortSignal.timeout(3000) })
+      .then((r) => r.ok, () => false);
     test.skip(!up, 'ABox.Server not running on :5179 — start it (and the web head) to run this stage');
   });
 
@@ -115,10 +116,18 @@ test.describe('phone viewport — client screens (gated on live server)', () => 
 
       await page.addInitScript(() => localStorage.setItem('aboxApiBase', 'http://localhost:5179/'));
       await page.goto(`${CLIENT_BASE}${path}`, { waitUntil: 'networkidle' });
-      const isClient = await page
-        .waitForFunction(() => document.querySelector('.brand')?.textContent?.includes('A.Box'), null, { timeout: 15000 })
-        .then(() => true, () => false);
-      test.skip(!isClient, 'the client web head is not what is serving here (demo on :5210?)');
+      // Which app is this? The client's topbar has .brand; the demo has none anywhere, so the
+      // demo resolves 'demo' fast (no dead 30s wait) while a cold-booting client still gets the
+      // full WASM-boot budget the demo stage grants (30s) before we conclude anything.
+      const served = await page
+        .waitForFunction(
+          () => (document.querySelector('.brand')?.textContent?.includes('A.Box') ? 'client'
+            : document.querySelector('.morph-stage') && !document.querySelector('.boot') ? 'demo' : null),
+          null,
+          { timeout: 30000 },
+        )
+        .then((h) => h.jsonValue(), () => 'unknown');
+      test.skip(served !== 'client', `the client web head is not what is serving here (got: ${served})`);
 
       await settle(page);
       await assertNoHorizontalOverflow(page);

@@ -88,7 +88,7 @@ and `.glass-floaty` are disjoint classes, no compound overrides. The one shared 
 material-neutral **Aperture** structure primitive (`Surface/aperture.css`) — its iris motion lives on
 a neutral `.morph-aperture` class, opted into by `Neu.Cutout` and `Glass.Well`, each re-skinning only the floor/ring.
 
-**4. Responsive system** — *(System)* — `Theme/theme.css` (layout tokens) + `Theme/controls.css`
+**18. Responsive system** — *(System)* — `Theme/theme.css` (layout tokens) + `Theme/controls.css`
 (touch floor) + `Theme/containers.css` (container vocabulary) + per-component `@container` rules.
 Three layers, cheapest first (`docs/mobile-responsiveness-strategy.md`): a **layout token scale**
 (`--space-1…6`, the fluid `--page-*` frame, `--tap-min`, fluid header/stat type); the **two-tier
@@ -130,7 +130,7 @@ by key, and sequence steps attach to keyed hosts. It isn't a "system" with a fil
 a *contract* every motion system honors. Calling it out makes explicit why FLIP, phase, and
 sequence compose cleanly instead of each inventing its own identity scheme.
 
-**7. Component primitives** — *(Catalog — 13 controls)* — `Components/*` + `Theme/controls.css`.
+**7. Component primitives** — *(Catalog — 14 controls)* — `Components/*` + `Theme/controls.css`.
 The actual UI controls built on the surface system: `MorphButton` (+`MorphButtonVariant`),
 `MorphCard`, `MorphChip`, `MorphAvatar`, `MorphCircle`, `MorphDial`, `MorphGrid` (the lone
 responsive primitive), `MorphHeader`, `MorphImage`, `MorphPanel`, `MorphSlider`, `MorphStat`,
@@ -239,12 +239,13 @@ stack (§1).
 | 14 | JS interop | System | Infra | `measure`/`play`/`waitForAnimations`/`prefersReducedMotion` | `MorphInterop.cs`, `wwwroot/morph.js` | Built · hardened |
 | 15 | CSS bundle | System | Infra | Global concat → one static-web-asset stylesheet | `ABox.Morph.csproj` (`BundleMorphCss`) | Built |
 | 16 | DI / options | System | Infra | `AddMorph` composition + `MorphOptions` config | `ServiceCollectionExtensions.cs`, `MorphOptions.cs` | Built |
+| 18 | Responsive system | System | Token→Components (cross-layer) | Layout tokens + container vocabulary + per-component `@container` narrow forms; ViewportBand escape hatch in the client | `theme.css`, `containers.css`, `controls.css`, per-component CSS, `Core/Viewport/*` | Built |
 | 3 | Neumorphic material | Material | (cross-cutting) | The one implicit look today: shadow tokens + styles + `--neu-lift` animation | `theme.css`, `Material/Neu/*`, `raised.css` | Built · implicit |
 | 5 | MorphShape host | Seam | Style↔Engine | The universal `.morph-item` host; identity + `Vars` + context | `Engine/MorphShape.razor` | Built |
 | 6 | Morph-key identity | Seam | Style↔Engine | Cross-system "which element is which" contract across transitions | `[data-morph-key]` (MorphShape/MorphLayout/engine) | Built |
 | 9 | Completion / generation kernel | Primitive | Engine | Interrupt-safe wait on the real animation set (shared by engine + FLIP) | `Engine/PhaseCompletion.cs`, `morph.js` | Built |
 | 13 | Reduced motion | Policy | (cross-cutting) | Startup `matchMedia` + per-style `@media` zeroing | `ServiceProviderExtensions.cs`, per-style CSS | Built |
-| 7 | Component primitives | Catalog | Components | 13 UI controls (Button/Card/Chip/Grid/Slider/…) | `Components/*`, `controls.css` | Built |
+| 7 | Component primitives | Catalog | Components | 14 UI controls (Button/Card/Chip/Grid/SegmentedRow/…) | `Components/*`, `controls.css` | Built |
 | 17 | Multi-head RCL | Context | Infra | Host-agnostic RCLs, one-directional deps, `_content` assets | `ABox.Morph` → `ABox.Client.Ui` → heads | Built |
 
 *Status legend:* **Built** = shipped; **hardened** = received a correctness fix in the current PR

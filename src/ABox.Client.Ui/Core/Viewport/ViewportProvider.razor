@@ -17,28 +17,57 @@
 @code {
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    // Wide until interop lands: the desktop-shaped tree is the boot default; a phone corrects
-    // itself on the first interop tick (before first paint settles).
+    // Wide until interop lands: the desktop-shaped tree is the boot default. The module import
+    // is a fetch, so a phone may paint one desktop-shaped frame before the band corrects —
+    // harmless while consumers use the band for structure, not first-paint styling (see house
+    // rule; styling is CSS's job and is right from the first frame).
     private ViewportBand _band = ViewportBand.Wide;
     private IJSObjectReference? _module;
     private DotNetObjectReference<ViewportProvider>? _self;
     private int _watchId;
+    private bool _disposed;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
         _self = DotNetObjectReference.Create(this);
-        _module = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/ABox.Client.Ui/js/viewport.js");
-        var handle = await _module.InvokeAsync<WatchHandle>("watch", _self);
-        _watchId = handle.Id;
-        Apply(handle.Band);
+        try
+        {
+            var module = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/ABox.Client.Ui/js/viewport.js");
+
+            // Disposal can interleave at every await here (page torn down mid-boot): bail before
+            // touching the disposed _self, and undo whatever this continuation created itself.
+            if (_disposed)
+            {
+                await module.DisposeAsync();
+                return;
+            }
+
+            _module = module;
+            var handle = await _module.InvokeAsync<WatchHandle>("watch", _self);
+            _watchId = handle.Id;
+            if (_disposed)
+            {
+                // Registered after disposal ran: undo it so no listener holds a dead .NET ref.
+                await UnwatchAsync();
+                return;
+            }
+
+            Apply(handle.Band);
+        }
+        catch (Exception ex) when (_disposed && ex is JSException or JSDisconnectedException or ObjectDisposedException)
+        {
+            // Torn down while wiring up — the in-flight interop call rejected against the
+            // already-disposed module/ref. Nothing left to watch; swallow.
+        }
     }
 
     [JSInvokable]
     public void OnBandChanged(string band) => Apply(band);
 
-    private void Apply(string band)
+    private void Apply(string band) => InvokeAsync(() =>
     {
+        // On the sync context (safe beyond single-threaded WASM); re-render only on band change.
         var next = band switch
         {
             "compact" => ViewportBand.Compact,
@@ -47,25 +76,30 @@
         };
         if (next == _band) return;
         _band = next;
-        InvokeAsync(StateHasChanged);
-    }
+        StateHasChanged();
+    });
 
     public async ValueTask DisposeAsync()
     {
-        if (_module is not null)
+        _disposed = true;
+        await UnwatchAsync();
+        _self?.Dispose();
+    }
+
+    private async Task UnwatchAsync()
+    {
+        if (_module is null) return;
+        try
         {
-            try
-            {
-                await _module.InvokeVoidAsync("unwatch", _watchId);
-                await _module.DisposeAsync();
-            }
-            catch (JSDisconnectedException)
-            {
-                // circuit/page torn down — the browser side is already gone
-            }
+            await _module.InvokeVoidAsync("unwatch", _watchId);
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // circuit/page torn down — the browser side is already gone
         }
 
-        _self?.Dispose();
+        _module = null;
     }
 
     private sealed record WatchHandle(int Id, string Band);
