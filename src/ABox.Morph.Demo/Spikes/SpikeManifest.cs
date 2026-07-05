@@ -32,6 +32,9 @@ public static class SpikeManifest
         new("doc-render", "Doc Render",
             "Block-based document renderer over the published server catalog (ABox.Api) — parses a doc and dispatches each block to a hand-authored render.",
             ["doc-render.wasm", "Markdig.wasm", "ABox.Api.wasm"]),
+        new("action-overflow", "Action Overflow",
+            "Priority+ toolbar overflow — JS-measured action row that collapses surplus actions into a native-popover ⋯ menu (prototype for MorphActionRow).",
+            ["action-overflow.wasm"]),
     ];
 
     public static Spike? Find(string slug)
