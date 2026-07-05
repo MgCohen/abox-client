@@ -19,9 +19,9 @@ const TAP_MIN = 44;
 // The demo routes. Spikes are out of scope (throwaway); the client screens are the gated stage below.
 const DEMO_PAGES = ['/', '/morph', '/styles', '/components', '/dashboard', '/layout', '/sequence', '/glass', '/profile'];
 
-// path → one-line symptom. An entry here = expected failure (see header).
+// path → one-line symptom. An entry here = expected failure (see header). Currently empty:
+// the initial entries (/, /components, /layout) were fixed by the narrow-form and demo-CSS work.
 const EXPECTED_BROKEN = {
-  '/': 'the Explore gallery hand-rolls `.grid` as repeat(2, 1fr) and overflows at 390px (~45px) — WP-7: compose with MorphGrid',
 };
 
 // The page has settled: no running Web Animations. Some pages keep an infinite idle pulse, so

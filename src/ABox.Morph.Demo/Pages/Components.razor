@@ -93,6 +93,29 @@
 </MorphPanel>
 
 <MorphSurface Style="@Neu.Raised" Class="section-head">
+    <h2 class="section">MorphSegmentedRow · the pick-one-of-many strip</h2>
+</MorphSurface>
+<MorphPanel>
+    <p class="muted">A one-row scrolling rail — on a wide slot it reads like a chip row; in a
+        narrow one it scrolls (snap + edge fades) instead of wrapping into a multi-row soup.
+        The 300px pane below shows the narrow behaviour on any screen.</p>
+    <MorphSegmentedRow aria-label="All filters">
+        @foreach (var f in _filters)
+        {
+            <MorphChip>@f</MorphChip>
+        }
+    </MorphSegmentedRow>
+    <div class="morph-container narrow-pane-demo">
+        <MorphSegmentedRow aria-label="Filters in a narrow pane">
+            @foreach (var f in _filters)
+            {
+                <MorphChip>@f</MorphChip>
+            }
+        </MorphSegmentedRow>
+    </div>
+</MorphPanel>
+
+<MorphSurface Style="@Neu.Raised" Class="section-head">
     <h2 class="section">MorphChip · MorphAvatar · MorphStat</h2>
 </MorphSurface>
 <MorphGrid>
@@ -208,4 +231,7 @@
     private int _clicks;
     private bool _toggle = true;
     private double _level = 40;
+
+    private static readonly string[] _filters =
+        ["all", "active", "failing", "queued", "done", "archived", "mine", "starred"];
 }

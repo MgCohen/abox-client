@@ -1,0 +1,70 @@
+/* MorphSegmentedRow — a one-row scrolling rail. The strip owns the overflow behaviour; children
+   stay their natural size (flex: 0 0 auto) and snap to the leading edge. Vertical padding leaves
+   room for the children's neu bevels, which overflow-x: auto would otherwise clip. */
+.morph-segmented-row {
+    display: flex;
+    gap: var(--space-2, 8px);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--space-4, 16px);
+    padding: var(--space-2, 8px) 2px;
+    scrollbar-width: none;                     /* the fades are the affordance, not a scrollbar */
+}
+
+.morph-segmented-row::-webkit-scrollbar {
+    display: none;
+}
+
+.morph-segmented-row > * {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+}
+
+/* Edge fades — visible only on the edge that actually has more content, via scroll-state
+   container queries: a pure STATE mechanism, deliberately not a scroll-driven animation (a
+   scroll-linked Animation never "finishes", which would wedge the engine's waitForAnimations and
+   the probes' settle()). The fades are zero-width sticky flex items pinned to the strip's edges;
+   they fade to --morph-segmented-fade (default: the surface the strip usually sits on — override
+   it on unusual floors). Chromium 133+; other engines just get a plain scrolling row. */
+@supports (container-type: scroll-state) {
+    .morph-segmented-row {
+        container-type: scroll-state;
+    }
+
+    .morph-segmented-row::before,
+    .morph-segmented-row::after {
+        content: "";
+        position: sticky;
+        z-index: 1;
+        flex: 0 0 28px;
+        align-self: stretch;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 160ms ease;
+    }
+
+    .morph-segmented-row::before {
+        left: 0;
+        /* swallow own width + the flex gap, so the strip lays out as if the fade weren't there */
+        margin-inline-end: calc(-28px - var(--space-2, 8px));
+        background: linear-gradient(to right, var(--morph-segmented-fade, var(--surface)), transparent);
+    }
+
+    .morph-segmented-row::after {
+        right: 0;
+        margin-inline-start: calc(-28px - var(--space-2, 8px));
+        background: linear-gradient(to left, var(--morph-segmented-fade, var(--surface)), transparent);
+    }
+
+    @container scroll-state(scrollable: inline-start) {
+        .morph-segmented-row::before {
+            opacity: 1;
+        }
+    }
+
+    @container scroll-state(scrollable: inline-end) {
+        .morph-segmented-row::after {
+            opacity: 1;
+        }
+    }
+}
