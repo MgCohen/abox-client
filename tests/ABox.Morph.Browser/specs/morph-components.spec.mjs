@@ -174,6 +174,55 @@ test.describe('Morph /components catalog', () => {
     expect(fixedCols).toBe(3);
   });
 
+  // The aperture geometry contract, cycled through EVERY style — the guard the cut-out floor
+  // collapse taught us to want. The structure primitive promises "the frame is a pure bevel: the
+  // floor fills it in both axes, the ring overlays it" (Surface/aperture.css) — but the consumer
+  // Class lands on frame AND floor, so a consumer's layout CSS can silently break the promise,
+  // and the visual baselines only ever render the DEFAULT style (Raised — flat, no floor). The
+  // original bug chain: a row-flex consumer class leaked onto the frame → the floor became a
+  // shrink-to-fit flex item → the containment roster's inline-size containment computed its
+  // content width as zero → a padding-wide sliver. Column-flex consumers masked it by accident
+  // of cross-axis stretch. This audit renders every style and asserts the invariant directly.
+  test('aperture floors fill their frame in both axes under every style', async ({ page }) => {
+    await bootComponents(page);
+
+    const audit = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.aperture-floor')].map((f) => {
+          const fr = f.getBoundingClientRect();
+          const hr = f.parentElement.getBoundingClientRect();
+          const spill = [...f.querySelectorAll('*')].some((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && (r.right > fr.right + 1 || r.bottom > fr.bottom + 1);
+          });
+          return {
+            cls: [...f.classList].join('.'),
+            fillsW: Math.abs(fr.width - hr.width) <= 1,
+            fillsH: Math.abs(fr.height - hr.height) <= 1,
+            spill,
+          };
+        }),
+      );
+
+    const MATERIALS = { Neumorphic: ['Raised', 'Inset', 'Cut-out'], Glass: ['Floaty', 'Tint', 'Well'] };
+    let apertureStylesSeen = 0;
+    for (const [material, styles] of Object.entries(MATERIALS)) {
+      await page.locator('.seg-btn', { hasText: material }).first().click();
+      for (const style of styles) {
+        await page.locator('.seg-btn', { hasText: style }).first().click();
+        await settle(page).catch(() => {});
+        const floors = await audit();
+        if (floors.length === 0) continue; // flat style — no aperture structure to audit
+        apertureStylesSeen++;
+        const broken = floors.filter((f) => !f.fillsW || !f.fillsH || f.spill);
+        expect(broken, `${material}/${style}: every floor fills its frame, nothing spills`).toEqual([]);
+      }
+    }
+    // The audit must actually have exercised the aperture styles (Cut-out + Well) — a selector
+    // drift that skips them would otherwise go vacuously green.
+    expect(apertureStylesSeen).toBeGreaterThanOrEqual(2);
+  });
+
   // Dial shrink-safety gate. The dial caps at its slot intrinsically (min(size, 100%) +
   // aspect-ratio) — no container needed, so it must hold in a bare 100px box. The squareness
   // assertion is the load-bearing one: it fails if a block-axis percentage ever sneaks back into
