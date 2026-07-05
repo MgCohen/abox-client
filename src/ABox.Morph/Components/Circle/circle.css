@@ -4,6 +4,9 @@
     width: var(--morph-circle-size, 72px);
     height: var(--morph-circle-size, 72px);
     border-radius: var(--morph-radius-round);
+    /* Aperture styles (cut-out / well) round via their own token (Surface/aperture.css), not this
+       border-radius — map it so a cut-out circle is still a circle (frame, floor, ring, iris). */
+    --morph-aperture-radius: var(--morph-radius-round);
     flex: 0 0 auto;
     padding: 0;
     display: grid;

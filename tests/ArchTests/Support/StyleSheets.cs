@@ -9,32 +9,53 @@ namespace ArchTests;
 internal static partial class StyleSheets
 {
     private static readonly string[] Ignored = { "bin", "obj", "artifacts", "node_modules" };
+    private static readonly string[] InlineHosts = { "*.razor", "*.html" };
     private static readonly char[] Separators = { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
 
-    // Repo-root-relative paths (forward slashes) of every authored .css under src/.
-    public static IReadOnlyList<string> AuthoredCss()
+    // Repo-root-relative paths (forward slashes) of every authored style source under src/: the
+    // .css files, plus any .razor/.html carrying an inline <style> block. Inline blocks are CSS
+    // that never touches a .css file (SpikeStyles.razor is a live example), so a scan that reads
+    // only .css files would be blind exactly where the conventions are easiest to break.
+    public static IReadOnlyList<string> AuthoredStyleSources()
     {
-        var files = Directory.EnumerateFiles(SourceTree.SrcRoot, "*.css", SearchOption.AllDirectories)
+        var css = Directory.EnumerateFiles(SourceTree.SrcRoot, "*.css", SearchOption.AllDirectories)
             .Where(NotIgnored)
             .Where(f => !f.EndsWith(".bundle.css", StringComparison.OrdinalIgnoreCase))
-            .Select(Relative)
-            .OrderBy(f => f, StringComparer.Ordinal)
             .ToList();
 
-        if (files.Count == 0)
+        if (css.Count == 0)
             throw new InvalidOperationException(
                 $"No authored *.css found under '{SourceTree.SrcRoot}'. The stylesheet guards would be " +
                 "vacuously green — the locator or layout is broken.");
-        return files;
+
+        var inline = InlineHosts
+            .SelectMany(pattern => Directory.EnumerateFiles(SourceTree.SrcRoot, pattern, SearchOption.AllDirectories))
+            .Where(NotIgnored)
+            .Where(f => File.ReadAllText(f).Contains("<style", StringComparison.OrdinalIgnoreCase));
+
+        return css.Concat(inline)
+            .Select(Relative)
+            .OrderBy(f => f, StringComparer.Ordinal)
+            .ToList();
     }
 
-    // Comment-stripped content: the conventions live in comments too ("never viewport @media"),
-    // so scanning raw text would flag the very prose that documents the rule.
+    // Comment-stripped content. For .razor/.html sources only the <style> block bodies are read:
+    // the markup around them isn't CSS, and Razor prose would false-positive the regex guards.
+    // Other extensions (.css, and the .js the band-edge guard reads) pass through whole.
     public static string Read(string relativePath)
     {
-        var css = File.ReadAllText(Path.Combine(SourceTree.Root, relativePath));
-        return CommentRegex().Replace(css, " ");
+        var text = File.ReadAllText(Path.Combine(SourceTree.Root, relativePath));
+        if (relativePath.EndsWith(".razor", StringComparison.OrdinalIgnoreCase)
+            || relativePath.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+        {
+            text = string.Join('\n', StyleBlockRegex().Matches(text).Select(m => m.Groups[1].Value));
+        }
+        return CommentRegex().Replace(text, " ");
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"<style[^>]*>(.*?)</style>",
+        System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex StyleBlockRegex();
 
     [System.Text.RegularExpressions.GeneratedRegex(@"/\*.*?\*/", System.Text.RegularExpressions.RegexOptions.Singleline)]
     private static partial System.Text.RegularExpressions.Regex CommentRegex();

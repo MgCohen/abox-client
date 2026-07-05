@@ -3,16 +3,22 @@
 @* An image framed in a Morph surface — inset (pressed under the glass) by default, or raised.
    The image is object-fit: cover, so it fills the frame at any aspect; size the frame via Class.
    Project-neutral, no logic. *@
-<MorphSurface Style="Style" Class="@($"morph-image {Class}")">
+<MorphSurface Style="Resolved" Class="@($"morph-image {Class}")">
     <img class="morph-image-img" src="@Src" alt="@Alt" />
 </MorphSurface>
 
 @code {
+    [CascadingParameter] private MorphStyle? CascadedStyle { get; set; }
+
     [Parameter, EditorRequired] public string Src { get; set; } = default!;
 
     [Parameter] public string? Alt { get; set; }
 
-    [Parameter] public MorphStyle Style { get; set; } = Neu.Inset;
+    // Null follows a MorphStyleScope, like the other generic surfaces. The unscoped default is
+    // Inset — not MorphSurface's Raised fallback — so the chain resolves here, not at the surface.
+    [Parameter] public MorphStyle? Style { get; set; }
+
+    private MorphStyle Resolved => Style ?? CascadedStyle ?? Neu.Inset;
 
     [Parameter] public string? Class { get; set; }
 }

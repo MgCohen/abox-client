@@ -1,0 +1,37 @@
+/* MorphActionRow — the Priority+ overflow row (pairs with wwwroot/actionrow.js).
+
+   Width-locked to its slot (width:100% + min-width:0), never content-sized — that's what makes
+   the fit decision a pure function of slot width (hiding items can't feed back into it, the
+   anti-oscillation half the CSS owns). Pre-first-tick boot stance: all items visible + clipping —
+   clip, don't wrap. overflow:clip (not hidden) plus a clip margin so the .morph-control focus
+   ring (2px outline at 2px offset) isn't shaved by the row box — the row is exactly button
+   height, so plain hidden cut the ring to side arcs. */
+.morph-action-row {
+    display: flex;
+    align-items: center;
+    gap: var(--morph-action-row-gap, var(--morph-space-xs));
+    width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow: clip;
+    overflow-clip-margin: 6px;
+    justify-content: var(--morph-action-row-justify, flex-start);
+}
+
+.morph-action-row .morph-button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* Engine-driven visibility. display:none takes losers out of layout AND tab order. */
+.morph-action-row :is([data-overflow-item], [data-overflow-more])[data-overflow-hidden] {
+    display: none !important;
+}
+
+/* While measuring, everything is forced measurable but invisible — nothing paints mid-measure.
+   Higher specificity than the hidden rule above so it wins during the measure pass. */
+.morph-action-row[data-overflow-measuring] :is([data-overflow-item], [data-overflow-more]),
+.morph-action-row[data-overflow-measuring] :is([data-overflow-item], [data-overflow-more])[data-overflow-hidden] {
+    display: inline-flex !important;
+    visibility: hidden !important;
+}

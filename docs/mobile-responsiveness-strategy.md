@@ -146,7 +146,7 @@ once as Morph behaviour instead of re-invented per feature:
 | Pattern | Canonical narrow form |
 | --- | --- |
 | Pick-one-of-many (pill/chip row) | Horizontally scrolling segmented row (edge-faded, scroll-snap) — not a wrapping soup, not a `<select>` |
-| Header with actions | Actions wrap below the title; overflow beyond N into a "…" menu (researched: `docs/action-overflow-research.md`) |
+| Header with actions | Plain actions wrap below the title; a hosted `MorphActionRow` instead collapses surplus actions into a "…" menu and holds the band to one line (implemented: `docs/action-overflow-research.md`) |
 | Topbar (shell) | Brand + toggle stay; nav collapses per shell `@media` (initially: tighter nav; a drawer only if/when nav outgrows two items) |
 | Multi-column stat/kpi rows | `MorphGrid` container-query collapse (free once Layer 2 lands) |
 | Wide tables (runs, PRs) | Card-list swap via `ViewportInfo` (Layer 3 — the legit use) |

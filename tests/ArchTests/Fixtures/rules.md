@@ -44,7 +44,7 @@ return as more layered code lands; `ArchitectureModel`'s band/layer scaffold sta
   not just when the screen is. Viewport `@media` in component CSS silently breaks that promise and
   reopens the door to scattered ad-hoc breakpoints. The app shells are the sanctioned exception (the
   shell's container genuinely is the viewport).
-- **How:** A stylesheet scan (`StyleSheets.AuthoredCss`) for width-feature `@media` preludes outside
+- **How:** A stylesheet scan (`StyleSheets.AuthoredStyleSources`) for width-feature `@media` preludes outside
   `wwwroot/css/app.css` / `welcome.css`. `@container` rules are untouched —
   they ARE the convention.
 

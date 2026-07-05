@@ -3,8 +3,18 @@
    Geometry is tokenized so a consumer can reshape it without overriding selectors. */
 .morph-panel {
     border-radius: var(--morph-panel-radius, var(--morph-radius-lg));
+    /* Aperture styles (cut-out / well) round via their own token (Surface/aperture.css) — map it
+       so --morph-panel-radius keeps working when the panel's style is an aperture. */
+    --morph-aperture-radius: var(--morph-panel-radius, var(--morph-radius-lg));
     padding: var(--morph-panel-pad, var(--morph-space-xl));
     display: flex;
     flex-direction: column;
     gap: var(--morph-panel-gap, var(--morph-space-md));
+    /* Self-guard against shrink-to-fit slots (flex rows, auto grid tracks): the panel is on the
+       container roster, and its inline-size containment leaves it ~zero intrinsic width — a
+       shrink-to-fit context would collapse it to a sliver. Fill the slot instead, the
+       .morph-grid-host idiom (Grid/grid.css); a consumer Class (loaded after the bundle) still
+       wins the tie for an explicit width. */
+    width: 100%;
+    min-width: 0;
 }

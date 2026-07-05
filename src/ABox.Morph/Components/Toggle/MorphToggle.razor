@@ -6,7 +6,7 @@
    unmatched attributes — disabled, aria-*, name — splat onto the input. The native element gives a
    role but not a *name*: give the switch an accessible name via aria-label or a wrapping <label>. *@
 <input type="checkbox" class="@($"morph-toggle morph-control {Class}")"
-       checked="@Value" @onchange="OnChanged" @attributes="Attributes" />
+       checked="@Value" @onchange="OnChanged" @attributes="SplatShield.Shield(Attributes, Reserved)" />
 
 @code {
     [Parameter] public bool Value { get; set; }
@@ -21,9 +21,13 @@
     [Parameter] public string? Class { get; set; }
 
     /// <summary>Everything else — <c>disabled</c>, <c>aria-*</c>, <c>name</c>, <c>data-*</c> —
-    /// passes through to the underlying checkbox.</summary>
+    /// passes through to the underlying checkbox. The attributes the switch is built from
+    /// (<see cref="Reserved"/>) are shielded — a splatted <c>type</c> would stop it being a
+    /// checkbox, and the value channel is <c>@bind-Value</c>, not the splat.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IDictionary<string, object>? Attributes { get; set; }
+
+    private static readonly string[] Reserved = ["type", "class", "checked", "onchange"];
 
     private async Task OnChanged(ChangeEventArgs e)
     {

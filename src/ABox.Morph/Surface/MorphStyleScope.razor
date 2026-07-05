@@ -6,10 +6,10 @@
    overrides locally via its own Style param. Mirrors how MorphSequence cascades a timeline; renders
    nothing of its own. IsFixed=false so a screen can switch the default reactively (surfaces re-resolve).
 
-   Reaches the bare surfaces — MorphSurface and the generic containers (MorphPanel, MorphCard) whose
-   Style defaults to null. Role-shaped components (MorphStat/Header/Dial/Avatar/Circle/Image) pass a
-   fixed neu token by design, so they keep their look regardless of the scope; pass Style explicitly to
-   restyle one. *@
+   Reaches the bare surfaces — MorphSurface and the generic surfaces (MorphPanel, MorphCard,
+   MorphCircle, MorphImage) whose Style defaults to null. Role-shaped components
+   (MorphStat/Header/Dial/Avatar) pass a fixed neu token by design, so they keep their look
+   regardless of the scope; pass Style explicitly to restyle one. *@
 <CascadingValue Value="Default" IsFixed="false">
     @ChildContent
 </CascadingValue>

@@ -6,6 +6,15 @@
     display: block;
 }
 
+/* The shape host is where the consumer's Class lands (sizing: widths, caps) AND where a style's
+   own padding/border lands (flat surfaces pad the host; glass floaty/tint carry a 1px border).
+   border-box so those never sum past the slot when a consumer sets an explicit width — the same
+   pin the aperture floor carries (Surface/aperture.css); without it, `width: 100%` + a style's
+   box chrome overflows by the chrome. */
+.morph-item {
+    box-sizing: border-box;
+}
+
 /* The per-item delay has two sources. A MorphSequence storyboard sets --seq-exit / --seq-enter
    (absolute ms) on the items it scripts; everything else falls through to the default random-depth
    formula — which is the var() FALLBACK here, so an unscripted item computes byte-for-byte what it

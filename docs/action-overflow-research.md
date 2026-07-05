@@ -1,6 +1,10 @@
-# Action overflow ("⋯ More") — research & next steps
+# Action overflow ("⋯ More") — research & implementation notes
 
-**Status: research — the next responsive work package, not yet scheduled.**
+**Status: implemented** — spiked as the hosted `action-overflow` spike (PR #63), then promoted
+into the library as `MorphMenu` (+ `MorphMenuItem`) and `MorphActionRow` + `wwwroot/actionrow.js`
+(`src/ABox.Morph/Components/{Menu,ActionRow}`), with the `MorphHeader` hosting form in
+`header.css`. The spike is retired; `/components` carries the living demo. What the
+implementation *learned over* this brief is recorded in "What implementation changed" at the end.
 
 The question: some components — canonically a row of action buttons in a header — shouldn't just
 wrap/stack/scroll when narrow. Past a certain point the surplus should *collapse into a dropdown
@@ -92,3 +96,44 @@ Key sources: Brad Frost "Revisiting the Priority+ Pattern"; CSS-Tricks "Priority
 Fluent UI `priority-overflow/overflowManager.ts`; React Spectrum `ActionGroup` source; Primer
 Action bar; APG menu-button pattern; MDN anchor positioning + Popover API; fluentui-blazor
 issues #873 / PR #1172 (the Blazor race lessons).
+
+## What implementation changed (spike round-trips, user-tested)
+
+The spike confirmed the mechanism above wholesale — cached widths + reserved ⋯ width killed
+oscillation on the first try, the popover/anchor menu really is free, one declarative model kept
+both renderings honest. Where reality overrode the brief:
+
+- **Item model: a record list, not registration components.** `IReadOnlyList<MorphAction>`
+  (`Id`, `Label`, `Pinned`) beat the proposed `<MorphAction>` child-registration components —
+  no registration lifecycle, and the row re-measures off a value signature. Numeric `Priority`
+  stays additive, still unneeded.
+- **Pinned is a priority, not physics.** The brief implied pinned never collapses. Live testing
+  found the corollary that matters more: *nothing may ever paint clipped*. Pinned actions take
+  budget first (in DOM order) but a pinned action that can't fit still collapses — the row's
+  floor is the ⋯ trigger alone.
+- **The header hosting form replaces BOTH narrow fallbacks, not just wrap.** The adoption
+  question the spike surfaced ("let the slot shrink") was real but understated. The proven
+  recipe (`header.css`, auto-applied via `:has(.morph-action-row)`): header `flex-wrap: nowrap`
+  (the 480px stack rule also opts out); text block `flex: 0 1 auto; min-width: 0` with
+  nowrap+ellipsis on title/sub; actions slot `flex: 1 0 0` — a DEFINITE zero basis, floored at
+  ⋯-size. A content-derived basis (`auto`) is circular with the row it contains: the slot
+  refuses to shrink below its buttons, the engine measures that un-shrunk width, decides
+  everything fits, and the surplus paints clipped instead of collapsing. Squeeze cascade:
+  actions collapse → text ellipsizes → never wrap/stack/clip.
+- **The platform gives the menu-button pattern's *surface*, not its *keyboard*.** Popover
+  delivers top-layer, light dismiss, Escape-with-focus-return, and even the trigger's expanded
+  state (the UA maps `popovertarget` invokers itself — so the trigger sets **no** hand-authored
+  `aria-expanded`; an authored attribute would *override* the UA mapping and go stale exactly
+  when the JS isn't there to sync it). What popover deliberately omits is the `role="menu"`
+  contract screen readers announce: focus-into-menu on open and arrow-key navigation. `menu.js`
+  supplies that half (focus first item on open, ArrowUp/Down/Home/End, Tab closes) — shipping
+  the role without it would have made the widget read as broken to exactly the users the role
+  addresses.
+- **ResizeObserver work is synchronous, not debounced.** Fluent debounces; we tried rAF-coalescing
+  first and it flickered — one stale frame per drag step. RO callbacks run in the frame's
+  rendering steps *before paint*, so laying out synchronously in the callback paints atomically
+  with the resize. Safe because the row is width-locked to its slot (hiding children can't
+  resize the observed box), which is also the anti-feedback-loop guarantee.
+- **Deferred, confirmed unneeded for now:** roving toolbar tabindex (plain tab order reads fine
+  at ≤7 actions), the label-collapse pre-stage, FLIP on set change, `MinVisible` (pinned +
+  budget covers the product need), menu items beyond label-only.

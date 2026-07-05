@@ -11,7 +11,7 @@
        max="@Max.ToString(CultureInfo.InvariantCulture)"
        step="@Step.ToString(CultureInfo.InvariantCulture)"
        value="@Value.ToString(CultureInfo.InvariantCulture)"
-       @oninput="OnInput" @attributes="Attributes" />
+       @oninput="OnInput" @attributes="SplatShield.Shield(Attributes, Reserved)" />
 
 @code {
     [Parameter] public double Value { get; set; }
@@ -32,9 +32,13 @@
     [Parameter] public string? Class { get; set; }
 
     /// <summary>Everything else — <c>disabled</c>, <c>aria-*</c>, <c>name</c>, <c>data-*</c> —
-    /// passes through to the underlying range input.</summary>
+    /// passes through to the underlying range input. The attributes the slider is built from
+    /// (<see cref="Reserved"/>) are shielded — a splatted <c>type</c> would stop it being a range
+    /// input, and the range/value channel is the params, not the splat.</summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IDictionary<string, object>? Attributes { get; set; }
+
+    private static readonly string[] Reserved = ["type", "class", "min", "max", "step", "value", "oninput"];
 
     // oninput fires continuously through a drag and on keyboard step, so the bound value tracks live.
     private async Task OnInput(ChangeEventArgs e)

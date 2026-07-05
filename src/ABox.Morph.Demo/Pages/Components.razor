@@ -119,6 +119,40 @@
 </MorphHeader>
 
 <MorphSurface Class="section-head">
+    <h2 class="section">MorphActionRow · surplus actions collapse into a ⋯ menu</h2>
+</MorphSurface>
+<MorphPanel>
+    <p class="muted">The Priority+ overflow row: every action is declared once
+        (<code>MorphAction</code>) and keeps the same handler whether it renders as a row button
+        or a <code>MorphMenu</code> item. The row measures its <em>slot</em> and collapses the
+        surplus into the native-popover ⋯ menu — “Reply” is pinned, so it collapses last. The
+        300px pane forces the collapse on any screen.</p>
+    <MorphActionRow Actions="_mailActions" OnInvoke="a => _lastAction = a" />
+    <div class="morph-container narrow-pane-demo">
+        <MorphActionRow Actions="_mailActions" OnInvoke="a => _lastAction = a" />
+    </div>
+    <span class="muted">Last invoked: <strong data-demo-last>@(_lastAction?.Label ?? "—")</strong></span>
+</MorphPanel>
+<MorphPanel>
+    <p class="muted">Hosted in a <code>MorphHeader</code>'s actions slot, the row replaces the
+        header's wrap/stack narrow forms: the band holds <em>one line at every width</em> —
+        actions collapse to ⋯ first, only then the text ellipsizes, and nothing ever paints
+        clipped.</p>
+    <MorphHeader Title="Thread" Subtitle="12 messages · updated just now">
+        <Actions>
+            <MorphActionRow Actions="_headerActions" OnInvoke="a => _lastAction = a" />
+        </Actions>
+    </MorphHeader>
+    <div class="morph-container narrow-pane-demo">
+        <MorphHeader Title="Thread" Subtitle="12 messages · updated just now">
+            <Actions>
+                <MorphActionRow Actions="_headerActions" OnInvoke="a => _lastAction = a" />
+            </Actions>
+        </MorphHeader>
+    </div>
+</MorphPanel>
+
+<MorphSurface Class="section-head">
     <h2 class="section">MorphButton · role component (raised → inset on press)</h2>
 </MorphSurface>
 <MorphPanel>
@@ -276,6 +310,27 @@
     private int _clicks;
     private bool _toggle = true;
     private double _level = 40;
+    private MorphAction? _lastAction;
+
+    private static readonly List<MorphAction> _mailActions =
+    [
+        new("reply", "Reply", Pinned: true),
+        new("reply-all", "Reply all"),
+        new("forward", "Forward"),
+        new("archive", "Archive"),
+        new("move", "Move to…"),
+        new("label", "Label"),
+        new("delete", "Delete"),
+    ];
+
+    private static readonly List<MorphAction> _headerActions =
+    [
+        new("share", "Share", Pinned: true),
+        new("export", "Export"),
+        new("duplicate", "Duplicate"),
+        new("archive", "Archive"),
+        new("delete", "Delete"),
+    ];
 
     private static readonly string[] _filters =
         ["all", "active", "failing", "queued", "done", "archived", "mine", "starred"];

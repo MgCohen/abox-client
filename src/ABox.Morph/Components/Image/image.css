@@ -5,6 +5,9 @@
     --morph-image-pad: 6px;
     padding: var(--morph-image-pad);
     border-radius: var(--morph-image-radius, 20px);
+    /* Aperture styles round via their own token (Surface/aperture.css); keep the frame's radius
+       authoritative there too. */
+    --morph-aperture-radius: var(--morph-image-radius, 20px);
     overflow: hidden;
 }
 
@@ -12,6 +15,12 @@
     display: block;
     width: 100%;
     height: var(--morph-image-height, 140px);
+    /* When the slot stretches the frame past the img's fixed height (a grid's equal-height row,
+       a stretched flex item), the picture grows to keep the mat even — a taller framed image is
+       a plausible intent; a bare surface slab under the picture never is. Inert when the frame's
+       height is content-driven: a percentage min-height against an indefinite height resolves
+       to nothing. */
+    min-height: 100%;
     object-fit: cover;
     border-radius: calc(var(--morph-image-radius, 20px) - var(--morph-image-pad, 6px));
 }

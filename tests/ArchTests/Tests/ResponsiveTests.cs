@@ -13,10 +13,13 @@ public partial class ResponsiveTests
     [GeneratedRegex(@"@media[^{]*\((?:max|min)-width\s*:\s*(\d+(?:\.\d+)?)px", RegexOptions.IgnoreCase)]
     private static partial Regex WidthMedia();
 
-    // A containment declaration that imposes SIZE containment (container-type or the container
-    // shorthand). container-name and scroll-state-only containment don't match — they carry no
-    // inline-size containment and are legal wherever they're needed.
-    [GeneratedRegex(@"\bcontainer(?:-type)?\s*:[^;{}]*\binline-size\b", RegexOptions.IgnoreCase)]
+    // A containment declaration that imposes SIZE containment: container/container-type with a
+    // size keyword, or the contain property's size-carrying values (inline-size / size / strict —
+    // `size` also freezes the block axis, strictly worse). container-name and scroll-state-only
+    // containment don't match — they carry no size containment and are legal wherever needed.
+    [GeneratedRegex(
+        @"\b(?:container(?:-type)?\s*:[^;{}]*\b(?:inline-)?size\b|contain\s*:[^;{}]*\b(?:(?:inline-)?size|strict)\b)",
+        RegexOptions.IgnoreCase)]
     private static partial Regex SizeContainment();
 
     private const string ContainerVocabulary = "src/ABox.Morph/Theme/containers.css";
@@ -25,7 +28,7 @@ public partial class ResponsiveTests
     [Rule("Component CSS adapts to its container, not the viewport")]
     public void NoViewportMediaOutsideTheShell()
     {
-        var offenders = StyleSheets.AuthoredCss()
+        var offenders = StyleSheets.AuthoredStyleSources()
             .Where(f => !StyleSheets.IsShell(f))
             .Where(f => WidthMedia().IsMatch(StyleSheets.Read(f)))
             .ToList();
@@ -44,7 +47,7 @@ public partial class ResponsiveTests
     [Rule("Only the container tier declares size containment")]
     public void OnlyTheContainerVocabularyDeclaresSizeContainment()
     {
-        var offenders = StyleSheets.AuthoredCss()
+        var offenders = StyleSheets.AuthoredStyleSources()
             .Where(f => f != ContainerVocabulary)
             .Where(f => SizeContainment().IsMatch(StyleSheets.Read(f)))
             .ToList();
@@ -67,7 +70,7 @@ public partial class ResponsiveTests
         var offenders = new List<string>();
         var found = 0;
 
-        foreach (var file in StyleSheets.AuthoredCss())
+        foreach (var file in StyleSheets.AuthoredStyleSources())
         {
             foreach (Match m in WidthMedia().Matches(StyleSheets.Read(file)))
             {

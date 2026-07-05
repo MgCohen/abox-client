@@ -35,17 +35,54 @@
     flex: 0 0 auto;
 }
 
-/* Narrow slot — the band stacks: text block on top, actions wrap below it (asked of the nearest
-   container, not the viewport, so a header inside a tight pane stacks too). The "overflow beyond
-   N actions into a ⋯ menu" upgrade is deferred until Morph has a menu/popover primitive —
-   researched and specced in docs/action-overflow-research.md (MorphMenu + MorphActionRow). */
+/* One-line hosting form — when the actions slot hosts a MorphActionRow, the row's fit engine
+   REPLACES both narrow fallbacks (the wrap above and the stack below): the header holds one line
+   at every width. The squeeze cascade, in priority order: (1) actions collapse into the ⋯ menu,
+   down to just the trigger; (2) only then the text truncates with ellipsis; nothing ever wraps
+   or paints clipped.
+
+   The flex encoding: the actions slot gets a DEFINITE zero basis — "exactly the remainder after
+   the text", floored at a ⋯-sized minimum. A content-derived basis (auto) is circular with the
+   row it contains: the slot then refuses to shrink below its buttons, the engine measures that
+   un-shrunk width, decides everything fits, and the surplus paints clipped instead of
+   collapsing. (The adoption recipe proven by the action-overflow spike —
+   docs/action-overflow-research.md.) */
+.morph-header:has(.morph-action-row) {
+    flex-wrap: nowrap;
+}
+
+.morph-header:has(.morph-action-row) .morph-header-text {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.morph-header:has(.morph-action-row) :is(.morph-header-title, .morph-header-sub) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.morph-header:has(.morph-action-row) .morph-header-actions {
+    flex: 1 0 0;
+    /* Room for the ⋯ trigger alone — reads the row's own gap token so the floor can't drift
+       from actionrow.css (or from a consumer's per-instance override). */
+    min-width: calc(var(--tap-min) + var(--morph-action-row-gap, var(--morph-space-xs)));
+    --morph-action-row-justify: flex-end;
+}
+
+/* Narrow slot — a header with PLAIN actions stacks: text block on top, actions wrap below it
+   (asked of the nearest container, not the viewport, so a header inside a tight pane stacks
+   too). A header hosting a MorphActionRow opts out — the ⋯ overflow above IS its narrow form.
+   (:has() is ungated on purpose — universal well below the Chromium-133 floor, unlike the
+   @supports-guarded anchor/scroll-state features; note the :not(:has(…)) means a hypothetical
+   :has-less engine would lose the plain header's stack rule too.) */
 @container (max-width: 480px) {
-    .morph-header {
+    .morph-header:not(:has(.morph-action-row)) {
         flex-direction: column;
         align-items: stretch;
     }
 
-    .morph-header-actions {
+    .morph-header:not(:has(.morph-action-row)) .morph-header-actions {
         flex-wrap: wrap;
     }
 }

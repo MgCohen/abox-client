@@ -92,7 +92,7 @@ each other — can land as one PR or trickle in.*
 | Component | File | Narrow form |
 | --- | --- | --- |
 | **Grid** | `Components/Grid/grid.css` | Migrate the two viewport breakpoints (960/600px) to `@container stage (…)` equivalents — same collapse, but a grid inside a split pane now also collapses correctly. Keep the `@media` rules for one release as fallback, then delete. |
-| **Header** | `Components/Header/header.css` | `@container (max-width: 480px)`: flex-direction column, align-items stretch; `.morph-header-actions` wraps below the text block, `flex-wrap: wrap`. (The "overflow beyond N actions into a ⋯ menu" upgrade is deferred — Morph has no menu/popover primitive yet; see Deferred.) |
+| **Header** | `Components/Header/header.css` | `@container (max-width: 480px)`: flex-direction column, align-items stretch; `.morph-header-actions` wraps below the text block, `flex-wrap: wrap`. (Since implemented: a header hosting a `MorphActionRow` opts out of both — the ⋯ overflow is its narrow form and the band holds one line; see `docs/action-overflow-research.md`.) |
 | **Stat** | `Components/Stat/stat.css` | Mostly free via WP-1's fluid `--morph-stat-size`; add a `@container (max-width: 220px)` nudge (tighter padding via `--space-3`). |
 | **Dial** | `Components/Dial/dial.css` | `--morph-dial-size` gets a container-aware default (`min(var(--morph-dial-size, 128px), 80cqw)`) so a dial never overflows a tight cell. |
 | **Card** | `Components/Card/card.css` | Already narrow-safe (`min-width: 0`, `overflow-wrap: anywhere`) — no change; **document it as the reference pattern**. `.morph-card-foot` gets `flex-wrap: wrap` so action rows never overflow. |
@@ -270,8 +270,9 @@ the criteria that gate the merge.
 
 ## Deferred (declared now so they aren't re-litigated)
 
-- **Header action-overflow ⋯ menu** — needs a Morph menu/popover primitive first; wrapping
-  actions is acceptable until then.
+- **Header action-overflow ⋯ menu** — *since done*: spiked, then promoted as `MorphMenu` +
+  `MorphActionRow` (`docs/action-overflow-research.md` carries the adoption notes). Wrapping
+  remains the narrow form for plain (non-row) header actions.
 - **Nav drawer / bottom nav** — not until the nav outgrows two items; a native-mobile-UX pass
   over the MAUI Android head (gestures, safe-area beyond the meta tag) is its own future effort.
 - **Fluid type beyond header/stat** — expand only if the probe shows body-type problems.
