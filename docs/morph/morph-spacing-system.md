@@ -91,10 +91,22 @@ Font sizes and fixed element dimensions are deliberately **not** on the scale �
   and a demo **`.stack`** utility (flex column reading `--stack-gap`, with `.stack-sm/-lg/-xl` modifiers) —
   the vertical-rhythm primitive, opt-in on any wrapper, so intra-block stacking is a class + step, not a
   hand-tuned literal. Both are `gap`-based, so neither risks the FLIP-settle snap.
-- **Adopted ✅:** every raw `.grid` on the demo (Home, Explore, Dashboard, GlassPage) is now a
-  `<MorphGrid>`; the glass grid uses `Gap="md"` in place of its bespoke `.glass-floor-body .grid`
-  override. `.grid` / `.grid-3` are retired from `app.css`. The remaining bespoke wrappers
-  (`.cutout-*`, `.seq-stage`) are structural, not N-col grids, and stay as-is.
+- **Adopted ✅:** every raw *fluid* card grid on the demo (Home, Explore, Dashboard, GlassPage) is
+  now a `<MorphGrid>`; the glass grid uses `Gap="md"` in place of its bespoke `.glass-floor-body .grid`
+  override. `.grid` / `.grid-3` are retired from `app.css`.
+- **The residual hand-authored grids are deliberate — MorphGrid is for *fluid* card grids only.**
+  Three `grid-template-columns` remain in the demo CSS, each legitimately *not* a MorphGrid:
+  - `.layout-grid` / `.hero-grid` — the `Class` on a `<MorphLayout>`, i.e. the FLIP engine's own
+    animated tracks. The engine reads their box geometry directly, so a container-query host wrapper
+    can't sit between the engine and its track. Authorial scaffold, not a reusable grid.
+  - `.seq-cards` — a *fixed* 3-across row inside the 640px-capped `.seq-stage` storyboard. It's an
+    N-col grid, but the stage is a hand-composed "one screen" where the "cards" step must read as a
+    clean row of three; MorphGrid's content-driven ladder caps a 640px box to 2 and ruptures the
+    group into a ragged 2+1 (verified in-browser). Fixed composed stages own their track.
+  - `.sm-row` — `repeat(auto-fill, minmax(200px, 1fr))`, already container-responsive *natively*
+    (auto-fill *is* the collapse), a valid alternative strategy that needs no query at all.
+  (And the demo's one viewport `@media (max-width: 600px)` is page chrome / flow-rhythm — the shell
+  frame and flow tokens — correctly keyed to the device, not to any component's box.)
 - **Rejected:** `MorphStack`/`MorphRow` as wrapper *components* — they reinvent CSS `gap`, and an owl-margin
   (`> * + *`) on a MorphLayout track regresses FLIP settle (un-animated snap when a leaver's node is
   removed). Composition stays utility-class / `Gap`-prop shaped.

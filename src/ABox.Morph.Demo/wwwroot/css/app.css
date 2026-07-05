@@ -505,15 +505,21 @@ h2 {
     gap: var(--morph-space-lg);
 }
 
-.seq-bg {
-    min-height: 80px;
-}
-
+/* .seq-cards — a FIXED 3-across card row inside the 640px .seq-stage. NOT a MorphGrid: the
+   storyboard is a hand-composed "one screen" (capped width), and the "cards" step is meant to
+   read as a clean row of three entering together — MorphGrid's content-driven ladder would cap
+   a 640px box to 2 and rupture the group into a ragged 2+1. Authorial composition, like the
+   MorphLayout tracks; the container-query primitive is for FLUID card grids, not fixed stages. */
 .seq-cards {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: var(--morph-space-lg);
 }
+
+.seq-bg {
+    min-height: 80px;
+}
+
 
 .swap.on {
     outline: 3px solid var(--orange);
