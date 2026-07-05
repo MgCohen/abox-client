@@ -9,37 +9,51 @@
 <MorphSurface Style="@Neu.Raised" Class="page-head">
     <h1 class="page-title">Base components</h1>
     <p class="page-sub">Project-neutral building blocks on top of Morph surfaces — no business logic.
-        Pick a style below to re-skin the catalog: the generic surfaces (<code>MorphPanel</code>,
-        <code>MorphCard</code>, <code>MorphCircle</code>, <code>MorphImage</code>) follow via a
-        <code>MorphStyleScope</code>; the role-shaped components (button · chip · avatar · stat · dial ·
-        toggle · slider · header) keep a fixed neu look by design.</p>
+        Pick a <em>material</em>, then a <em>style</em> within it, and tune the theme to re-skin the
+        catalog live: the generic surfaces (<code>MorphPanel</code>, <code>MorphCard</code>,
+        <code>MorphCircle</code>, <code>MorphImage</code>) follow via a <code>MorphStyleScope</code>;
+        the role-shaped components (button · chip · avatar · stat · dial · toggle · slider · header)
+        keep a fixed neu look by design.</p>
 </MorphSurface>
 
 <div class="gallery-controls">
-    <div class="seg">
+    <div class="ctrl-row">
+        <span class="seg-label">Material</span>
+        @foreach (var m in Materials)
+        {
+            <button class="seg-btn @(m.Material == _material ? "on" : "")"
+                    @onclick="() => SetMaterial(m.Material)">@m.Label</button>
+        }
+    </div>
+    <div class="ctrl-row">
         <span class="seg-label">Style</span>
-        @foreach (var opt in Options)
+        @foreach (var opt in Catalog[_material])
         {
             <button class="seg-btn @(opt.Style == _style ? "on" : "")"
                     @onclick="() => _style = opt.Style">@opt.Label</button>
         }
     </div>
-    @if (IsGlass)
-    {
-        <div class="seg glass-sat">
-            <span class="seg-label">Saturate</span>
-            <MorphSlider @bind-Value="_saturate" Min="1" Max="2.4" Step="0.05"
-                         aria-label="Glass backdrop saturation" />
-            <span class="seg-val">@_saturate.ToString("0.00", CultureInfo.InvariantCulture)</span>
-        </div>
-    }
-    <button class="seg-btn theme-btn" @onclick="ToggleDark">
-        @(_dark ? "☾ Dark" : "☀ Light")
-    </button>
+    <div class="ctrl-row ctrl-row--tune">
+        <button class="seg-btn" @onclick="ToggleDark">@(_dark ? "☾ Dark" : "☀ Light")</button>
+        <label class="seg">
+            <span class="seg-label">Accent</span>
+            <input type="color" class="color-picker" @bind="_accent" @bind:event="oninput"
+                   aria-label="Accent colour" />
+        </label>
+        @if (IsGlass)
+        {
+            <div class="seg glass-sat">
+                <span class="seg-label">Saturate</span>
+                <MorphSlider @bind-Value="_saturate" Min="1" Max="2.4" Step="0.05"
+                             aria-label="Glass backdrop saturation" />
+                <span class="seg-val">@_saturate.ToString("0.00", CultureInfo.InvariantCulture)</span>
+            </div>
+        }
+    </div>
 </div>
 
 <div class="gallery @(IsGlass ? "gallery--glass" : "")"
-     style="--glass-saturate: @_saturate.ToString("0.00", CultureInfo.InvariantCulture)">
+     style="--accent: @_accent; --glass-saturate: @_saturate.ToString("0.00", CultureInfo.InvariantCulture)">
 <MorphStyleScope Default="_style">
 
 <MorphSurface Class="section-head">
@@ -227,19 +241,34 @@
     private bool _toggle = true;
     private double _level = 40;
 
+    private MorphMaterial _material = MorphMaterial.Neumorphic;
     private MorphStyle _style = Neu.Raised;
     private bool _dark;
-    private double _saturate = 1.4;   // the glass --glass-saturate default (theme.css); tunable live
+    private double _saturate = 1.4;      // the glass --glass-saturate default (theme.css); tunable live
+    private string _accent = "#6d5efc";  // the theme.css --accent default; overridden live by the picker
 
-    private bool IsGlass => _style.Material == MorphMaterial.Glass;
+    private bool IsGlass => _material == MorphMaterial.Glass;
 
-    private static (string Label, MorphStyle Style)[] Options =>
+    private static readonly (string Label, MorphMaterial Material)[] Materials =
     [
-        ("Raised", Neu.Raised),
-        ("Inset",  Neu.Inset),
-        ("Floaty", Glass.Floaty),
-        ("Tint",   Glass.Tint),
+        ("Neumorphic", MorphMaterial.Neumorphic),
+        ("Glass",      MorphMaterial.Glass),
     ];
+
+    // Each material owns its own styles (a tree, not a matrix) — the style row is driven by the
+    // selected material. Includes the Aperture styles (Cut-out / Well): at rest their floor renders
+    // fully open, so they show as a filled floor here and iris open/closed under a stage transition.
+    private static readonly Dictionary<MorphMaterial, (string Label, MorphStyle Style)[]> Catalog = new()
+    {
+        [MorphMaterial.Neumorphic] = [("Raised", Neu.Raised), ("Inset", Neu.Inset), ("Cut-out", Neu.Cutout)],
+        [MorphMaterial.Glass]      = [("Floaty", Glass.Floaty), ("Tint", Glass.Tint), ("Well", Glass.Well)],
+    };
+
+    private void SetMaterial(MorphMaterial material)
+    {
+        _material = material;
+        _style = Catalog[material][0].Style;   // reset to the material's first style
+    }
 
     private async Task ToggleDark()
     {

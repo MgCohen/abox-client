@@ -617,12 +617,23 @@ h2 {
     margin-top: var(--flow-label-gap);
 }
 
-/* The control bar sits above the catalog (a direct child of the stage, so it keeps stage rhythm). */
+/* The control panel sits above the catalog (a direct child of the stage, so it keeps stage rhythm).
+   Three stacked rows: Material → Style (driven by the material) → theme tuning. */
 .gallery-controls {
     display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ctrl-row {
+    display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     flex-wrap: wrap;
+}
+
+.ctrl-row--tune {
+    margin-top: 2px;
 }
 
 .seg {
@@ -657,10 +668,6 @@ h2 {
     box-shadow: var(--neu-shadow-inset);
 }
 
-.theme-btn {
-    margin-left: auto;
-}
-
 /* Live glass-saturation control (rendered only when a glass style is selected). */
 .glass-sat .morph-slider {
     width: 128px;
@@ -673,11 +680,36 @@ h2 {
     min-width: 34px;
 }
 
+/* Native colour picker, dressed to match the neu control chips. Overrides --accent on the catalog
+   wrapper live (custom properties resolve lazily, so glass tints + neu accents re-colour on input). */
+.color-picker {
+    width: 36px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    cursor: pointer;
+    box-shadow: var(--neu-shadow-raised-sm);
+}
+
+.color-picker::-webkit-color-swatch-wrapper {
+    padding: 3px;
+}
+
+.color-picker::-webkit-color-swatch {
+    border: none;
+    border-radius: 5px;
+}
+
 /* Glass wants texture behind it (proposal §10 — over a flat fill the backdrop blur has nothing to
-   bite on). When a glass style is selected, back the catalog with the themeable cut-out floor so the
-   frost reads, mirroring the Glass page's "glass on a cut-out floor". */
+   bite on). When a glass style is selected, back the catalog with a rich floor so the frost reads.
+   Derived from --accent (which the colour picker overrides on this wrapper) so the whole glass scene
+   re-tints with the picker — the panes transmit the floor's colour through the blur. */
 .gallery--glass {
     border-radius: 20px;
     padding: 20px;
-    background: var(--cutout-bg);
+    background: linear-gradient(150deg,
+        color-mix(in srgb, var(--accent) 78%, #171233) 0%,
+        color-mix(in srgb, var(--accent) 34%, #171233) 100%);
 }
