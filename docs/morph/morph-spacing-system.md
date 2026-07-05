@@ -1,9 +1,12 @@
 # Morph spacing system
 
-Status: **A1 + A2 + B + C landed** — the whole system (component spacing AND page rhythm) flows from one
-Tier-1 scale; the page rhythm lives on an app-owned `.page` class; composition primitives (MorphGrid
-`Gap` prop + `.stack` utility) are in and adopted across the demo; and MorphGrid is now
-**container-responsive** (steps its columns down by its own width, not the viewport). Details per phase below.
+Status: **A1 + A2 + B + C + D landed** — the whole system (component spacing AND page rhythm) flows from
+one Tier-1 scale; the page rhythm lives on an app-owned `.page` class; composition primitives (MorphGrid
+`Gap` prop + `.stack` utility) are in and adopted across the demo; MorphGrid is
+**container-responsive** (steps its columns down by its own width, not the viewport); and in Phase D the
+grid became a **single engine** — one `.morph-grid` contract with CAPPED + FILL modes that *every*
+multi-column grid wears, FLIP tracks included (`grep grid-template-columns` on the demo returns nothing).
+Details per phase below.
 
 The plan for turning Morph's spacing from ~40 scattered literals into a composable, single-source-of-truth
 system. Grew out of a full audit (library + demo + prior art) and two adversarial reviews; the reviewers'
@@ -94,19 +97,10 @@ Font sizes and fixed element dimensions are deliberately **not** on the scale �
 - **Adopted ✅:** every raw *fluid* card grid on the demo (Home, Explore, Dashboard, GlassPage) is
   now a `<MorphGrid>`; the glass grid uses `Gap="md"` in place of its bespoke `.glass-floor-body .grid`
   override. `.grid` / `.grid-3` are retired from `app.css`.
-- **The residual hand-authored grids are deliberate — MorphGrid is for *fluid* card grids only.**
-  Three `grid-template-columns` remain in the demo CSS, each legitimately *not* a MorphGrid:
-  - `.layout-grid` / `.hero-grid` — the `Class` on a `<MorphLayout>`, i.e. the FLIP engine's own
-    animated tracks. The engine reads their box geometry directly, so a container-query host wrapper
-    can't sit between the engine and its track. Authorial scaffold, not a reusable grid.
-  - `.seq-cards` — a *fixed* 3-across row inside the 640px-capped `.seq-stage` storyboard. It's an
-    N-col grid, but the stage is a hand-composed "one screen" where the "cards" step must read as a
-    clean row of three; MorphGrid's content-driven ladder caps a 640px box to 2 and ruptures the
-    group into a ragged 2+1 (verified in-browser). Fixed composed stages own their track.
-  - `.sm-row` — `repeat(auto-fill, minmax(200px, 1fr))`, already container-responsive *natively*
-    (auto-fill *is* the collapse), a valid alternative strategy that needs no query at all.
-  (And the demo's one viewport `@media (max-width: 600px)` is page chrome / flow-rhythm — the shell
-  frame and flow tokens — correctly keyed to the device, not to any component's box.)
+- **Fully unified in Phase D (below): every multi-column grid on the demo now flows through the one
+  `.morph-grid` engine** — `grep grid-template-columns src/ABox.Morph.Demo` returns nothing. The
+  earlier "these stay hand-authored" carve-outs (fixed storyboard, auto-fill swatches, FLIP tracks)
+  were each absorbed by a *seam* on the engine rather than a bespoke rule; see Phase D.
 - **Rejected:** `MorphStack`/`MorphRow` as wrapper *components* — they reinvent CSS `gap`, and an owl-margin
   (`> * + *`) on a MorphLayout track regresses FLIP settle (un-animated snap when a leaver's node is
   removed). Composition stays utility-class / `Gap`-prop shaped.
@@ -129,6 +123,43 @@ Font sizes and fixed element dimensions are deliberately **not** on the scale �
   size-containment is inert to the FLIP engine (it reads `.morph-layout` tracks, not grid hosts).
 - **Deferred (not needed yet):** `@layer` for app-over-library override determinism — no ordering
   conflict has surfaced; revisit only if one does.
+
+### D — unify: one grid engine, seams instead of bespoke grids ✅ (landed)
+The Phase-C carve-outs (a fixed storyboard, an auto-fill swatch row, two FLIP tracks) each proved to
+be a *different responsive intent*, not a reason to hand-roll a grid. So the engine grew seams to
+cover them, and **every multi-column grid in the demo now wears `.morph-grid`** — a single CSS
+contract driven by `--morph-grid-cols` / `--morph-grid-min` / `--morph-grid-gap`.
+
+- **Two collapse modes over one contract.**
+  - **CAPPED** (default): *exactly up to `Columns`* equal tracks, stepped down by the grid's own
+    inline size via `@container` (the Phase-C ladder). For layouts where N is semantic — a 2-pane
+    glass compare must be 2, never "as many as fit". Needs the `.morph-grid-host` container.
+  - **FILL** (`Fill` + `Min`): `repeat(auto-fit, minmax(min(var(--morph-grid-min), 100%), 1fr))` —
+    as many `Min`-wide cells as fit, reflowing continuously. Pure intrinsic sizing: **no `@container`,
+    no wrapper dependency, so it is safe on *any* element including a FLIP track**. This is what the
+    auto-fill `.sm-row` and the storyboard `.seq-cards` became.
+- **The storyboard seam.** `.seq-cards` → `<MorphGrid Fill Min="170">`: 170px floor holds **3** cells
+  in the 640px `.seq-stage` (the clean "card group" row) and collapses to **1** on a phone — what the
+  fixed `repeat(3,1fr)` did on desktop, now responsive, without the capped ladder's 640→2 rupture.
+- **FLIP tracks joined (capped mode) — the container host is FLIP-safe.** Experiment: a live
+  `.morph-layout` track was wrapped in a runtime `container-type: inline-size` div and reflowed; FLIP
+  behaviour was **byte-identical to the un-wrapped control** (4 survivors mid-transform → settle 0/0,
+  grid geometry intact, no console errors). Leavers still pin to the `position: relative`
+  `.morph-layout`; the container above it only scopes the size query, it doesn't sit between the
+  engine and its track. So `.layout-grid` (3) / `.hero-grid` (4) now render as
+  `<div class="morph-grid-host" style="--morph-grid-cols:N"><MorphLayout Class="morph-grid …">` —
+  exact desktop counts preserved, responsive collapse gained. **This fixed a live bug:** `/layout`
+  overflowed on mobile (528px in a 390px viewport — 3/4 tracks crammed and blew out); it now
+  collapses to 1 and fits (375/390).
+- **The residual classes** (`.layout-grid` / `.hero-grid`) keep *only* their non-grid item tweaks
+  (`align-items`, card `margin:0`, the `.big`/`.hero` size bumps) — the grid *definition* is entirely
+  the engine's. The seams: `Columns` (capped max), `Fill` + `Min` (fill floor), `Gap`.
+- **Not a grid, left alone (correctly):** the `@media (max-width: 600px)` page-chrome/flow-rhythm
+  retune (shell frame + flow tokens — keyed to the device, not a component box); and single-cell
+  `place-content: center` uses in Circle/Dial (centering, not a column grid).
+- **Verified** in-browser: storyboard 3-at-640 / 1-mobile, glass exact-2, swatches fill, Home/
+  Components capped counts unchanged, `/layout` 3·4 desktop → cap 3 tablet → 1 mobile with overflow
+  gone, and FLIP reflows (Shuffle / Next) on the engine-track settle 0/0. Tests 5 + 47 + 38 green.
 
 ## Safety
 

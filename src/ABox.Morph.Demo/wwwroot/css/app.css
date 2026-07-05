@@ -179,11 +179,11 @@ body {
     grid-column: 1 / -1;
 }
 
-/* MorphLayout demo — the caller owns the track; MorphLayout wraps each item in a host. */
+/* MorphLayout demo tracks — the grid itself is the engine (.morph-grid, capped mode) wrapped in a
+   .morph-grid-host; a FLIP track wearing the host is proven safe (leavers still pin to the relative
+   .morph-layout, the container above it only scopes the size query). These residual classes carry
+   only the demo's item tweaks, not the grid definition. */
 .layout-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--morph-space-lg);
     align-items: start;
 }
 
@@ -201,9 +201,6 @@ body {
 /* Shared-element hero — the promoted tile sorts to the front and grows; one element makes a
    large move + resize while the others slide one slot over. */
 .hero-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--morph-space-md);
     align-items: start;
 }
 
@@ -505,17 +502,6 @@ h2 {
     gap: var(--morph-space-lg);
 }
 
-/* .seq-cards — a FIXED 3-across card row inside the 640px .seq-stage. NOT a MorphGrid: the
-   storyboard is a hand-composed "one screen" (capped width), and the "cards" step is meant to
-   read as a clean row of three entering together — MorphGrid's content-driven ladder would cap
-   a 640px box to 2 and rupture the group into a ragged 2+1. Authorial composition, like the
-   MorphLayout tracks; the container-query primitive is for FLUID card grids, not fixed stages. */
-.seq-cards {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--morph-space-lg);
-}
-
 .seq-bg {
     min-height: 80px;
 }
@@ -579,12 +565,6 @@ h2 {
 
 .sm-grouphead strong {
     font-size: 17px;
-}
-
-.sm-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: var(--morph-space-md);
 }
 
 .sm-offers {

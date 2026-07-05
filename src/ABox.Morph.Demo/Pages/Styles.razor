@@ -15,7 +15,7 @@
                 <strong>@m.Label</strong>
                 <span class="sm-offers">@m.Styles.Length @(m.Styles.Length == 1 ? "style" : "styles")</span>
             </div>
-            <div class="sm-row">
+            <MorphGrid Fill Min="200" Gap="md">
                 @foreach (var s in m.Styles)
                 {
                     <div class="@($"sm-cell {(m.Textured ? "tex" : "")}")">
@@ -24,7 +24,7 @@
                         </MorphSurface>
                     </div>
                 }
-            </div>
+            </MorphGrid>
         </section>
     }
 </div>
