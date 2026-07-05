@@ -187,10 +187,13 @@ their own (`docs/mobile-responsiveness-strategy.md` is the plan of record). Thre
    `--tap-min` for touch targets. Interactive controls get the tap floor automatically on coarse
    pointers (`Theme/controls.css`; opt out per control with `morph-control-dense`).
 2. **Containers are queryable, atoms are not** (`Theme/containers.css` — the two-tier model).
-   Panel, Card, the grid-item hosts, the Aperture floor and the stage declare
-   `container-type: inline-size`; mark any hand-rolled width-constrained box with
-   `.morph-container` to join. Atoms (Button, Chip, Toggle, Slider, Avatar, Circle, Dial, Stat,
-   Image) never join — inline-size containment would break their shrink-to-fit sizing.
+   Panel (and so Card on top of it), `MorphLayout`'s item hosts, the Aperture floor and the
+   stage declare `container-type: inline-size`; mark any hand-rolled width-constrained box with
+   `.morph-container` to join. A grid **track is not a slot** — `MorphGrid` doesn't wrap its
+   cells, so children of a bare grid query the container *outside* it; put a Panel/Card/
+   `.morph-container` in the track when children must query cell width. Atoms (Button, Chip,
+   Toggle, Slider, Avatar, Circle, Dial, Stat, Image) never join — inline-size containment
+   would break their shrink-to-fit sizing.
 3. **A component's narrow form is an `@container` rule in its own CSS — never a viewport
    `@media`.** A component must adapt when its *slot* is narrow, not just the screen: the same
    grid collapses inside a 300px pane on a desktop monitor (see `/components` in the demo).
@@ -200,10 +203,13 @@ their own (`docs/mobile-responsiveness-strategy.md` is the plan of record). Thre
    which most components should reach for before a query. `MorphSegmentedRow` is the canonical
    pick-one-of-many strip: a one-row scrolling rail instead of a wrapping pill soup.
 
-The guardrail is the phone-viewport probe (`tests/ABox.Morph.Browser/specs/mobile-viewport.spec.mjs`,
-390×844 + touch): no horizontal overflow, every control at the tap floor, a narrow visual
-baseline per demo page. `grep -rn "@media (max-width" src/ABox.Morph/Components` should only
-ever show `grid.css`'s soak-period fallback (TODO'd for removal).
+The guardrails run on two axes: the phone-viewport probe
+(`tests/ABox.Morph.Browser/specs/mobile-viewport.spec.mjs`, 390×844 + touch — no horizontal
+overflow, every interactive element at the tap floor, a narrow visual baseline per demo page),
+and the convention itself as ArchTest rules (`tests/ArchTests` → `ResponsiveTests`: no viewport
+`@media` outside the shells bar `grid.css`'s TODO'd soak fallback, size containment only in
+`Theme/containers.css`, band edges pinned to 600/960) — so `dotnet test` enforces rules 2–3
+mechanically.
 
 ## Reduced motion
 

@@ -36,7 +36,8 @@
 
 /* Narrow slot — the band stacks: text block on top, actions wrap below it (asked of the nearest
    container, not the viewport, so a header inside a tight pane stacks too). The "overflow beyond
-   N actions into a ⋯ menu" upgrade is deferred until Morph has a menu/popover primitive. */
+   N actions into a ⋯ menu" upgrade is deferred until Morph has a menu/popover primitive —
+   researched and specced in docs/action-overflow-research.md (MorphMenu + MorphActionRow). */
 @container (max-width: 480px) {
     .morph-header {
         flex-direction: column;

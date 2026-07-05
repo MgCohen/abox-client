@@ -23,7 +23,12 @@
         when its SLOT is narrow, not just the screen).
 
    Consumers: put `@container (max-width: …)` rules in the component's own CSS; add
-   `.morph-container` to any hand-rolled width-constrained box that should be queryable. */
+   `.morph-container` to any hand-rolled width-constrained box that should be queryable.
+
+   A grid TRACK is not a slot: MorphGrid does not wrap its cells (no box between track and
+   child), so children of a bare grid resolve their queries against the container OUTSIDE the
+   grid. When children must adapt to cell width, put a Panel/Card/`.morph-container` in the
+   track — that box is the slot. */
 .morph-container,
 .morph-panel,
 .morph-item-host,

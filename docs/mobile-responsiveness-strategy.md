@@ -102,8 +102,12 @@ non-web heads are Chromium (WebView2 on Windows, Android WebView).
 
 Mechanics:
 
-- Morph **layout containers** (`MorphGrid`, `Panel`, `Card`, the route stage) declare
-  `container-type: inline-size` so anything inside them can query its slot.
+- Morph **layout containers** (`Panel` — and so `Card` on top of it — `MorphLayout`'s item
+  hosts, the Aperture floor, the route stage, and any box marked `.morph-container`) declare
+  `container-type: inline-size` so anything inside them can query its slot. `MorphGrid` itself
+  deliberately does *not*: a grid **track is not a slot** — the grid doesn't wrap its cells, so
+  children of a bare grid query the container *outside* it. Put a Panel/Card/`.morph-container`
+  in the track when children must query cell width (`Theme/containers.css` is the roster).
 - Morph **components** ship `@container (max-width: …)` rules in their own CSS for their narrow
   form (e.g. `Header`: actions wrap under the title; `Stat`: label/value stack).
 - `MorphGrid`'s viewport breakpoints migrate to container queries — same behaviour, but a grid
@@ -140,7 +144,7 @@ once as Morph behaviour instead of re-invented per feature:
 | Pattern | Canonical narrow form |
 | --- | --- |
 | Pick-one-of-many (pill/chip row) | Horizontally scrolling segmented row (edge-faded, scroll-snap) — not a wrapping soup, not a `<select>` |
-| Header with actions | Actions wrap below the title; overflow beyond N into a "…" menu |
+| Header with actions | Actions wrap below the title; overflow beyond N into a "…" menu (researched: `docs/action-overflow-research.md`) |
 | Topbar (shell) | Brand + toggle stay; nav collapses per shell `@media` (initially: tighter nav; a drawer only if/when nav outgrows two items) |
 | Multi-column stat/kpi rows | `MorphGrid` container-query collapse (free once Layer 2 lands) |
 | Wide tables (runs, PRs) | Card-list swap via `ViewportInfo` (Layer 3 — the legit use) |

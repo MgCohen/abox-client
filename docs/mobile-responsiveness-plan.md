@@ -318,3 +318,17 @@ Where the shipped implementation deviates from the letter of this plan, and why:
 - **The `/` gallery fix came for free** — wrapping demo `.row`s shrank the cards' min-content
   enough for the hand-rolled `repeat(2, 1fr)` grid to fit 390px; composing it with `MorphGrid`
   remains the nicer end state but was not needed.
+- **The Welcome head (WP-5 audit)**: `welcome.css` already sizes with `clamp()`/percentage values
+  of its own and carries no width `@media`; as a standalone public front door with its own visual
+  language it deliberately does not consume the Morph layout tokens. No change was needed; it
+  remains outside the token system by design (revisit only if it ever adopts Morph surfaces).
+- **Post-ship review round** (thermonuclear + systems-conformance agents): the shell `@media`
+  was fenced to the true shell frame — `.row`/`.btn-row` wrap unconditionally (wrap is inert
+  until overflow) and the inbox composer's stack became a `@container` rule; shell links
+  (`.nav a`, `.back-link`, `.inbox-input`) got the coarse-pointer tap floor and the probe's
+  tap assertion widened from `.morph-control` to every interactive element; the convention
+  became machine-enforced (`tests/ArchTests` → `ResponsiveTests`: no viewport `@media` outside
+  shells, size containment only in `containers.css`, band edges pinned 600/960);
+  `ViewportProvider` degrades to `Wide` if its JS module fails to load; the docs' container
+  roster was corrected (a grid **track is not a slot** — `MorphGrid` doesn't wrap cells; put a
+  Panel/Card/`.morph-container` in the track to make a queryable slot).
