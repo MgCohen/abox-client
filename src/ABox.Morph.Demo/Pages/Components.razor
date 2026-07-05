@@ -85,8 +85,11 @@
         <MorphButton Variant="MorphButtonVariant.Primary" @onclick="() => _clicks++">
             Clicked @_clicks ×
         </MorphButton>
+        <MorphButton Class="morph-control-dense">Dense</MorphButton>
     </div>
-    <span class="muted">A native &lt;button&gt; — @@onclick, disabled, type, aria-* splat straight through.</span>
+    <span class="muted">A native &lt;button&gt; — @@onclick, disabled, type, aria-* splat straight through.
+        <code>morph-control-dense</code> opts a control out of the coarse-pointer tap floor for
+        genuinely dense desktop contexts.</span>
 </MorphPanel>
 
 <MorphSurface Style="@Neu.Raised" Class="section-head">
@@ -127,6 +130,16 @@
         <MorphPanel Style="Neu.Inset"><span class="muted">3</span></MorphPanel>
         <MorphPanel Style="Neu.Inset"><span class="muted">4</span></MorphPanel>
     </MorphGrid>
+    <p class="muted">The column count adapts to the grid's <em>container</em>, not the viewport:
+        the same 3-column grid inside this 300px pane collapses to one column even on a wide
+        screen (<code>morph-container</code> marks any hand-rolled box as a queryable slot).</p>
+    <div class="morph-container narrow-pane-demo">
+        <MorphGrid Columns="3">
+            <MorphPanel Style="Neu.Inset"><span class="muted">a</span></MorphPanel>
+            <MorphPanel Style="Neu.Inset"><span class="muted">b</span></MorphPanel>
+            <MorphPanel Style="Neu.Inset"><span class="muted">c</span></MorphPanel>
+        </MorphGrid>
+    </div>
 </MorphPanel>
 
 <MorphSurface Style="@Neu.Raised" Class="section-head">

@@ -20,3 +20,11 @@
     letter-spacing: 0.06em;
     color: var(--text-muted);
 }
+
+/* Tight slot — the value type is already fluid (--morph-stat-size, theme.css); in a genuinely
+   tight container the tile also gives back padding so the number keeps the room. */
+@container (max-width: 220px) {
+    .morph-stat {
+        padding: var(--space-3, 12px);
+    }
+}

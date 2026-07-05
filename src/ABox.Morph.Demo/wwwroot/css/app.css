@@ -125,12 +125,12 @@ body {
 
 .row {
     display: flex;
+    flex-wrap: wrap;      /* rows fold in tight slots (phone, narrow pane) instead of overflowing */
     gap: 14px;
     align-items: center;
 }
 
 .row.dial-row {
-    flex-wrap: wrap;
     row-gap: 18px;
 }
 
@@ -138,6 +138,11 @@ body {
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+
+/* /components — the container-query demo pane: a deliberately narrow slot on any screen size. */
+.narrow-pane-demo {
+    max-width: 300px;
 }
 
 .spread {
@@ -151,10 +156,11 @@ body {
     grid-column: 1 / -1;
 }
 
-/* MorphLayout demo — the caller owns the track; MorphLayout wraps each item in a host. */
+/* MorphLayout demo — the caller owns the track; MorphLayout wraps each item in a host.
+   minmax(0,1fr): tracks stay equal when a card's content is wider than a narrow slot allows. */
 .layout-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
     align-items: start;
 }
@@ -174,7 +180,7 @@ body {
    large move + resize while the others slide one slot over. */
 .hero-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
     align-items: start;
 }

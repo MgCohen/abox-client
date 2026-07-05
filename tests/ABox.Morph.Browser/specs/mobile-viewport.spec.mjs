@@ -22,8 +22,6 @@ const DEMO_PAGES = ['/', '/morph', '/styles', '/components', '/dashboard', '/lay
 // path → one-line symptom. An entry here = expected failure (see header).
 const EXPECTED_BROKEN = {
   '/': 'the Explore gallery hand-rolls `.grid` as repeat(2, 1fr) and overflows at 390px (~45px) — WP-7: compose with MorphGrid',
-  '/components': 'MorphHeader actions and the avatar/circle row overflow the 390px viewport (~95px) — WP-3 narrow forms',
-  '/layout': 'the FLIP layout demo grid overflows the 390px viewport (~136px) — WP-3 grid container queries',
 };
 
 // The page has settled: no running Web Animations. Some pages keep an infinite idle pulse, so

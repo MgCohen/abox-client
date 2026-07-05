@@ -5,9 +5,11 @@
     gap: var(--morph-grid-gap, 18px);
 }
 
-/* Responsive: the authored column count is a desktop intent — on narrow viewports those tracks get
-   too tight to hold their content, so step down (tablet caps at 2, phone collapses to 1). Overrides
-   grid-template-columns directly, so it wins over the inline --morph-grid-cols regardless of N. */
+/* Responsive fallback — the viewport version of the step-down below, kept one release for
+   engines without container queries. TODO(remove): @container is baseline in every engine we
+   ship to (WebView2 + Android WebView are Chromium); drop these once the container rules have
+   soaked. The @container rules come later in the file, so wherever a container exists (always —
+   the stage is one) they win the cascade. */
 @media (max-width: 960px) {
     .morph-grid {
         grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 2), minmax(0, 1fr));
@@ -15,6 +17,24 @@
 }
 
 @media (max-width: 600px) {
+    .morph-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Responsive: the authored column count is a desktop intent — in a narrow SLOT those tracks get
+   too tight to hold their content, so step down (≤960px: cap at 2, ≤600px: collapse to 1). The
+   queries ask the nearest CONTAINER (Theme/containers.css — panel, item host, aperture floor,
+   stage), not the viewport: the same grid also collapses inside a narrow pane on a wide screen,
+   which a viewport breakpoint can never do. Overrides grid-template-columns directly, so it wins
+   over the inline --morph-grid-cols regardless of N. */
+@container (max-width: 960px) {
+    .morph-grid {
+        grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 2), minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 600px) {
     .morph-grid {
         grid-template-columns: minmax(0, 1fr);
     }
