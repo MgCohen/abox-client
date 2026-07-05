@@ -5,7 +5,7 @@ namespace ABox.Morph;
 /// coordinate. It bundles everything a <see cref="MorphSurface"/> needs to render: the material it
 /// belongs to, its display <see cref="Name"/>, the CSS <see cref="CellClass"/> that carries its look,
 /// its own <see cref="Transition"/> (tempo + choreography), and whether it needs a structural
-/// <see cref="Structure"/> (the cut-out aperture frame).
+/// <see cref="Structure"/> (the <see cref="MorphStructure.Aperture"/> floor + ring frame).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,7 +26,7 @@ namespace ABox.Morph;
 /// <param name="Name">The style's short display name (e.g. "raised", "floaty"), shown in the gallery.</param>
 /// <param name="CellClass">The Tier-3 CSS class that carries this style's look (e.g. <c>neu-raised</c>, <c>glass-floaty</c>).</param>
 /// <param name="Transition">This style's own durations / eases / stagger — it carries its tempo, no external lookup.</param>
-/// <param name="Structure">The structural shell the surface renders. <see cref="MorphStructure.Flat"/> for a plain surface; <see cref="MorphStructure.Cutout"/> for the aperture floor + ring frame.</param>
+/// <param name="Structure">The structural shell the surface renders. <see cref="MorphStructure.Flat"/> for a plain surface; <see cref="MorphStructure.Aperture"/> for the iris floor + ring frame.</param>
 public sealed record MorphStyle(
     MorphMaterial Material,
     string Name,
@@ -35,16 +35,17 @@ public sealed record MorphStyle(
     MorphStructure Structure = MorphStructure.Flat);
 
 /// <summary>
-/// The structural shell a <see cref="MorphStyle"/> renders inside <see cref="MorphSurface"/>.
-/// Material-neutral: the same frame is reused by any material's style that opts into it (e.g. both
-/// <see cref="Neu.Cutout"/> and <see cref="Glass.Well"/> use <see cref="Cutout"/>), each re-skinning
-/// the frame's layers through its own cell class.
+/// The structural shell a <see cref="MorphStyle"/> renders inside <see cref="MorphSurface"/>. A
+/// material-neutral primitive owned by the surface (its CSS lives in <c>Surface/aperture.css</c>),
+/// not by any material: a style of any material opts into it and re-skins the frame's layers through
+/// its own cell class (e.g. neu's <see cref="Neu.Cutout"/> and glass's <see cref="Glass.Well"/> are
+/// two styles that both use <see cref="Aperture"/>).
 /// </summary>
 public enum MorphStructure
 {
     /// <summary>A plain surface — children render directly on the <c>.morph-item</c> host.</summary>
     Flat,
 
-    /// <summary>The cut-out aperture: children ride an inner <c>.cutout-floor</c>, behind a <c>.cutout-ring</c> bevel, that irises open/closed.</summary>
-    Cutout,
+    /// <summary>The iris aperture: children ride an inner <c>.aperture-floor</c>, behind an <c>.aperture-ring</c> bevel, that irises open/closed.</summary>
+    Aperture,
 }

@@ -126,7 +126,7 @@ It is the three root causes below.
 
 Give every shell a **content layer** distinct from the **shell layer**, ordered
 content-leads-out / content-trails-in. This is the cut-out's existing
-`.cutout-floor > *` content reveal, generalized to raised + inset.
+`.aperture-floor > *` content reveal, generalized to raised + inset.
 
 **Engine — shared content motion** in [morph.css](src/Morph/wwwroot/morph.css)
 (engine owns the generic vocabulary; no `.neu-*` coupling here):
@@ -157,11 +157,11 @@ opacity makes content vanish *before* the empty shell finishes flattening (exit)
 and appear *after* the shell has risen (enter) — i.e. beats 1–4 of §1.
 
 - **No `MorphShape` markup change needed** — `.neu-raised > *` already are the
-  content nodes (mirrors how cut-out targets `.cutout-floor > *`). If a future
+  content nodes (mirrors how cut-out targets `.aperture-floor > *`). If a future
   style needs an explicit wrapper we add it then (YAGNI).
 - **Cut-out keeps its bespoke content rule** (it already stages floor/ring +
-  `cutout-content`); the generic `:not(.morph-item)` selector is scoped to
-  `.neu-raised`/`.neu-inset`, so it never touches `.cutout-floor`/`.cutout-ring`.
+  `aperture-content`); the generic `:not(.morph-item)` selector is scoped to
+  `.neu-raised`/`.neu-inset`, so it never touches `.aperture-floor`/`.aperture-ring`.
 - **Completion is unaffected** — `getAnimations({subtree:true})` already waits on
   the actual scheduled set, so the extra content animations are awaited for free
   (no count, no sentinel). Reduced-motion: add the content selectors to each
@@ -263,7 +263,7 @@ slate), `f007` (extruding empties) for the four-beat shape.
   multiplies onto nested shells. Both head to 0/1 so it should read as a faster
   fade, not a glitch — but a deeply nested shell could vanish before its own
   flatten plays. *Validate on the demo's depth-2 cards; if it reads wrong, drop
-  the shell's own opacity fade and let only `--lift` flatten + the content layer
+  the shell's own opacity fade and let only `--neu-lift` flatten + the content layer
   carry the fade.*
 - **Q2 — content inside wrapper divs.** `.neu-raised > .row > .circle` — the
   `:not(.morph-item)` rule fades `.row`, dragging the nested `.circle` with it.

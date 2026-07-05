@@ -65,9 +65,10 @@ sits.
 
 ### A style is a self-contained token, grouped by material
 A style is a `MorphStyle` record carrying its material, cell class, motion, and structure — grouped
-into per-material namespaces ([`Surface/Neu.cs`](../src/ABox.Morph/Surface/Neu.cs),
-[`Surface/Glass.cs`](../src/ABox.Morph/Surface/Glass.cs)) whose CSS cells live under `Styles/` and
-`Material/`. There is no shared style enum and no `(material × style)` catalog — a style *implies* its
+into per-material namespaces ([`Material/Neu/Neu.cs`](../src/ABox.Morph/Material/Neu/Neu.cs),
+[`Material/Glass/Glass.cs`](../src/ABox.Morph/Material/Glass/Glass.cs)) co-located with their CSS
+cells in the same `Material/<Name>/` folder. There is no shared style enum and no `(material × style)`
+catalog — a style *implies* its
 material, so illegal pairs are unrepresentable. Adding a style is a token plus its CSS cell (no DI
 registration). See [`docs/morph-per-material-styles-plan.md`](morph-per-material-styles-plan.md) and
 the [Morph README](../src/ABox.Morph/README.md).
@@ -91,9 +92,10 @@ number of layers, delays, or nested keyframes and the engine still settles corre
 with **zero engine changes**. (This is what let the 2-layer cut-out drop in without
 touching the phase machine.)
 
-**To add a style** (`Glow`): create `Styles/Glow/{MorphGlow.razor, glow.css,
-GlowStyle.cs}`, add `.AddGlow()` to `AddMorph`, add one `MorphStyle.Glow => GlowFrag`
-line. The engine, every existing style, and every consumer are untouched.
+**To add a style** (`Glow`): add a `MorphStyle` token to the material's namespace
+(`Material/Neu/Neu.cs`) + a CSS cell file in that material's folder (`Material/Neu/glow.css`)
+— no per-style `.razor` component and no DI registration. The engine, every existing style,
+and every consumer are untouched.
 
 **To add a component:** compose `MorphShape`/existing primitives + co-located CSS. The
 3-tier rule decides *where* it lives:

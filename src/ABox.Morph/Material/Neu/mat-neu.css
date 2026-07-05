@@ -11,9 +11,9 @@
  * this establishes — a `mat-{name}` class on the host + token indirection in the style CSS — is
  * what a second material (Glass) later swaps to re-skin the same styles (§3).
  *
- * NOT relocated here: the `--lift`-driven depth shadows in raised.css / inset.css. Those are the
+ * NOT relocated here: the `--neu-lift`-driven depth shadows in raised.css / inset.css. Those are the
  * surface's *animated* form, which is material-specific motion (§7c), not a static binding — they
- * stay inline until the material-motion phase. The control-atom bevels (`--morph-shadow-*` in
+ * stay inline until the material-motion phase. The control-atom bevels (`--neu-shadow-*` in
  * theme.css) belong to the control atoms, not this surface material, and stay put too. */
 .mat-neu {
     --surface-fill: var(--surface);   /* opaque neumorphic fill — identical to today's --surface */

@@ -108,7 +108,7 @@ public static class Neu
 public static class Glass
 {
     public static readonly MorphStyle Floaty = new(MorphMaterial.Glass, "floaty", "glass-floaty", /*…*/);
-    public static readonly MorphStyle Deep   = new(MorphMaterial.Glass, "deep",   "glass-deep",   /*…*/);
+    public static readonly MorphStyle Well   = new(MorphMaterial.Glass, "well",   "glass-well",   /*…*/);
 }
 ```
 
@@ -118,8 +118,8 @@ public static class Glass
 <MorphSurface Style="@Neu.Raised">…</MorphSurface>
 
 @* "Theme a subtree" = cascade a default style; surfaces with no Style use it *@
-<MorphStyleScope Default="@Glass.Deep">
-    <MorphSurface>…</MorphSurface>   @* renders glass-deep *@
+<MorphStyleScope Default="@Glass.Well">
+    <MorphSurface>…</MorphSurface>   @* renders glass-well *@
     <MorphSurface Style="@Glass.Floaty">…</MorphSurface>   @* local override *@
 </MorphStyleScope>
 ```
@@ -154,7 +154,7 @@ onto the `MorphShape` host: the material's `.mat-{name}` token class (Tier-2) + 
   rendered live. No empty cells, no matrix. (Ties into the "gallery of explorations" work: this can be
   the **Materials** exploration card.)
 - **Prove the model, don't just rename it:** ship at least one genuinely new glass style
-  (`Glass.Floaty` and/or `Glass.Deep`) that has no neu counterpart, so the gallery visibly shows
+  (`Glass.Floaty` and/or `Glass.Well`) that has no neu counterpart, so the gallery visibly shows
   materials with *different* style sets — the whole point.
 
 ## 8. Migration (phased, each independently shippable)
@@ -170,7 +170,7 @@ onto the `MorphShape` host: the material's `.mat-{name}` token class (Tier-2) + 
    transition.
 4. **Default-style cascade.** Replace `MorphMaterialScope` with `MorphStyleScope`; point the few
    scope users at it.
-5. **Grow glass.** Add `Glass.Floaty`/`Glass.Deep` cells (look + motion + reduced-motion guard) and
+5. **Grow glass.** Add `Glass.Floaty`/`Glass.Well` cells (look + motion + reduced-motion guard) and
    the per-material gallery. This is where the model earns its keep.
 6. **Verify** (§10).
 
@@ -198,7 +198,7 @@ Phases 1–2 are safe/no-op visually; the model actually flips at phase 3.
 
 - **Byte-identical existing surfaces** through phases 1–2: Playwright stills on `/styles` (light +
   dark) and `/glass`, plus the `morph-layout.spec.mjs` visual baseline — no diff.
-- **Motion probe** after phase 3: enter/exit/flatten/rise still fire and settle clean for neu and
+- **Motion probe** after phase 3: enter/exit/close/open still fire and settle clean for neu and
   glass (the engine seams are untouched, so this is a regression guard, not new behavior).
 - **New glass style** renders in the per-material gallery with a working reduced-motion guard.
 - `dotnet build` warning-free; `dotnet test` (incl. the material tests, which shrink — the catalog

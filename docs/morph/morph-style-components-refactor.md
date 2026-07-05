@@ -1,5 +1,7 @@
 # Morph style-components refactor
 
+> **Historical.** Describes the earlier per-style-component model (`MorphRaised`/`MorphInset`/`MorphCutout`, `MorphStyle` enum), later folded into a single `MorphSurface` with per-material tokens. See `morph-per-material-styles-plan.md`.
+
 **Status:** ✅ built (all 7 steps shipped, runtime-verified) · **Scope:** `src/Morph` + its consumers · **Owner:** —
 
 This document is standalone. It assumes no prior conversation. Read it cold and

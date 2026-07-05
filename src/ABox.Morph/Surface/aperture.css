@@ -1,0 +1,164 @@
+/* APERTURE — the material-neutral STRUCTURE primitive (MorphStructure.Aperture).
+ *
+ * An iris frame a style of any material can opt into: the box, the inner floor/ring layers, and the
+ * *aperture motion* (clip-path open/close) — identical in every material. Owned by the surface, not
+ * a material: MorphSurface renders the frame (floor + ring divs) when a style's Structure is Aperture,
+ * and this file styles + animates the neutral `.morph-aperture` host and its inner `.aperture-floor` /
+ * `.aperture-ring`.
+ *
+ * The per-material LOOK — the floor's surface and the ring's bevel — is a separate *cell* each
+ * aperture-based style provides, co-located in that style's folder: `.neu-cutout` in
+ * Material/Neu/Styles/Cutout/cutout.css, `.glass-well` in Material/Glass/Styles/Well/well.css. The
+ * cells are disjoint peers of different materials — no shared base, no cross-reference. MorphSurface
+ * stamps both classes on the host (`morph-item <mat> morph-aperture neu-cutout`): the neutral class
+ * here animates, the cell re-skins. */
+
+/* ════ Structure — material-neutral ════════════════════════════════════════ */
+
+.morph-aperture {
+    position: relative;
+    border-radius: 22px;
+}
+
+/* The frame is a pure bevel: a consumer class (e.g. .card) sizes it, but its padding must land on
+   the floor — padding here would inset the floor and gap. Keyed with the host class so it outranks
+   a consumer's `.card` padding (the old `.morph-item.neu-cutout` specificity, kept). */
+.morph-item.morph-aperture {
+    padding: 0;
+}
+
+/* The floor and ring are the layers the aperture animates. Their box — radius, clip, centring — is
+   material-neutral; only their surface/bevel is per-cell (below). */
+.aperture-floor {
+    position: relative;
+    border-radius: 22px;
+    overflow: hidden;
+}
+
+.aperture-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    height: 100%;
+    transform: translate(-50%, -50%);
+    border-radius: 22px;
+    pointer-events: none;
+}
+
+/* The floor is dark in every material, so its own content reads light. Scope to the floor's own
+   content (not nested morph-items) so a Raised/Inset dropped on the floor keeps its surface text. */
+.aperture-floor > *:not(.morph-item) {
+    color: #fff;
+    --text-muted: rgba(255, 255, 255, 0.72);
+}
+
+/* ════ Aperture motion — material-neutral ══════════════════════════════════ */
+
+/* OPEN — floor stays shut through pop + hold; the ring (bevel) extrudes as a
+   point, then the aperture scales open. Per-segment easing lives per-stop. */
+@keyframes aperture-open-floor {
+    0% { clip-path: inset(50% round 22px); }
+    28.57% { clip-path: inset(50% round 22px); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
+    100% { clip-path: inset(0 round 22px); }
+}
+
+@keyframes aperture-open-ring {
+    0% { width: 0; height: 0; animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1.25); }
+    11.69% { width: 8%; height: 8%; animation-timing-function: linear; }
+    28.57% { width: 8%; height: 8%; animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
+    100% { width: 100%; height: 100%; }
+}
+
+/* CLOSE — mirror: aperture collapses to the seed point, holds, shuts. */
+@keyframes aperture-close-floor {
+    0% { clip-path: inset(0 round 22px); animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
+    71.43% { clip-path: inset(50% round 22px); }
+    100% { clip-path: inset(50% round 22px); }
+}
+
+@keyframes aperture-close-ring {
+    0% { width: 100%; height: 100%; animation-timing-function: cubic-bezier(0.34, 1.23, 0.4, 1); }
+    71.43% { width: 8%; height: 8%; animation-timing-function: linear; }
+    88.31% { width: 8%; height: 8%; animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1.25); }
+    100% { width: 0; height: 0; }
+}
+
+/* --morph-delay is 0 by default for Cutout (DepthStep/ScatterMax are 0, so it never staggered),
+   making these delays a no-op in the normal morph. They exist so a MorphSequence can schedule a
+   Cutout: the floor/ring (and their content below) inherit --morph-delay from the .morph-item and
+   start at the step's --seq-enter / --seq-exit offset instead of immediately. */
+.morph-stage[data-phase="enter"] .morph-aperture .aperture-floor {
+    animation: aperture-open-floor var(--enter-dur) linear both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="enter"] .morph-aperture .aperture-ring {
+    animation: aperture-open-ring var(--enter-dur) linear both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="exit"] .morph-aperture .aperture-floor {
+    animation: aperture-close-floor var(--exit-dur) linear both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="exit"] .morph-aperture .aperture-ring {
+    animation: aperture-close-ring var(--exit-dur) linear both;
+    animation-delay: var(--morph-delay);
+}
+
+/* Content reveal — slides in once the aperture is opening, leaves first on
+   close. Timed as a fraction of the aperture's own duration so it tracks
+   --enter-dur / --exit-dur instead of pinning to fixed ms. */
+@keyframes aperture-content {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.morph-stage[data-phase="enter"] .morph-aperture .aperture-floor > *:not(.morph-custom) {
+    animation: aperture-content calc(var(--enter-dur) * 0.41) ease-out both;
+    animation-delay: calc(var(--morph-delay) + var(--enter-dur) * 0.55);
+}
+
+.morph-stage[data-phase="exit"] .morph-aperture .aperture-floor > *:not(.morph-custom) {
+    animation: aperture-content calc(var(--exit-dur) * 0.5) ease-in reverse both;
+    animation-delay: calc(var(--morph-delay) + var(--exit-dur) * 0.21);
+}
+
+/* Layout transition — per-item trigger (see raised.css). The cut-out's motion lives on its
+   inner floor/ring layers, so the per-item selectors target those, mirroring the stage rules. */
+.morph-item-enter .morph-aperture .aperture-floor {
+    animation: aperture-open-floor var(--enter-dur) linear both;
+}
+
+.morph-item-enter .morph-aperture .aperture-ring {
+    animation: aperture-open-ring var(--enter-dur) linear both;
+}
+
+.morph-item-exit .morph-aperture .aperture-floor {
+    animation: aperture-close-floor var(--exit-dur) linear both;
+}
+
+.morph-item-exit .morph-aperture .aperture-ring {
+    animation: aperture-close-ring var(--exit-dur) linear both;
+}
+
+.morph-item-enter .morph-aperture .aperture-floor > *:not(.morph-custom) {
+    animation: aperture-content calc(var(--enter-dur) * 0.41) ease-out calc(var(--enter-dur) * 0.55) both;
+}
+
+.morph-item-exit .morph-aperture .aperture-floor > *:not(.morph-custom) {
+    animation: aperture-content calc(var(--exit-dur) * 0.5) ease-in calc(var(--exit-dur) * 0.21) reverse both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .morph-stage .morph-aperture,
+    .morph-stage .morph-aperture *,
+    .morph-item-enter .morph-aperture,
+    .morph-item-exit .morph-aperture,
+    .morph-item-enter .morph-aperture *,
+    .morph-item-exit .morph-aperture * {
+        animation: none !important;
+    }
+}

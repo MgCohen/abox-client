@@ -37,7 +37,7 @@ is why styles/materials/themes are swappable without touching motion.
            ├──────────────────────────────────────────────────────────
  catalog   │ Component primitives — MorphButton / Card / Chip / …
            ├──────────────────────────────────────────────────────────
- system    │ Surface styles — MorphSurface → Raised / Inset / Cutout
+ system    │ Surface styles — MorphSurface → Neu.Raised/Inset/Cutout · Glass.Floaty/Tint/Well
  seam      │ MorphShape + morph-key identity — the universal .morph-item host
            ├──────────────────────────────────────────────────────────
  system    │ Animation engine — phase machine (exit → load → enter)
@@ -50,7 +50,7 @@ is why styles/materials/themes are swappable without touching motion.
            └──────────────────────────────────────────────────────────
 
  cross-cutting over the stack:
-   material │ Neumorphic — the one (implicit) look today: shadow tokens + styles + --lift animation
+   material │ Neumorphic — the one (implicit) look today: shadow tokens + styles + --neu-lift animation
    policy   │ reduced motion — startup detection + per-style CSS guards
    infra    │ JS interop · CSS bundle · DI / options
 ```
@@ -62,10 +62,10 @@ Semantic CSS custom properties as the single styling vocabulary: palette (`--bg`
 `--text`, `--text-muted`, `--accent`, `--on-accent`, status colors), the neumorphic shadow pair
 with lazy indirection (`--surface-shadow-dark/light` → `--shadow-dark/light`), composite control
 bevels (`--morph-shadow-raised/-raised-sm/-inset/-inset-accent`), cut-out tokens
-(`--cutout-bg`, `--cutout-shade`), `--morph-disabled-opacity`, and the `@property --lift`
+(`--cutout-bg`, `--cutout-shade`), `--morph-disabled-opacity`, and the `@property --neu-lift`
 registration. *Extension point:* every style/component consumes these; new styles add their own.
 *Status:* the material tier now exists — `.mat-neu` / `.mat-glass` bind the role token
-`--surface-fill` (`Material/mat-*.css`). Relocating the rest of the neumorphic-specific depth
+`--surface-fill` (`Material/Neu/mat-neu.css` + `Material/Glass/mat-glass.css`). Relocating the rest of the neumorphic-specific depth
 tokens out of `:root` into `.mat-neu` is the remaining migration step (proposal §11 step 4).
 
 **2. Theming / dark-mode system** — *(System)* — `Theme/theme.dark.css` + `ABox.Client.Ui/Core/Theme/ThemeService.cs`.
@@ -75,30 +75,31 @@ CSS), a `color-scheme` opt-out to stop mobile UA auto-darkening, and — in the 
 and a pre-paint anti-flash script. The library ships the tokens; the app owns the toggle.
 
 **3. Material axis** — *(Material — first-class, two materials)* — `Material/MorphMaterial.cs`
-(enum), `Material/mat-{neu,glass}.css` (role tokens), the neu cells in `Styles/*` + the glass
-cells in `Material/mat-glass.css`, and the per-material style tokens (`Surface/Neu.cs`,
-`Surface/Glass.cs`). Materials are organised as a **tree, not a matrix**
+(enum) + one folder per material, each a self-contained package: `Material/Neu/` (`Neu.cs` token
+namespace + `mat-neu.css` role seam + `raised/inset/cutout.css` cells) and `Material/Glass/`
+(`Glass.cs` + `mat-glass.css` + `floaty/tint/well.css`); the material-neutral cut-out structure the
+cutout cells skin lives in `Surface/aperture.css`. Materials are organised as a **tree, not a matrix**
 (`docs/morph-per-material-styles-plan.md`): each material owns a free-form namespace of its own
 styles (`Neu.Raised/Inset/Cutout`, `Glass.Floaty/Tint/Well`), so a style *implies* its material —
 there is no shared style enum and no `(material × style)` catalog to validate (illegal pairs are
 unrepresentable, not runtime-checked). A `MorphSurface` renders a style token; a `MorphStyleScope`
 cascades a default token to re-theme a subtree. Each cell is a **decoupled peer** — `.neu-raised`
-and `.glass-floaty` are disjoint classes, no compound overrides. The one shared layer is
-**cutout's** material-neutral structure — its aperture motion lives on a neutral `.morph-cutout`
-class, reused by `Neu.Cutout` and `Glass.Well`, with each cell re-skinning only the floor/ring.
+and `.glass-floaty` are disjoint classes, no compound overrides. The one shared layer is the
+material-neutral **Aperture** structure primitive (`Surface/aperture.css`) — its iris motion lives on
+a neutral `.morph-aperture` class, opted into by `Neu.Cutout` and `Glass.Well`, each re-skinning only the floor/ring.
 
 ## 3. Surface & component layer
 
-**4. Surface-style system** — *(System)* — `Surface/MorphStyle.cs` + `Surface/MorphSurface.razor` + `Styles/*`.
-A closed `MorphStyle {Raised, Inset, Cutout}` enum with compile-checked dispatch to one
-component per style. Each style is a self-contained folder: `Morph<X>.razor` (+ scaffold DOM like
-Cutout's floor/ring) + `<x>.css` (look + keyframes + phase rules) + `<X>Style.cs` (its
-`TransitionDefinition` + `Add<X>()`). Styles are peers — raised/inset/cutout are *not* an
-elevation sub-axis; each brings its own motion. *Status:* the material axis now pairs this with a
-**material** (#3): the enum + switch dispatch stays one component per *style*, but resolves the
-material and stamps the per-(material, style) **cell** class. The enum is the style *name* (a
-non-load-bearing key, proposal §5.1); the **catalog** is the registry that validates which (material,
-style) cells exist — so the enum stays type-safe in Razor and the catalog carries extensibility.
+**4. Surface-style system** — *(System)* — `Surface/MorphStyle.cs` + `Surface/MorphSurface.razor` + per-material cells (`Material/Neu/*`, `Material/Glass/*`, `Surface/aperture.css`).
+`MorphStyle` is now a per-material **record token**, not a shared enum — each material owns a
+namespace of its own tokens (`Neu.Raised/Inset/Cutout`, `Glass.Floaty/Tint/Well`), and a token
+carries its material, cell class, and motion. There is **no per-style component** — the style-named
+wrappers folded into the single `MorphSurface`, which stamps the token's classes/vars onto the host.
+Styles are peers — raised/inset/cutout are *not* an elevation sub-axis; each brings its own motion.
+*Status:* the material axis pairs each token with a **material** (#3), stamping the per-(material,
+style) **cell** class. There is **no catalog and no validation** — a style *implies* its material, so
+illegal `(material, style)` pairs are unrepresentable (you can only name a token that exists) rather
+than runtime-checked.
 
 **5. MorphShape — the universal host** — *(Seam)* — `Engine/MorphShape.razor`.
 The one element every style renders: `<div class="morph-item …">`. Carries transition `Vars`
@@ -131,8 +132,8 @@ consume, and a cross-cutting **policy**.
 ### Core engine
 
 **8. Phase engine (stage transitions)** — *(System)* — `Engine/MorphStageBase.cs`, `MorphStage.razor`, `MorphRouteStage.razor`, `MorphPhase.cs`.
-The core `exit → await load → enter` state machine (`MorphPhase {Idle, Exiting, Flattening,
-Pre, Entering, Rising}`), with two triggers on it: `MorphStage<TKey>` (param-watch, in-page
+The core `exit → await load → enter` state machine (`MorphPhase {Idle, Exiting, Closing,
+Pre, Entering, Opening}`), with two triggers on it: `MorphStage<TKey>` (param-watch, in-page
 swaps) and `MorphRouteStage` (router navigation). Includes async load gating, timeout +
 `ErrorContent`, and a depth-staggered ripple. *Hardened this PR:* `IDisposable` + cancellation
 of in-flight awaits.
@@ -143,13 +144,14 @@ a superseding transition discards stale continuations. It waits on the *actual s
 set* (`getAnimations({subtree:true})`), not a count/timer — correct for any delay/nesting/count.
 Owned by neither the phase engine nor FLIP — **shared by both**, which is why it's named as its own
 primitive rather than folded into either. *Plan-enabler:* because it's animation-agnostic, a Glass
-material that animates opacity/blur instead of `--lift` settles correctly for free.
+material that animates opacity/blur instead of `--neu-lift` settles correctly for free.
 
 ### Motion modes (opt-in, built on the core)
 
 **10. FLIP layout / rearrange system** — *(System)* — `Layout/MorphLayout.razor(.cs)` + `Layout/LayoutPlan.cs`.
 Animates a *collection* whose membership/order changes: survivors FLIP (translate + scale),
-leavers melt, enterers extrude — one coordinated transition. C# orchestrates, JS measures
+leavers exit, newcomers enter (each material renders its own way — neu melts/extrudes, glass
+fades) — one coordinated transition. C# orchestrates, JS measures
 FIRST/LAST + plays geometry, appearance is CSS. Pure `LayoutPlan` planner (unit-tested). z-index
 owned in C#. *Hardened this PR:* `IDisposable` + cancellation.
 
@@ -193,8 +195,8 @@ isolation because the neumorphic token cascade must cross component boundaries. 
 automatically.
 
 **16. DI / registration + options** — *(System)* — `ServiceCollectionExtensions.cs` + `Engine/MorphOptions.cs`.
-`AddMorph(configure)` composes `AddRaised().AddInset().AddCutout().ConfigureMorph()`; registers
-`MorphInterop` (scoped) and the `MorphOptions` singleton (built from the registered
+`AddMorph(configure)` registers the engine + options; there are no per-style registrations (styles
+are tokens, not services). It registers `MorphInterop` (scoped) and the `MorphOptions` singleton (built from the registered
 `TransitionDefinition`s). Options: `LoadTimeout`, `SwapDelay`, `ReducedMotion`, `LayoutMs`,
 `LayoutEase`, `SequenceStepMs`.
 
@@ -215,7 +217,7 @@ stack (§1).
 |---|--------|------|-------|--------------|-------------------|--------|
 | 1 | Design tokens | System | Token | Semantic CSS custom properties — the styling vocabulary | `Theme/theme.css` | Built |
 | 2 | Theming / dark mode | System | Theme | Token-value-swap dark mode + OS-follow/persist (client) | `theme.dark.css`, `Core/Theme/ThemeService.cs` | Built |
-| 4 | Surface styles | System | Style | Closed enum → one component per peer style (Raised/Inset/Cutout) | `MorphStyle.cs`, `MorphSurface.razor`, `Styles/*` | Built · plan-target |
+| 4 | Surface styles | System | Style | Per-material record tokens (Neu.*, Glass.*) → one MorphSurface | `MorphStyle.cs`, `MorphSurface.razor`, `Material/Neu/*`, `Material/Glass/*` | Built · plan-target |
 | 8 | Phase engine | System | Engine (core) | `exit → load → enter` machine + 2 triggers | `MorphStageBase.cs`, `MorphStage`, `MorphRouteStage`, `MorphPhase.cs` | Built · hardened |
 | 10 | FLIP layout | System | Engine (motion mode) | Rearrange a collection (survivors FLIP, leavers/enterers) | `Layout/MorphLayout`, `LayoutPlan.cs` | Built · hardened |
 | 11 | Sequence / storyboard | System | Engine (motion mode) | Per-screen opt-in enter/exit **order/cadence** override | `Sequence/MorphSequence`, `MorphTimeline`, `MorphStep` | Built |
@@ -223,7 +225,7 @@ stack (§1).
 | 14 | JS interop | System | Infra | `measure`/`play`/`waitForAnimations`/`prefersReducedMotion` | `MorphInterop.cs`, `wwwroot/morph.js` | Built · hardened |
 | 15 | CSS bundle | System | Infra | Global concat → one static-web-asset stylesheet | `ABox.Morph.csproj` (`BundleMorphCss`) | Built |
 | 16 | DI / options | System | Infra | `AddMorph` composition + `MorphOptions` config | `ServiceCollectionExtensions.cs`, `MorphOptions.cs` | Built |
-| 3 | Neumorphic material | Material | (cross-cutting) | The one implicit look today: shadow tokens + styles + `--lift` animation | `theme.css`, `Styles/*`, `raised.css` | Built · implicit |
+| 3 | Neumorphic material | Material | (cross-cutting) | The one implicit look today: shadow tokens + styles + `--neu-lift` animation | `theme.css`, `Material/Neu/*`, `raised.css` | Built · implicit |
 | 5 | MorphShape host | Seam | Style↔Engine | The universal `.morph-item` host; identity + `Vars` + context | `Engine/MorphShape.razor` | Built |
 | 6 | Morph-key identity | Seam | Style↔Engine | Cross-system "which element is which" contract across transitions | `[data-morph-key]` (MorphShape/MorphLayout/engine) | Built |
 | 9 | Completion / generation kernel | Primitive | Engine | Interrupt-safe wait on the real animation set (shared by engine + FLIP) | `Engine/PhaseCompletion.cs`, `morph.js` | Built |
@@ -235,21 +237,23 @@ stack (§1).
 (interop dispose guard, disposal cancellation); **plan-target** = the designated refactor point for
 §8; **implicit** = real and shipping, but not yet named/factored as its own unit.
 
-## 8. The material × style axis — shipped, plus remaining edges
+## 8. The per-material style token tree — shipped, plus remaining edges
 
-The material × style refactor is **fully implemented** (`docs/morph-material-style-proposal.md`): the
-material axis, the (material, style) cell model, and per-material timing all shipped. What remains
+The per-material style token model is **fully implemented** (`docs/morph-per-material-styles-plan.md`): the
+material axis, the per-material token tree (each material owning its own style tokens), and per-material
+timing all shipped. What remains
 below is one *by-design limitation* and a couple of *unbuilt future extensions* — nothing required.
 In short:
 
 - **Material axis** *(SHIPPED — proposal phases 1–3 + step 4; see §2.3 system #3)* — the implicit
   Neumorphic material (#3) is now a first-class dimension separate from style: the visual language
-  (Neumorphic, Glass) is chosen independently of the concrete style (Raised, Inset, Cutout — which
-  stay peers, *not* an elevation sub-axis). Each material owns its **style catalog**, **token
-  vocabulary** (a material token tier between Theme and Style), and **appearance animation** (its own
-  enter/exit keyframes — neu animates `--lift`; glass animates opacity + `backdrop-filter` blur). The
+  (Neumorphic, Glass) is chosen independently of the concrete style (neu's Raised/Inset/Cutout,
+  glass's Floaty/Tint/Well — which stay peers, *not* an elevation sub-axis). Each material owns its
+  **style vocabulary** (its own free-form token set — no shared style enum), **token vocabulary** (a
+  material token tier between Theme and Style), and **appearance animation** (its own
+  enter/exit keyframes — neu animates `--neu-lift`; glass animates opacity + `backdrop-filter` blur). The
   unit of implementation is the **per-material style cell** (`.neu-raised`, `.glass-floaty` — disjoint
-  peers); cutout's aperture motion is shared material-neutral structure on `.morph-cutout`.
+  peers); cutout's aperture motion is shared material-neutral structure on `.morph-aperture`.
 - **Per-material timing** *(per-material styles model)* — a style carries its own
   `TransitionDefinition`, so a material's tempo is simply what its tokens declare (e.g. `Glass.Floaty`
   enters slower with a calmer ease than `Neu.Raised`). The earlier `AddMaterialTransition` /

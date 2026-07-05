@@ -1,0 +1,8 @@
+/* Style: Neumorphic · Raised — a panel extruded off the floor (the default surface look). The bevel
+   shadow scales with --neu-lift; the motion that animates it lives in raised.motion.css. */
+.neu-raised {
+    background: var(--surface-fill);
+    box-shadow:
+        calc(var(--neu-lift) * 10px) calc(var(--neu-lift) * 10px) calc(var(--neu-lift) * 22px) var(--shadow-dark),
+        calc(var(--neu-lift) * -9px) calc(var(--neu-lift) * -9px) calc(var(--neu-lift) * 20px) var(--shadow-light);
+}

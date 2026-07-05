@@ -44,7 +44,7 @@
     height: calc(var(--morph-dial-size, 128px) - 48px);
     border-radius: 50%;
     background: var(--surface);
-    box-shadow: var(--morph-shadow-inset);
+    box-shadow: var(--neu-shadow-inset);
     display: grid;
     place-items: center;
     align-content: center;

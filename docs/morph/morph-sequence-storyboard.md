@@ -80,16 +80,16 @@ node opts in by naming the step it belongs to.
 
 ```razor
 <MorphSequence Direction="MorphSequenceDirection.Enter" Steps="@_intro">
-    @* background extrudes first *@
-    <MorphSurface Step="bg" Style="MorphStyle.Inset">@background</MorphSurface>
+    @* background appears first *@
+    <MorphSurface Step="bg" Style="@Neu.Inset">@background</MorphSurface>
 
     @* then the header *@
-    <MorphSurface Step="header" Style="MorphStyle.Raised">@title</MorphSurface>
+    <MorphSurface Step="header" Style="@Neu.Raised">@title</MorphSurface>
 
     @* ...1s gap (declared in the timeline)... then the whole group, lightly scattered *@
     @foreach (var c in cards)
     {
-        <MorphSurface Step="cards" Style="MorphStyle.Raised">@c.Title</MorphSurface>
+        <MorphSurface Step="cards" Style="@Neu.Raised">@c.Title</MorphSurface>
     }
 
     @* no Step → keeps the default random-depth morph *@
@@ -204,13 +204,13 @@ value** of the scripted var. `engine.css:9-17` becomes:
 
 ```css
 .morph-stage[data-phase="enter"] .morph-item,
-.morph-stage[data-phase="rise"]  .morph-item {
+.morph-stage[data-phase="open"]  .morph-item {
     --morph-delay: var(--seq-enter,
         calc(var(--depth, 0) * var(--depth-step, 0ms) + var(--rand, 0) * var(--scatter, 0ms)));
 }
 
 .morph-stage[data-phase="exit"]   .morph-item,
-.morph-stage[data-phase="flatten"] .morph-item {
+.morph-stage[data-phase="close"] .morph-item {
     --morph-delay: var(--seq-exit,
         calc((var(--max-depth, 0) - var(--depth, 0)) * var(--depth-step, 0ms) + var(--rand, 0) * var(--scatter, 0ms)));
 }

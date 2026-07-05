@@ -59,15 +59,15 @@
         -3px -3px 7px var(--shadow-light, rgba(255, 255, 255, 0.95)),
         inset 1px 1px 1px rgba(255, 255, 255, 0.5),
         inset -1.5px -1.5px 2px rgba(166, 143, 108, 0.25);
-    /* --lift-driven, exactly like the engine's .neu-raised (raised.css): every offset/blur is
-       scaled by --lift, so the engine's raise-out keyframe (--lift → 0) flattens this board into
-       the surface for free. --lift defaults to 1 (the @property in morph.bundle's theme.css); it's
+    /* --neu-lift-driven, exactly like the engine's .neu-raised (raised.css): every offset/blur is
+       scaled by --neu-lift, so the engine's raise-out keyframe (--neu-lift → 0) flattens this board into
+       the surface for free. --neu-lift defaults to 1 (the @property in morph.bundle's theme.css); it's
        pinned on .splash__board below. */
     --board-shadow:
-        calc(var(--lift) * 18px) calc(var(--lift) * 18px) calc(var(--lift) * 42px) var(--shadow-dark, rgba(166, 143, 108, 0.72)),
-        calc(var(--lift) * -16px) calc(var(--lift) * -16px) calc(var(--lift) * 38px) var(--shadow-light, rgba(255, 255, 255, 0.95)),
-        inset calc(var(--lift) * 2px) calc(var(--lift) * 2px) calc(var(--lift) * 4px) rgba(255, 255, 255, 0.5),
-        inset calc(var(--lift) * -3px) calc(var(--lift) * -3px) calc(var(--lift) * 7px) rgba(166, 143, 108, 0.18);
+        calc(var(--neu-lift) * 18px) calc(var(--neu-lift) * 18px) calc(var(--neu-lift) * 42px) var(--shadow-dark, rgba(166, 143, 108, 0.72)),
+        calc(var(--neu-lift) * -16px) calc(var(--neu-lift) * -16px) calc(var(--neu-lift) * 38px) var(--shadow-light, rgba(255, 255, 255, 0.95)),
+        inset calc(var(--neu-lift) * 2px) calc(var(--neu-lift) * 2px) calc(var(--neu-lift) * 4px) rgba(255, 255, 255, 0.5),
+        inset calc(var(--neu-lift) * -3px) calc(var(--neu-lift) * -3px) calc(var(--neu-lift) * 7px) rgba(166, 143, 108, 0.18);
     /* ----------------------------------------------------------------------- */
 
     position: fixed;
@@ -93,7 +93,7 @@
      1. the cutout dot runs its custom CLOSE — collapse to a seed, hold, then shut (the mirror of
         its open: see cutout-close-ring in cutout.css) — WHILE the wordmark FADES + SCALES out;
      2. then the board (the background surface) MELTS back to the empty --bg with the engine's
-        raise-out keyframe verbatim — its depth FLATTENS into the surface (--lift → 0) while it
+        raise-out keyframe verbatim — its depth FLATTENS into the surface (--neu-lift → 0) while it
         fades, using Morph's raised exit ease/duration. Identical to any .neu-raised surface exit.
    The #splash background stays --bg throughout, so what's left is the empty screen; splash.js then
    removes the node and the app (whose background is the same --bg) shows through seamlessly. */
@@ -134,7 +134,7 @@
    prefers-reduced-motion shows. Two intro animations run back-to-back: a scale-in at spawn,
    then a travel that glides to centre while growing into this base size. */
 .splash__board {
-    --lift: 1;                 /* engine raised depth (drives --board-shadow); raise-out melts it to 0 */
+    --neu-lift: 1;                 /* engine raised depth (drives --board-shadow); raise-out melts it to 0 */
     width: var(--board-w);
     height: var(--board-h);
     border-radius: var(--board-r);
@@ -227,8 +227,8 @@
     to   { opacity: 1; }
 }
 
-/* The dot: Morph's purple cutout, as a circle. Two layers, ported from
-   src/ABox.Morph/Styles/Cutout/cutout.css — a purple gradient FLOOR and a beveled RING —
+/* The dot: Morph's purple cutout, as a circle. Two layers, ported from the neu cut-out cell
+   src/ABox.Morph/Material/Neu/Styles/Cutout/cutout.css — a purple gradient FLOOR and a beveled RING —
    sized in em so they track the wordmark, on the baseline so the dot reads as a period. */
 .splash__dot {
     /* 0.75em shrinks the whole dot — and its em-based bevel/lip — by 25% in one move, keeping
@@ -269,7 +269,7 @@
         inset -0.03em -0.03em 0.03em rgba(255, 255, 255, 0.4);
 }
 
-/* The raised outer lip around the aperture (cutout-ring::before). */
+/* The raised outer lip around the aperture (aperture-ring::before). */
 .splash__dot-ring::before {
     content: "";
     position: absolute;

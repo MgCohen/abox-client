@@ -10,13 +10,17 @@
    (absolute ms) on the items it scripts; everything else falls through to the default random-depth
    formula — which is the var() FALLBACK here, so an unscripted item computes byte-for-byte what it
    did before the storyboard existed. See docs/morph/morph-sequence-storyboard.md. */
+/* Two leaving phases share the reverse-cascade delay (`exit` = a full swap-out, `close` = the
+   in-place withdraw around an async-load hold); two arriving phases share the forward cascade
+   (`enter` = a full swap-in, `open` = the in-place return). The phase names are material-neutral:
+   each material renders them its own way (neu de-bevels/re-bevels, glass fades). */
 .morph-stage[data-phase="exit"] .morph-item,
-.morph-stage[data-phase="flatten"] .morph-item {
+.morph-stage[data-phase="close"] .morph-item {
     --morph-delay: var(--seq-exit, calc((var(--max-depth, 0) - var(--depth, 0)) * var(--depth-step, 0ms) + var(--rand, 0) * var(--scatter, 0ms)));
 }
 
 .morph-stage[data-phase="enter"] .morph-item,
-.morph-stage[data-phase="rise"] .morph-item {
+.morph-stage[data-phase="open"] .morph-item {
     --morph-delay: var(--seq-enter, calc(var(--depth, 0) * var(--depth-step, 0ms) + var(--rand, 0) * var(--scatter, 0ms)));
 }
 

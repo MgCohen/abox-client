@@ -56,7 +56,7 @@ and order change, animated as one coordinated transition:
 All at once, interrupt-safe. This is the Framer-Motion split made concrete:
 `MorphStage` ≈ `AnimatePresence` (enter/exit), `MorphLayout` ≈ `layout`/`layoutId`
 (reflow + shared-element). Both speak the same appearance vocabulary
-(`--lift`, `raise/inset-in/out`) and the same completion seam.
+(`--neu-lift`, `raise/inset-in/out`) and the same completion seam.
 
 ## What this is NOT (non-goals)
 

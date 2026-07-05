@@ -32,10 +32,10 @@ public abstract class MorphStageBase : ComponentBase, IDisposable
     protected string DataPhase => Phase switch
     {
         MorphPhase.Exiting => "exit",
-        MorphPhase.Flattening => "flatten",
+        MorphPhase.Closing => "close",
         MorphPhase.Pre => "pre",
         MorphPhase.Entering => "enter",
-        MorphPhase.Rising => "rise",
+        MorphPhase.Opening => "open",
         _ => string.Empty,
     };
 
@@ -109,7 +109,7 @@ public abstract class MorphStageBase : ComponentBase, IDisposable
             return;
         }
 
-        if (await RunPhaseAsync(MorphPhase.Rising))
+        if (await RunPhaseAsync(MorphPhase.Opening))
             Settle();
     }
 
@@ -130,7 +130,7 @@ public abstract class MorphStageBase : ComponentBase, IDisposable
             return MorphTransitionOutcome.Completed;
         }
 
-        if (!await RunPhaseAsync(MorphPhase.Flattening))
+        if (!await RunPhaseAsync(MorphPhase.Closing))
             return MorphTransitionOutcome.Superseded;
 
         Phase = MorphPhase.Pre;
@@ -144,7 +144,7 @@ public abstract class MorphStageBase : ComponentBase, IDisposable
         swap();
         ResetDepth();
         await HoldAtEmptyAsync();
-        if (await RunPhaseAsync(MorphPhase.Rising))
+        if (await RunPhaseAsync(MorphPhase.Opening))
             Settle();
         return MorphTransitionOutcome.Completed;
     }
@@ -166,7 +166,7 @@ public abstract class MorphStageBase : ComponentBase, IDisposable
 
     private async Task RecoverAsync()
     {
-        if (await RunPhaseAsync(MorphPhase.Rising))
+        if (await RunPhaseAsync(MorphPhase.Opening))
             Settle();
     }
 

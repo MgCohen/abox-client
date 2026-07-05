@@ -16,16 +16,39 @@ class, motion, and structure — so a style *implies* its material; there is no
 Layout mirrors that split:
 
 ```
-Engine/   the phase machine (MorphStageBase + the two triggers), MorphShape,
-          interop, options, the TransitionDefinition + Rect records
-Surface/  MorphStyle (the style token) + MorphSurface (renders it) + MorphStyleScope
-          (default-style cascade) + Neu / Glass (the per-material token namespaces)
-Styles/   the neu cell CSS (raised/inset/cutout) — sources for the bundle
-Material/ MorphMaterial (the substrate enum) + the mat-* role tokens + glass cell CSS
-Layout/   MorphLayout — the rearrange engine (FLIP + per-item appearance), beside the phase one
-Sequence/ MorphSequence + MorphTimeline — opt-in per-screen storyboard over the phase engine
-wwwroot/  the generated morph.bundle.css (theme + engine + every style, concatenated)
+Engine/    the phase machine (MorphStageBase + the two triggers), MorphShape,
+           interop, options, the TransitionDefinition + Rect records
+Surface/   the material-neutral render API: MorphStyle (+ MorphStructure) + MorphSurface
+           (renders it) + MorphStyleScope (cascade) + aperture.css (the shared Aperture
+           structure primitive: the iris floor/ring frame + open/close motion)
+Material/  one folder per material, each a self-contained package following the SAME
+           template (see below): MorphMaterial (the substrate enum) + Neu/ + Glass/
+Layout/    MorphLayout — the rearrange engine (FLIP + per-item appearance), beside the phase one
+Sequence/  MorphSequence + MorphTimeline — opt-in per-screen storyboard over the phase engine
+wwwroot/   the generated morph.bundle.css (theme + engine + every style, concatenated)
 ```
+
+Each material folder follows one template — `<Name>.cs` (the token namespace, a
+`static partial class`) + `mat-<name>.css` (the Tier-2 role-token seam, plus any
+motion shared across the material's cells) + one folder per style under `Styles/`.
+A style folder holds `<Style>.cs` (its token + own `TransitionDefinition`),
+`<style>.css` (its Tier-3 look) and `<style>.motion.css` (its keyframes +
+`data-phase`/layout triggers + reduced-motion guard):
+
+```
+Material/Neu/     Neu.cs · mat-neu.css
+  Styles/Raised/  Raised.cs · raised.css · raised.motion.css
+  Styles/Inset/   Inset.cs  · inset.css  · inset.motion.css
+  Styles/Cutout/  Cutout.cs · cutout.css              (skins the shared Aperture — no motion of its own)
+Material/Glass/   Glass.cs · mat-glass.css (+ shared glass-in/out keyframes)
+  Styles/Floaty/  Floaty.cs · floaty.css · floaty.motion.css
+  Styles/Tint/    Tint.cs   · tint.css   · tint.motion.css
+  Styles/Well/    Well.cs   · well.css                (skins the shared Aperture)
+```
+
+A style whose `Structure` is `Aperture` (Cutout, Well) skins the shared iris in
+`Surface/aperture.css` and carries no motion file — it *uses* the Aperture primitive,
+the way a flat style uses the plain `.morph-item` host.
 
 ## Setup
 
@@ -48,7 +71,7 @@ Reference the bundled CSS from `index.html` (no JS wiring needed):
 ```
 
 The bundle is a build-time concatenation of every co-located `.css` source: the
-theme (design tokens + the `@property --lift` registration), the engine (stage
+theme (design tokens + the `@property --neu-lift` registration), the engine (stage
 layout), and every style's cell + keyframes + `data-phase` rules. Swap the theme
 tokens without touching the engine.
 
@@ -99,16 +122,18 @@ With no scope and no explicit `Style`, a surface falls back to the library defau
 
 A style is a token plus a CSS cell — no engine code, no DI, no matrix:
 
-1. **Token** — add a `MorphStyle` to the material's namespace (`Neu` / `Glass`, in
-   `Surface/`), carrying its material, name, cell class, its own `TransitionDefinition`
-   (timing/easing; `Vars` emit generic `--enter-dur`/`--exit-dur`/`--scatter`/eases),
-   and `MorphStructure.Cutout` if it needs the aperture frame. A new material is a
-   value on the `MorphMaterial` enum plus its own token class.
-2. **Cell CSS** — the recipe for the token's cell class `.<mat>-<x>`, its `@keyframes`,
-   the phase rules (`.morph-stage[data-phase="exit"|"enter"] .<mat>-<x> { animation: … var(--enter-dur) … }`),
-   and a `prefers-reduced-motion` guard. Cells are disjoint peers — never a compound
-   override of another material's cell. Author it as any `.css` under the project; the
-   build bundles it.
+1. **Token** — add a `MorphStyle` to the material's namespace (`Neu` / `Glass` — a
+   `static partial class`) in its own `Material/<Mat>/Styles/<Style>/<Style>.cs`, carrying
+   its material, name, cell class, its own `TransitionDefinition` (timing/easing; `Vars`
+   emit generic `--enter-dur`/`--exit-dur`/`--scatter`/eases), and `MorphStructure.Aperture`
+   if it needs the shared iris frame. A new material is a value on the `MorphMaterial` enum
+   plus its own `Material/<Mat>/` folder.
+2. **Cell CSS** — co-located in the same style folder: `<style>.css` (the look — the cell
+   class `.<mat>-<x>`) and `<style>.motion.css` (its `@keyframes` + phase rules
+   (`.morph-stage[data-phase="exit"|"enter"] .<mat>-<x> { animation: … var(--enter-dur) … }`)
+   + a `prefers-reduced-motion` guard). An Aperture-based style skips the motion file — it
+   reuses the shared iris in `Surface/aperture.css`. Cells are disjoint peers — never a
+   compound override of another material's cell. The build bundles every `.css`.
 
 That's it — `MorphSurface` reads the token; the gallery (`/styles` in the demo)
 picks it up straight off the `Neu` / `Glass` namespaces.

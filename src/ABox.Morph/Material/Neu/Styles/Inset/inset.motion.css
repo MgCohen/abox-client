@@ -1,33 +1,29 @@
-.neu-inset {
-    background: var(--surface-fill);
-    box-shadow:
-        inset calc(var(--lift) * 5px) calc(var(--lift) * 5px) calc(var(--lift) * 10px) var(--shadow-dark),
-        inset calc(var(--lift) * -5px) calc(var(--lift) * -5px) calc(var(--lift) * 10px) var(--shadow-light);
-}
-
+/* Motion: Neumorphic · Inset — the pressed bevel deepens in / flattens out (drives --neu-lift, plus
+   opacity on a full swap). Same phase/layout triggers as raised; only the keyframes differ.
+   Phases: exit/close leave, enter/open arrive, pre is the loading hold. */
 @keyframes inset-out {
     to {
-        --lift: 0;
+        --neu-lift: 0;
         opacity: 0;
     }
 }
 
 @keyframes inset-in {
     from {
-        --lift: 0;
+        --neu-lift: 0;
         opacity: 0;
     }
 }
 
 @keyframes inset-flatten {
     to {
-        --lift: 0;
+        --neu-lift: 0;
     }
 }
 
 @keyframes inset-up {
     from {
-        --lift: 0;
+        --neu-lift: 0;
     }
 }
 
@@ -41,18 +37,18 @@
     animation-delay: var(--morph-delay);
 }
 
-.morph-stage[data-phase="flatten"] .neu-inset {
+.morph-stage[data-phase="close"] .neu-inset {
     animation: inset-flatten var(--exit-dur) var(--exit-ease) both;
     animation-delay: var(--morph-delay);
 }
 
-.morph-stage[data-phase="rise"] .neu-inset {
+.morph-stage[data-phase="open"] .neu-inset {
     animation: inset-up var(--enter-dur) var(--enter-ease) both;
     animation-delay: var(--morph-delay);
 }
 
 .morph-stage[data-phase="pre"] .neu-inset {
-    --lift: 0;
+    --neu-lift: 0;
 }
 
 .morph-stage[data-phase="exit"] .neu-inset > *:not(.morph-item):not(.morph-custom) {
@@ -65,7 +61,7 @@
     animation-delay: calc(var(--morph-delay) + var(--enter-dur) * (1 - var(--content-trail)));
 }
 
-/* Layout transition — see raised.css for the rationale (per-item trigger, reused keyframes). */
+/* Layout transition — see Material/Neu/Styles/Raised/raised.motion.css for the rationale. */
 .morph-item-enter .neu-inset {
     animation: inset-in var(--enter-dur) var(--enter-ease) both;
     animation-delay: var(--morph-delay, 0ms);

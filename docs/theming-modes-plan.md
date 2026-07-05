@@ -47,10 +47,10 @@ not a token swap. See §9.
 ## 3. Prerequisite: the one token gap dark mode exposes
 
 The cut-out's nested-surface reset hard-codes the **light** neumorphic pair
-([`cutout.css`](../src/ABox.Morph/Styles/Cutout/cutout.css):42-43):
+([`cutout.css`](../src/ABox.Morph/Material/Neu/Styles/Cutout/cutout.css):15-16):
 
 ```css
-.cutout-floor .neu-raised > *, .cutout-floor .neu-inset > * {
+.aperture-floor .neu-raised > *, .aperture-floor .neu-inset > * {
     --shadow-dark: rgba(166,143,108,.72);   /* light surface pair, literal */
     --shadow-light: rgba(255,255,255,.95);
 }
@@ -72,7 +72,7 @@ pair as its own tokens, default `--shadow-*` to them, and have the reset referen
     --shadow-light: var(--surface-shadow-light);
 }
 /* cutout reset now follows the mode: */
-.cutout-floor .neu-raised > *, .cutout-floor .neu-inset > * {
+.aperture-floor .neu-raised > *, .aperture-floor .neu-inset > * {
     --shadow-dark:  var(--surface-shadow-dark);
     --shadow-light: var(--surface-shadow-light);
 }
@@ -206,7 +206,7 @@ one; 3–5 are the mechanism; 6 locks it.
   `ThemeService` can carry an open-ended mode name; the switch UI lists whatever themes exist.
 - **Does NOT generalise (paradigm changes):** glassmorphism changes the *surface mechanism*
   (translucency + `backdrop-filter`), not token values. That is a new Morph **style slice**
-  (`Styles/Glass/{MorphGlass.razor, glass.css, GlassStyle.cs}` + a `MorphStyle.Glass`), orthogonal
+  (`Material/Glass/*` — `Glass.cs` + `mat-glass.css` + the `floaty/tint/well.css` cells, with `Glass.*` tokens), orthogonal
   to modes. Don't try to express it as a `data-theme`.
 - Keep the rule from the architecture overview: a mode is **data** (a token set), enforced by the
   bundle glob and the token contract — adding the Nth mode touches only its one file.

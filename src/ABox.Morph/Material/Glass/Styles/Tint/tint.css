@@ -1,0 +1,19 @@
+/* Style: Glass · Tint — an accent-tinted, sheened pane.
+   A clearer, thinner cousin of Floaty: the accent bleeds into the frost, a diagonal specular sheen
+   runs across the top-left, and an inner accent glow replaces Floaty's drop shadow — so it sits flush
+   rather than floating. color-mix keeps the tint theme-adaptive (the target is Chromium — WebView2 /
+   web / demo). Shares glass's frost-in/out motion (keyframes in mat-glass.css), triggered in
+   tint.motion.css. */
+.glass-tint {
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.03) 42%),
+        color-mix(in srgb, var(--accent) 24%, var(--glass-fill));
+    -webkit-backdrop-filter: blur(calc(var(--surface-blur) * 0.6));
+    backdrop-filter: blur(calc(var(--surface-blur) * 0.6));
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--glass-edge));
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.5),
+        inset 0 0 26px color-mix(in srgb, var(--accent) 20%, transparent);
+    color: var(--glass-text);
+    --text-muted: rgba(243, 241, 255, 0.7);
+}

@@ -2,13 +2,13 @@
 
 @* The single surface entry point: renders a MorphStyle token onto the MorphShape host. The token
    carries its material, look (cell class), motion (transition vars) and structure — one axis, the
-   material is implied. A cut-out style renders the aperture frame (floor + ring); a flat style
-   renders its children directly. *@
+   material is implied. An Aperture-structure style renders the iris frame (floor + ring); a flat
+   style renders its children directly. *@
 <MorphShape Class="@HostClass" Material="Resolved.Material" Vars="@Resolved.Transition.Vars" Step="@Step">
-    @if (Resolved.Structure == MorphStructure.Cutout)
+    @if (Resolved.Structure == MorphStructure.Aperture)
     {
-        <div class="@($"cutout-floor {Class}")">@ChildContent</div>
-        <div class="cutout-ring"></div>
+        <div class="@($"aperture-floor {Class}")">@ChildContent</div>
+        <div class="aperture-ring"></div>
     }
     else
     {
@@ -32,10 +32,10 @@
 
     private MorphStyle Resolved => Style ?? CascadedStyle ?? Neu.Raised;
 
-    // A cut-out adds the material-neutral `morph-cutout` structure class (the aperture motion lives on
-    // it); a flat surface carries only its cell class. `Class` is stamped on the host either way — and
-    // additionally on the floor for a cut-out, matching the pre-token markup byte-for-byte.
-    private string HostClass => Resolved.Structure == MorphStructure.Cutout
-        ? $"morph-cutout {Resolved.CellClass} {Class}"
+    // An Aperture style adds the material-neutral `morph-aperture` structure class (the iris motion,
+    // in Surface/aperture.css, lives on it); a flat surface carries only its cell class. `Class` is
+    // stamped on the host either way — and additionally on the floor for an aperture.
+    private string HostClass => Resolved.Structure == MorphStructure.Aperture
+        ? $"morph-aperture {Resolved.CellClass} {Class}"
         : $"{Resolved.CellClass} {Class}";
 }

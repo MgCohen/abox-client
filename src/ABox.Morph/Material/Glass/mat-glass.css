@@ -1,0 +1,50 @@
+/* Material: Glass — a translucent, backdrop-blurred frosted pane.
+ *
+ * The second Morph material (docs/morph-per-material-styles-plan.md). Glass owns its OWN styles, one
+ * folder each under Styles/ (mirroring Material/Neu/): Floaty (a floating pane), Tint (an
+ * accent-tinted pane), and Well (a frosted floor that skins the shared Aperture) — not a re-skin of
+ * neu's raised/inset/cutout. A style belongs to one material, so these cells never land on the same
+ * element as a `.neu-*` cell and never fight on specificity: no `!important`, no compound reach-arounds.
+ *
+ * This file is the material SEAM: (Tier 2) the `.mat-glass` role-token bindings, plus the SHARED
+ * motion keyframes (glass-in / glass-out) the flat-glass cells reuse. Where neu gives each style its
+ * own keyframes (raise-* / inset-*), glass has one frost-in/out shared across floaty + tint, so it
+ * lives here on the material rather than in a style's motion file. (Well's motion is the shared
+ * Aperture iris in Surface/aperture.css — no glass keyframe of its own.)
+ *
+ * Palette values are theme tokens (`--glass-*`, theme.css / theme.dark.css), so dark mode is a token
+ * swap, like neu. */
+
+/* ── Tier 2 — bind the shared surface role tokens from the glass palette ──────
+   A role token earns its place when more than one cell reads it: `--surface-fill` and
+   `--surface-blur` are both consumed by glass-floaty AND glass-well, so the seam carries them.
+   The glass-only inputs (rim, edge, depth, text) have a single consumer each, so routing them
+   through a `--surface-*` alias would be indirection with no second reader — the cells read those
+   straight from the palette. */
+.mat-glass {
+    --surface-fill: var(--glass-fill);
+    --surface-blur: var(--glass-blur);
+}
+
+/* ── Shared motion — the glass enter/exit form (used by floaty.css + tint.css) ──
+   Opacity + backdrop blur + a small settle scale. No `--neu-lift`: glass has no neumorphic shadow to
+   grow, so "appearing" is the frost resolving in, not a bevel lifting. The `both` fill with only a
+   `from`/`to` keyframe animates to/from the element's own settled blur, so it tracks `--surface-blur`
+   without restating it. */
+@keyframes glass-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+        -webkit-backdrop-filter: blur(0);
+        backdrop-filter: blur(0);
+    }
+}
+
+@keyframes glass-out {
+    to {
+        opacity: 0;
+        transform: scale(0.97);
+        -webkit-backdrop-filter: blur(0);
+        backdrop-filter: blur(0);
+    }
+}

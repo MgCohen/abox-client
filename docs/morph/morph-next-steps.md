@@ -41,9 +41,9 @@ interchangeable:
   `MorphSurface → MorphShape` (MorphSurface renders a style token directly). `MorphShape`
   (`Engine/MorphShape.razor`) makes the element **participate in the animation stage**: it
   calls `Stage?.Report()`, emits `--depth` / `--rand`, and wraps content in a `.morph-item`
-  div. Its shadow (`.neu-raised` / `.neu-inset`, in `Styles/Raised/raised.css` /
-  `Styles/Inset/inset.css`) is **large-scale and animated** — every offset is
-  `calc(var(--lift) * Npx)`, where `--lift` is a registered `@property` animated 1→0 during
+  div. Its shadow (`.neu-raised` / `.neu-inset`, in `Material/Neu/Styles/Raised/raised.css` /
+  `Material/Neu/Styles/Inset/inset.css`) is **large-scale and animated** — every offset is
+  `calc(var(--neu-lift) * Npx)`, where `--neu-lift` is a registered `@property` animated 1→0 during
   enter/exit. Resting raised ≈ `10/10/22`px; inset ≈ `5/5/10`px.
 
 - **Control atoms** — `MorphButton`, `MorphChip` do **not** compose the surface
@@ -131,7 +131,7 @@ Tokens in `Theme/theme.css` — **unregistered** custom properties (plain `--x: 
 
 ```css
 /* theme.css :root — canonical control-atom bevels. Distinct from the staged .neu-*
-   surfaces, which are larger and --lift-animated. Two raised scales (a deliberate
+   surfaces, which are larger and --neu-lift-animated. Two raised scales (a deliberate
    element-size gradient: buttons read heavier than chips); one inset. */
 --morph-shadow-raised:    4px 4px 10px var(--shadow-dark), -4px -4px 10px var(--shadow-light);
 --morph-shadow-raised-sm: 3px 3px 7px  var(--shadow-dark), -3px -3px 7px  var(--shadow-light);
@@ -155,13 +155,13 @@ Migrate consumers (`D` = `var(--shadow-dark)`, `L` = `var(--shadow-light)`):
 
 **Leave untouched (documented exceptions — do NOT fold in):**
 
-- **Staged `.neu-raised` / `.neu-inset`** (`raised.css` / `inset.css`) — `--lift`-animated, a
+- **Staged `.neu-raised` / `.neu-inset`** (`raised.css` / `inset.css`) — `--neu-lift`-animated, a
   larger scale than controls; `.neu-raised` is intentionally **asymmetric** (`10/10/22` dark vs
   `-9/-9/20` light). Sharing a source with control tokens would be artificial and risks
   flattening that asymmetry.
 - **`.morph-button-primary:active`** (`button.css`) — one-off single-layer black tint
   (`inset 3/3/8 rgba(0,0,0,0.28)`), not in the `D`/`L` family. Give it a named token only if reused.
-- **Cutout layers** (`Styles/Cutout/cutout.css`) — bespoke deep-bevel art, non-neumorphic colors.
+- **Cutout layers** (`Material/Neu/Styles/Cutout/cutout.css`) — bespoke deep-bevel art, non-neumorphic colors.
 
 **Gate:** `dotnet test` green. PR-A baseline diff is empty **except** the dial-well's intentional
 ≤1px shadow change — re-accept the baseline (`npm run test:update`) with that single delta

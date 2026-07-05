@@ -64,7 +64,7 @@ public partial class MorphLayout<TItem, TKey> : IDisposable
 
         // Decide phases purely (LayoutPlan), then realize each step into an Entry: newcomers/movers
         // get their TItem; leavers reuse the live entry but stay mounted, pinned out of flow at their
-        // FIRST box, so survivors can FLIP into the freed cell while the leaver melts in place.
+        // FIRST box, so survivors can FLIP into the freed cell while the leaver plays its exit in place.
         var byKey = desired.ToDictionary(KeyOf);
         var liveByKey = _rendered.Where(e => e.Phase != ItemPhase.Leave).ToDictionary(e => e.Key);
 
@@ -136,7 +136,7 @@ public partial class MorphLayout<TItem, TKey> : IDisposable
         _ => string.Empty,            // Move only translates (FLIP); Idle is at rest
     };
 
-    // Z-order: move > enter > leave > idle, so movers glide over melting leavers and incomers
+    // Z-order: move > enter > leave > idle, so movers glide over exiting leavers and incomers
     // cover them. Survivors are over-tiered as movers for the whole transition (a non-moving one
     // sitting at z:3 is harmless); Blazor owns z-index end to end, so it clears at settle.
     private static string HostStyle(Entry entry) => entry.Phase switch

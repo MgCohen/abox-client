@@ -1,0 +1,67 @@
+/* Motion: Glass · Tint — the flat-glass frost-in/out (shared keyframes glass-in / glass-out in
+   mat-glass.css) on the same phase/layout selectors as Floaty; this file is only Tint's triggers. */
+.morph-stage[data-phase="exit"] .glass-tint {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: calc(var(--morph-delay) + var(--shell-hold, 0ms));
+}
+
+.morph-stage[data-phase="enter"] .glass-tint {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="close"] .glass-tint {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="open"] .glass-tint {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="pre"] .glass-tint {
+    opacity: 0;
+}
+
+.morph-item-enter .glass-tint {
+    animation: glass-in var(--enter-dur) var(--enter-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+.morph-item-exit .glass-tint {
+    animation: glass-out var(--exit-dur) var(--exit-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+.morph-stage[data-phase="exit"] .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-out calc(var(--exit-dur) * var(--content-lead)) var(--exit-ease) both;
+    animation-delay: var(--morph-delay);
+}
+
+.morph-stage[data-phase="enter"] .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-in calc(var(--enter-dur) * var(--content-trail)) var(--enter-ease) both;
+    animation-delay: calc(var(--morph-delay) + var(--enter-dur) * (1 - var(--content-trail)));
+}
+
+.morph-item-enter .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-in calc(var(--enter-dur) * var(--content-trail)) var(--enter-ease) both;
+    animation-delay: calc(var(--morph-delay, 0ms) + var(--enter-dur) * (1 - var(--content-trail)));
+}
+
+.morph-item-exit .glass-tint > *:not(.morph-item):not(.morph-custom) {
+    animation: morph-content-out calc(var(--exit-dur) * var(--content-lead)) var(--exit-ease) both;
+    animation-delay: var(--morph-delay, 0ms);
+}
+
+/* Reduced-motion — tint owns its frost motion, so kill its keyframes here. */
+@media (prefers-reduced-motion: reduce) {
+    .morph-stage .glass-tint,
+    .morph-stage .glass-tint > *:not(.morph-item),
+    .morph-item-enter .glass-tint,
+    .morph-item-exit .glass-tint,
+    .morph-item-enter .glass-tint > *:not(.morph-item),
+    .morph-item-exit .glass-tint > *:not(.morph-item) {
+        animation: none !important;
+    }
+}
