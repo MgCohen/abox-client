@@ -2,8 +2,11 @@
    in the band; .morph-dial-well is the inset centre holding the number. */
 .morph-dial {
     position: relative;
-    /* Slot-aware cap: never wider than 80% of the nearest container (80cqw), so a dial can't
-       overflow a tight cell; the centre well derives from the same effective size below. */
+    /* Slot-aware cap: never wider than 80% of the nearest CONTAINER (80cqw) — the panel/host the
+       dial sits in, per the containers.css roster. NB a MorphGrid cell is not a container: inside a
+       bare grid this measures the grid host (the full grid), so the cap does NOT protect a tight
+       cell — put the dial in a Panel/`.morph-container` when the cell is the slot that matters.
+       The centre well derives from the same effective size below. */
     --_dial: min(var(--morph-dial-size, 128px), 80cqw);
     width: var(--_dial);
     height: var(--_dial);

@@ -53,7 +53,7 @@
    effective size to the tap target (proportions ~ the platform switch) and the knob follows.
    max(), not assignment: a consumer's token override still wins when it's larger. */
 @media (pointer: coarse) {
-    .morph-toggle {
+    .morph-toggle:not(.morph-control-dense) {
         --_tw: max(var(--morph-toggle-width, 48px), 72px);
         --_th: max(var(--morph-toggle-height, 26px), var(--tap-min, 44px));
     }

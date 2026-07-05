@@ -55,13 +55,15 @@ body {
     padding: var(--page-pad, 24px);
 }
 
-/* Page vertical rhythm lives at the layout level — the stage owns the spacing between
-   top-level blocks, so no base component carries an external margin. */
-.morph-stage {
-    --flow-gap: 28px;
+/* Page vertical rhythm lives at the layout level — the app-owned `.page` class (stamped on the
+   route stage via MorphRouteStage's Class, same pattern as the demo shell) owns the spacing
+   between top-level blocks, so no base component carries an external margin. App rhythm on an
+   app class: the library's `.morph-stage` is structural and stays unstyled here. */
+.page {
+    --flow-gap: var(--morph-space-2xl);
 }
 
-.morph-stage > * + * {
+.page > * + * {
     margin-top: var(--flow-gap);
 }
 

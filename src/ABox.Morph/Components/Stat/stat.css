@@ -22,7 +22,9 @@
 }
 
 /* Tight slot — the value type is already fluid (--morph-stat-size, theme.css); in a genuinely
-   tight container the tile also gives back padding so the number keeps the room. */
+   tight CONTAINER the tile also gives back padding so the number keeps the room. NB this queries
+   the nearest container (panel/host), not a MorphGrid cell — cells aren't containers, so a stat in
+   a tight grid cell keeps its wide padding unless the cell holds a Panel/`.morph-container`. */
 @container (max-width: 220px) {
     .morph-stat {
         padding: var(--morph-space-sm);

@@ -1,6 +1,7 @@
 // Viewport band watcher for ViewportProvider (Core/Viewport). THE definition of the band edges —
-// 600 / 960 — mirroring the CSS convention (MorphGrid's container-query steps, the shell's one
-// @media). Invokes .NET only when the BAND changes, never per resize event.
+// 600 / 960 — mirroring the shell's @media convention. (MorphGrid's container-query steps are
+// deliberately different: content-driven 900/640/420 against the grid's own box, not the
+// viewport.) Invokes .NET only when the BAND changes, never per resize event.
 const COMPACT_MAX = 600;
 const MEDIUM_MAX = 960;
 
