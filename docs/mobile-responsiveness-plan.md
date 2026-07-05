@@ -179,6 +179,91 @@ hand-rolled row for `MorphGrid`/`MorphSegmentedRow`, use `--space-*`). If a page
 Each PR is independently revertable; nothing blocks feature work; every PR after #2 lands against
 the probe.
 
+### Per-PR briefs — scope and acceptance criteria
+
+Each brief is written so a session can pick the PR up cold: the WP sections above hold the
+file-by-file change details; the brief fixes the boundary (what's in, what's explicitly not) and
+the criteria that gate the merge.
+
+**PR 1 — Layout tokens + shell frame** (WP-1 + WP-5 CSS)
+
+- In: the token block in `theme.css`; touch floor + `.morph-control-dense` opt-out in
+  `controls.css`; component defaults switched to consume tokens (panel/header/stat pads, card
+  gaps); `.shell`/topbar/`.page-head` on the frame tokens + the one shell `@media (max-width:
+  600px)`; `.btn-row`/`.row` wrap; viewport-meta audit of the three heads' `index.html` +
+  `welcome.css` token audit.
+- Not in: no `container-type` anywhere, no `@container` rules, no new components, no markup
+  changes beyond the meta tags.
+- Accept when: (a) rendered UI at desktop width is pixel-identical or imperceptibly different
+  (tokens replaced equal values); (b) at 390px the shell shows no horizontal overflow on
+  projects + inbox; (c) all interactive controls ≥ 44px on a touch profile, dense opt-out
+  demonstrated somewhere real; (d) `dotnet build ABox.Client.slnx` clean; (e) the Morph demo
+  visual baseline (`npm test`, the `visual:` spec) unchanged or intentionally re-accepted.
+
+**PR 2 — Phone-viewport probe** (WP-6)
+
+- In: `specs/mobile-viewport.spec.mjs` (390×844, touch): per-page no-horizontal-overflow
+  assertion, `.morph-control` tap-floor assertion, narrow `toHaveScreenshot` baselines; a
+  narrow project/profile in `playwright.config.mjs`; client-screen stage gated on `:5179` like
+  the existing probes.
+- Not in: fixing what it finds. Known-broken screens get `test.fail()` annotations (expected
+  failures) — that annotated list IS PR 6's checklist and must appear in the PR description.
+- Accept when: (a) suite runs green locally with the expected-failure annotations in place;
+  (b) existing animation specs untouched and green; (c) baselines committed; (d) the PR
+  description enumerates every `test.fail()` with a one-line symptom.
+
+**PR 3 — The container vocabulary** (WP-2)
+
+- In: `Theme/containers.css` (`.morph-container`, header comment = the contract: spacing
+  ownership, context rescoping, queryability, atom/container roster); wired into the bundle the
+  same way `controls.css` is; `.morph-item-host`, `.morph-panel`, `.aperture-floor` join;
+  stage gets `container-name: stage`. Card/Panel pads move to `--space-*` if PR 1 didn't
+  already.
+- Not in: zero `@container` rules — this PR only *creates* containers, nothing queries them yet.
+  No atom touches (Chip/Button/Avatar/Circle/Stat/Dial/Image unchanged).
+- Accept when: (a) full Playwright suite green — FLIP/leaver/aperture specs are the gate, this
+  is the containment-vs-engine risk check; (b) desktop visuals unchanged (`visual:` baseline);
+  (c) PR 2's probe results unchanged (containers alone must not shift layout); (d) grep
+  confirms no `container-type` landed on any atom.
+
+**PR 4 — Component narrow forms** (WP-3)
+
+- In: `grid.css` breakpoints → `@container stage (…)` (keep `@media` fallback one release,
+  marked with a removal TODO); Header column form ≤480px container width; Stat tighten
+  ≤220px; Dial `min(…, 80cqw)` cap; `.morph-card-foot { flex-wrap: wrap; }`; demo page(s)
+  exercising each narrow form so the probe sees them.
+- Not in: new components; client-page edits.
+- Accept when: (a) each narrow form has a probe baseline at 390px (Grid collapsed, Header
+  stacked, Dial capped); (b) a grid inside a narrow *pane* on a wide viewport also collapses —
+  the container-vs-viewport win, demonstrated in the demo; (c) desktop baselines unchanged;
+  (d) some PR 2 `test.fail()` annotations flip to passing and are removed in this PR.
+
+**PR 5 — SegmentedRow + ViewportInfo** (WP-4)
+
+- In: `Components/SegmentedRow/` (razor + css: single-row `overflow-x: auto`, scroll-snap,
+  edge-fade mask, hidden scrollbar, keyboard focus scrolls into view); demo page section;
+  `Core/Viewport/` in `ABox.Client.Ui` (`ViewportBand.cs`, collocated `viewport.js` with
+  matchMedia listeners at 600/960, `ViewportProvider.razor`, wired in `MainLayout.razor`);
+  band edges asserted equal to the CSS convention in one place (constant + comment).
+- Not in: retrofitting existing screens (PR 6); any Morph component consuming `ViewportInfo`
+  (Morph stays CSS-adaptive).
+- Accept when: (a) SegmentedRow demo passes the probe (no overflow, tap floor) and has narrow +
+  wide baselines; (b) `ViewportProvider` re-renders subscribers only on band *change* (log/assert
+  in a quick interop test or demo counter); (c) `dotnet test` (ArchTests) green — new folder
+  respects layering; (d) house rule documented on the provider's doc-comment.
+
+**PR 6 — Page sweep + convention docs** (WP-7 + WP-8)
+
+- In: fix every remaining `test.fail()` from the probe on real screens (projects, inbox,
+  command center) using **only** tokens + composition (MorphGrid/SegmentedRow/`--space-*`;
+  `ViewportInfo` where the swap is structural); Morph README + `morph-systems-overview.md`
+  convention section; the one-line CLAUDE.md pointer.
+- Not in: spikes (`Screens/Spikes/*` stay out of scope); new patterns — if a page can't be
+  fixed by composition, stop and promote the pattern into Morph as its own follow-up instead.
+- Accept when: the Definition of done below holds in full — probe green with zero expected
+  failures, zero viewport `@media` in `src/ABox.Morph/Components/*`, animation suite green,
+  and no page-local responsive CSS was added.
+
 ## Deferred (declared now so they aren't re-litigated)
 
 - **Header action-overflow ⋯ menu** — needs a Morph menu/popover primitive first; wrapping
