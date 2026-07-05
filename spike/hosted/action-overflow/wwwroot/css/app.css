@@ -55,9 +55,20 @@ body {
 .ov-slot-resize { resize: horizontal; overflow: hidden; min-width: 240px; }
 
 /* The header adoption case: the actions slot must be allowed to shrink for the row to have
-   anything to measure — MorphHeader's default is content-sized (flex: 0 0 auto). This is the
-   one real adoption question the spike surfaces; noted in the research memo's open questions. */
-.ov-header-demo .morph-header-actions { flex: 1 1 auto; min-width: 0; }
+   anything to measure — MorphHeader's default is content-sized (flex: 0 0 auto). Two rules, both
+   load-bearing, and both gated to the header's ROW form (above its 480px stack point — the slot
+   carries .morph-container so that narrow form actually engages here):
+   • the TEXT block is pinned (0 0 auto) so the flex algorithm can never crush it into wrapping —
+     otherwise squeezing the header grows it VERTICALLY (subtitle wraps) instead of collapsing
+     actions into the menu;
+   • the actions slot gets a DEFINITE basis (1 1 0) — exactly the remainder. A content-derived
+     basis (auto) is circular with the row it contains and fights the fit engine. (In the stacked
+     column form these must NOT apply — a 0 basis there would be a zero HEIGHT.)
+   This is the adoption recipe for the real MorphActionRow; noted in the research memo. */
+@container (width > 480px) {
+    .ov-header-demo .morph-header-text { flex: 0 0 auto; }
+    .ov-header-demo .morph-header-actions { flex: 1 1 0; min-width: 0; }
+}
 .ov-header-demo .ov-row { justify-content: flex-end; }
 
 /* ---- the overflow row (pairs with overflow.js) ------------------------------------------ */

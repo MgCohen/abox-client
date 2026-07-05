@@ -44,7 +44,11 @@
         The adoption target — a header's trailing actions. Drag the handle at the panel's
         bottom-right corner.
     </p>
-    <div class="ov-slot ov-slot-resize ov-header-demo">
+    @* morph-container: the slot is a real queryable container, so MorphHeader's own @container
+       narrow form engages — below 480px the header stacks (text over a full-width actions row)
+       and the overflow engine keeps working inside whichever form is active. Without it the
+       pinned action + ⋯ would clip once the text block's natural width eats the whole slot. *@
+    <div class="ov-slot ov-slot-resize ov-header-demo morph-container">
         <MorphHeader Title="Thread" Subtitle="12 messages · updated just now">
             <Actions>
                 <OverflowRow Actions="_headerActions" OnInvoke="Log" />
