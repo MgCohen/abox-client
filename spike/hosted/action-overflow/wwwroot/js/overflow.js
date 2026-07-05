@@ -60,20 +60,23 @@ export function attach(row, dotnet) {
     if (total <= avail) {
       visible = new Set(all.map((i) => i.id)); // everything fits — no trigger, no reservation
     } else {
-      // Reserve the ⋯ trigger, then take items by priority: pinned always win (in DOM order),
+      // Reserve the ⋯ trigger, then take items by priority: pinned first (in DOM order), then
       // the rest in DOM order until the first one that doesn't fit — no gap-filling with later
-      // smaller items, which would visually reorder the row.
+      // smaller items, which would visually reorder the row. Pinned is a PRIORITY, not physics:
+      // a pinned action that can't fit the budget collapses too — nothing ever paints clipped.
+      // The floor is the ⋯ trigger alone (its slot minimum lives in CSS).
       let budget = avail - state.moreWidth - gap;
       visible = new Set();
       let used = 0;
+      const fits = (i) => used + width(i.id) + (visible.size ? gap : 0) <= budget;
       const take = (i) => {
         used += width(i.id) + (visible.size ? gap : 0);
         visible.add(i.id);
       };
-      for (const i of all) if (i.pinned) take(i);
+      for (const i of all) if (i.pinned && fits(i)) take(i);
       for (const i of all) {
         if (i.pinned) continue;
-        if (used + width(i.id) + (visible.size ? gap : 0) > budget) break;
+        if (!fits(i)) break;
         take(i);
       }
     }

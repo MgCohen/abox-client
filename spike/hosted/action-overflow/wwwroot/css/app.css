@@ -54,20 +54,27 @@ body {
 
 .ov-slot-resize { resize: horizontal; overflow: hidden; min-width: 240px; }
 
-/* The header adoption case: the actions slot must be allowed to shrink for the row to have
-   anything to measure — MorphHeader's default is content-sized (flex: 0 0 auto). Two rules, both
-   load-bearing, and both gated to the header's ROW form (above its 480px stack point — the slot
-   carries .morph-container so that narrow form actually engages here):
-   • the TEXT block is pinned (0 0 auto) so the flex algorithm can never crush it into wrapping —
-     otherwise squeezing the header grows it VERTICALLY (subtitle wraps) instead of collapsing
-     actions into the menu;
-   • the actions slot gets a DEFINITE basis (1 1 0) — exactly the remainder. A content-derived
-     basis (auto) is circular with the row it contains and fights the fit engine. (In the stacked
-     column form these must NOT apply — a 0 basis there would be a zero HEIGHT.)
+/* The header adoption case — the header holds ONE line at every width; it never wraps, stacks,
+   or lets a button paint clipped. The squeeze cascade, in priority order:
+     1. actions collapse into the ⋯ menu (the engine's job), down to just the ⋯ trigger;
+     2. only then the TEXT truncates with ellipsis.
+   The flex encoding: the actions slot has a DEFINITE zero basis — it is "exactly the remainder
+   after the text", floored at a ⋯-sized minimum. A content-derived basis (auto) is circular with
+   the row it contains: the slot then refuses to shrink below its buttons, the engine measures
+   that un-shrunk width, decides everything fits, and the surplus paints clipped instead of
+   collapsing. The text block shrinks only into the ellipsis stage because the actions slot,
+   at basis 0, has already given up everything above its floor.
    This is the adoption recipe for the real MorphActionRow; noted in the research memo. */
-@container (width > 480px) {
-    .ov-header-demo .morph-header-text { flex: 0 0 auto; }
-    .ov-header-demo .morph-header-actions { flex: 1 1 0; min-width: 0; }
+.ov-header-demo .morph-header { flex-wrap: nowrap; } /* the wrap fallback is what the engine replaces */
+.ov-header-demo .morph-header-text { flex: 0 1 auto; min-width: 0; }
+.ov-header-demo :is(.morph-header-title, .morph-header-sub) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ov-header-demo .morph-header-actions {
+    flex: 1 0 0;
+    min-width: calc(var(--tap-min, 44px) + var(--space-2, 8px)); /* room for the ⋯ trigger alone */
 }
 .ov-header-demo .ov-row { justify-content: flex-end; }
 
