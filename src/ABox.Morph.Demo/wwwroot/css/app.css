@@ -16,8 +16,8 @@ body {
 
 .shell {
     max-width: 1080px;
-    margin: 32px auto;
-    padding: 24px;
+    margin: var(--morph-space-2xl) auto;
+    padding: var(--morph-space-xl);
 }
 
 /* Page vertical rhythm lives HERE, at the layout level — the stage owns the spacing between
@@ -66,21 +66,21 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 24px;
+    margin-bottom: var(--morph-space-xl);
 }
 
 .nav {
     font-size: 14px;
     display: flex;
     flex-wrap: wrap;   /* 8 tabs must wrap on narrow viewports, not run off the right edge */
-    gap: 6px;
+    gap: var(--morph-space-xs);
 }
 
 .nav a {
     color: var(--text-muted);
     text-decoration: none;
     font-weight: 600;
-    padding: 6px 12px;
+    padding: var(--morph-space-xs) var(--morph-space-sm);
     border-radius: 10px;
 }
 
@@ -92,12 +92,12 @@ body {
 
 .page-head {
     border-radius: 20px;
-    padding: 18px 24px;
+    padding: var(--morph-space-md) var(--morph-space-xl);
 }
 
 .page-title {
     font-size: 26px;
-    margin: 0 0 4px;
+    margin: 0 0 var(--morph-space-2xs);
 }
 
 .page-sub {
@@ -114,11 +114,11 @@ body {
 
 .section-head {
     border-radius: 16px;
-    padding: 12px 18px;
+    padding: var(--morph-space-sm) var(--morph-space-lg);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--morph-space-sm);
 }
 
 .section-head .section {
@@ -133,11 +133,24 @@ body {
     margin: 0;
 }
 
-/* layout helpers */
+/* Layout helpers. Every gap reads a spacing-scale step (theme.css) — compose a screen by picking
+   a helper + gap step, never a hand-tuned literal. `.stack` is the vertical-rhythm primitive (the
+   `.morph-stage` flow rhythm, but opt-in on any wrapper); set its step with `style="--stack-gap: …"`
+   or the `.stack-sm` / `.stack-lg` modifiers. */
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stack-gap, var(--morph-space-md));
+}
+
+.stack-sm { --stack-gap: var(--morph-space-sm); }
+.stack-lg { --stack-gap: var(--morph-space-lg); }
+.stack-xl { --stack-gap: var(--morph-space-xl); }
+
 .grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 18px;
+    gap: var(--morph-space-lg);
 }
 
 .grid-3 {
@@ -147,26 +160,26 @@ body {
 .row {
     display: flex;
     flex-wrap: wrap;   /* button / chip / avatar groups wrap on narrow viewports */
-    gap: 14px;
+    gap: var(--morph-space-md);
     align-items: center;
 }
 
 .row.dial-row {
     flex-wrap: wrap;
-    row-gap: 18px;
+    row-gap: var(--morph-space-lg);
 }
 
 .col {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--morph-space-xs);
 }
 
 .spread {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: var(--morph-space-md);
 }
 
 .wide {
@@ -177,7 +190,7 @@ body {
 .layout-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
+    gap: var(--morph-space-lg);
     align-items: start;
 }
 
@@ -197,7 +210,7 @@ body {
 .hero-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
+    gap: var(--morph-space-md);
     align-items: start;
 }
 
@@ -210,43 +223,44 @@ body {
     justify-content: center;
 }
 
-/* shape variants — size + silhouette */
+/* shape variants — size + silhouette. Padding steps down card → inner → leaf on the scale
+   (xl → lg → md) so nesting reads as a depth gradient. */
 .card {
     border-radius: 24px;
-    padding: 24px;
+    padding: var(--morph-space-xl);
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--morph-space-md);
 }
 
 .inner {
     border-radius: 18px;
-    padding: 18px;
+    padding: var(--morph-space-lg);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--morph-space-sm);
 }
 
 .leaf {
     border-radius: 14px;
-    padding: 14px;
+    padding: var(--morph-space-md);
     font-size: 13px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--morph-space-sm);
 }
 
 .tile {
     border-radius: 18px;
-    padding: 20px;
+    padding: var(--morph-space-lg);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--morph-space-xs);
 }
 
 .pill {
     border-radius: 999px;
-    padding: 12px 22px;
+    padding: var(--morph-space-sm) var(--morph-space-xl);
 }
 
 .circle {
@@ -267,7 +281,7 @@ body {
 }
 
 .leaf.small {
-    padding: 10px;
+    padding: var(--morph-space-sm);
     font-size: 12px;
 }
 
@@ -324,11 +338,11 @@ h2 {
 /* buttons — content inside panels, plus the test triggers */
 .btn-row {
     display: flex;
-    gap: 10px;
+    gap: var(--morph-space-sm);
 }
 
 .btn {
-    padding: 9px 16px;
+    padding: var(--morph-space-xs) var(--morph-space-md);
     border: none;
     border-radius: 12px;
     font-weight: 600;
@@ -351,9 +365,9 @@ h2 {
 }
 
 .swap {
-    margin-bottom: 18px;
-    margin-right: 8px;
-    padding: 10px 18px;
+    margin-bottom: var(--morph-space-md);
+    margin-right: var(--morph-space-xs);
+    padding: var(--morph-space-sm) var(--morph-space-md);
     border: none;
     border-radius: 12px;
     background: var(--accent);
@@ -364,7 +378,7 @@ h2 {
 }
 
 .status {
-    padding: 12px 0;
+    padding: var(--morph-space-sm) 0;
     font-size: 14px;
     color: var(--text-muted);
 }
@@ -380,11 +394,11 @@ h2 {
 }
 
 .cutout-body {
-    padding: 20px;
+    padding: var(--morph-space-lg);
 }
 
 .cutout-head {
-    margin-bottom: 14px;
+    margin-bottom: var(--morph-space-md);
 }
 
 .cutout-head strong {
@@ -399,17 +413,17 @@ h2 {
 
 .cutout-grid {
     display: flex;
-    gap: 12px;
+    gap: var(--morph-space-sm);
 }
 
 .cutout-tile {
     flex: 1;
     background: rgba(255, 255, 255, 0.16);
     border-radius: 14px;
-    padding: 14px;
+    padding: var(--morph-space-md);
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--morph-space-2xs);
 }
 
 .cutout-tile b {
@@ -429,7 +443,7 @@ h2 {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 30px 18px;
+    padding: var(--morph-space-2xl) var(--morph-space-md);
 }
 
 .cutout-wide {
@@ -437,7 +451,7 @@ h2 {
 }
 
 .cutout-wide .cutout-bar {
-    padding: 6px 18px;
+    padding: var(--morph-space-xs) var(--morph-space-md);
 }
 
 .cutout-bar strong {
@@ -494,7 +508,7 @@ h2 {
 .seq-stage .morph-screen {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--morph-space-lg);
 }
 
 .seq-bg {
@@ -504,7 +518,7 @@ h2 {
 .seq-cards {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
+    gap: var(--morph-space-lg);
 }
 
 .swap.on {
@@ -520,11 +534,11 @@ h2 {
 }
 
 .glass-floor-body {
-    padding: 22px;
+    padding: var(--morph-space-lg);
 }
 
 .glass-floor-body .grid {
-    gap: 16px;
+    gap: var(--morph-space-md);
 }
 
 .glass-floor-body .card {
@@ -535,7 +549,7 @@ h2 {
    own to blur — without texture the frost would be a flat tint. */
 .glass-backdrop {
     border-radius: 28px;
-    padding: 26px;
+    padding: var(--morph-space-xl);
     background:
         radial-gradient(70% 120% at 18% 8%, #7b6cff 0%, transparent 55%),
         linear-gradient(135deg, #d39a2c 0%, #4a9e57 100%);
@@ -551,14 +565,14 @@ h2 {
 .style-materials {
     display: flex;
     flex-direction: column;
-    gap: 30px;
-    margin-top: 22px;
+    gap: var(--morph-space-2xl);
+    margin-top: var(--morph-space-lg);
 }
 
 .sm-group {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--morph-space-md);
 }
 
 .sm-grouphead {
@@ -574,7 +588,7 @@ h2 {
 .sm-row {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 16px;
+    gap: var(--morph-space-md);
 }
 
 .sm-offers {
@@ -584,7 +598,7 @@ h2 {
 
 .sm-foot,
 .glass-foot {
-    margin-top: 22px;
+    margin-top: var(--morph-space-lg);
     max-width: 62ch;
     font-size: 13px;
     line-height: 1.55;
@@ -607,7 +621,7 @@ h2 {
 }
 
 .sm-cell.tex {
-    padding: 16px;
+    padding: var(--morph-space-md);
     background:
         radial-gradient(80% 120% at 20% 10%, #7b6cff 0%, transparent 55%),
         linear-gradient(135deg, #d39a2c 0%, #4a9e57 100%);
@@ -621,7 +635,7 @@ h2 {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 18px;
+    padding: var(--morph-space-md);
 }
 
 .sm-label {
@@ -647,35 +661,35 @@ h2 {
 .gallery-controls {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--morph-space-md);
 }
 
 .ctrl-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--morph-space-sm);
     flex-wrap: wrap;
 }
 
 /* The tuning row (theme · accent · saturate) is a distinct group — give it a hairline separator and
    a little more air above so the three rows don't read as one clump. */
 .ctrl-row--tune {
-    margin-top: 4px;
-    padding-top: 14px;
+    margin-top: var(--morph-space-2xs);
+    padding-top: var(--morph-space-md);
     border-top: 1px solid color-mix(in srgb, var(--text-muted) 22%, transparent);
 }
 
 .seg {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--morph-space-xs);
 }
 
 .seg-label {
     font-size: 13px;
     font-weight: 600;
     color: var(--text-muted);
-    margin-right: 4px;
+    margin-right: var(--morph-space-2xs);
 }
 
 /* Neu control chips — reuse the honest-neu control tokens (theme.css), like .nav does. */
@@ -687,7 +701,7 @@ h2 {
     background: var(--surface);
     border: none;
     border-radius: 10px;
-    padding: 7px 14px;
+    padding: var(--morph-space-xs) var(--morph-space-md);
     cursor: pointer;
     box-shadow: var(--neu-shadow-raised-sm);
 }
@@ -737,7 +751,7 @@ h2 {
    re-tints with the picker — the panes transmit the floor's colour through the blur. */
 .gallery--glass {
     border-radius: 20px;
-    padding: 20px;
+    padding: var(--morph-space-lg);
     background: linear-gradient(150deg,
         color-mix(in srgb, var(--accent) 78%, #171233) 0%,
         color-mix(in srgb, var(--accent) 34%, #171233) 100%);

@@ -2,13 +2,21 @@
 
 @* Layout primitive: an N-column responsive grid. Promotes the demo's hand-rolled .grid/.grid-3
    into the component set — the most-duplicated layout in the app. Project-neutral, no surface. *@
-<div class="morph-grid @Class" style="@($"--morph-grid-cols:{Columns}")">@ChildContent</div>
+<div class="morph-grid @Class" style="@Style">@ChildContent</div>
 
 @code {
     /// <summary>Number of equal columns. Default 2.</summary>
     [Parameter] public int Columns { get; set; } = 2;
 
+    /// <summary>Track gap as a spacing-scale step (<c>xs</c>/<c>sm</c>/<c>md</c>/<c>lg</c>/<c>xl</c>…);
+    /// null keeps the CSS default (<c>--morph-space-lg</c>). Maps to <c>--morph-grid-gap</c>.</summary>
+    [Parameter] public string? Gap { get; set; }
+
     [Parameter] public string? Class { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string Style => Gap is null
+        ? $"--morph-grid-cols:{Columns}"
+        : $"--morph-grid-cols:{Columns};--morph-grid-gap:var(--morph-space-{Gap})";
 }

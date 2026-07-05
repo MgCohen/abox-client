@@ -1,6 +1,8 @@
 # Morph spacing system
 
-Status: **Phase A1 landed** (the Tier-1 geometry scale + library rebase). A2/B/C planned below.
+Status: **A1 landed** (Tier-1 scale + library rebase), **A2 mostly landed** (demo rebased onto the
+scale; flow-token collapse + rhythm relocation still deferred), **B started** (MorphGrid `Gap` prop +
+`.stack` utility). C planned. Details per phase below.
 
 The plan for turning Morph's spacing from ~40 scattered literals into a composable, single-source-of-truth
 system. Grew out of a full audit (library + demo + prior art) and two adversarial reviews; the reviewers'
@@ -66,22 +68,32 @@ Font sizes and fixed element dimensions are deliberately **not** on the scale �
 - **Control centering arithmetic** — slider `margin-top:-6px = (8−20)/2`, toggle `3px` inset / knob
   travel, image `calc(radius − pad)`. These are equations, not spacing; left intact.
 
-### A2 — demo rebase + rhythm relocation (opt-in reflow)
-- Move the flow rhythm off the library-owned `.morph-stage` onto an app-owned `.page` class
-  (`MorphRouteStage` gains a `Class` passthrough) — the relocation `morph-next-steps.md` §6 already plans.
-- Rebase the demo's ~40 intra-block literals + the `--flow-*` tokens onto the scale.
-- Collapse the 14/16/18 cluster. This *does* re-rhythm visible gaps (e.g. `--flow-gap` 28→32); gate it on
-  the Playwright visual baseline + explicit sign-off, not "negligible".
+### A2 — demo rebase ✅ (mostly) / rhythm relocation (deferred)
+- **Landed:** rebased ~30 of the demo's intra-block literals onto scale steps — layout helpers
+  (`.row`/`.col`/`.spread`/`.grid`/`.btn-row`/`.dial-row`), the card family (card→inner→leaf now a clean
+  `xl → lg → md` padding gradient), page chrome (shell/topbar/nav/page-head), section-heads, the cutout /
+  glass-floor / style-materials / sequence wrappers, and the control panel. Collapsed the 14/16/18 cluster
+  to `md`; grid gaps go one step up (`lg`) to keep the grid-vs-panel gradient. Property-aware — font
+  sizes, fixed dims (`.circle` 54/72, thumbs), and radii left literal. Verified across Home / Dashboard /
+  Sequence / Styles / mobile Components: no regression, zero console errors.
+- **Deferred (needs the relocation + reflow sign-off):** the `--flow-gap`/`--flow-label-gap` tokens
+  (28/14, mobile 20/10) are still literal — collapsing them re-rhythms the most-visible gap on every page,
+  and per `morph-next-steps.md` §6 the flow rhythm should first move off the library-owned `.morph-stage`
+  onto an app-owned `.page` class (`MorphRouteStage` gains a `Class` passthrough). Also left literal:
+  demo radii, `.chip` padding, micro `2px` label gaps.
 
 ### B — composition primitives (the "compose screens" payoff)
-- A **cascading gap token** (a `MorphStyleScope`-style component that renders no DOM and cascades a gap
-  step to a subtree) — *not* wrapper components. `MorphStack`/`MorphRow` as gap-shim components were
-  rejected: they reinvent CSS `gap`, and an owl-margin (`> * + *`) used on a MorphLayout track regresses
-  FLIP settle (an un-animated snap when a leaver's node is removed).
-- Give **MorphGrid** a `Gap` prop; adopt it on the four pages still using raw `.grid`.
-- Migrate the demo's bespoke wrappers (`.cutout-*`, `.glass-floor-body`, `.seq-stage`) to the token.
-- **Guardrails:** never put a cascading-gap/owl rule on a `morph-item`/MorphLayout track (grids stay
-  `gap`-based); sweep every descendant selector keyed on a migrated class before renaming.
+- **Landed:** **MorphGrid** gained a `Gap` prop (`Gap="lg"` → `--morph-grid-gap: var(--morph-space-lg)`);
+  and a demo **`.stack`** utility (flex column reading `--stack-gap`, with `.stack-sm/-lg/-xl` modifiers) —
+  the vertical-rhythm primitive, opt-in on any wrapper, so intra-block stacking is a class + step, not a
+  hand-tuned literal. Both are `gap`-based, so neither risks the FLIP-settle snap.
+- **Next:** adopt `MorphGrid Gap` / `.stack` across the pages still using raw `.grid` and the bespoke
+  wrappers (`.cutout-*`, `.glass-floor-body`, `.seq-stage`) — a mechanical migration.
+- **Rejected:** `MorphStack`/`MorphRow` as wrapper *components* — they reinvent CSS `gap`, and an owl-margin
+  (`> * + *`) on a MorphLayout track regresses FLIP settle (un-animated snap when a leaver's node is
+  removed). Composition stays utility-class / `Gap`-prop shaped.
+- **Guardrails:** never put an owl-margin rule on a `morph-item`/MorphLayout track (grids stay `gap`-based);
+  sweep every descendant selector keyed on a class before renaming it.
 
 ### C — responsive (the real fix, not polish)
 - Move the layout primitives to **container queries** — the audit calls MorphGrid's current viewport
