@@ -21,6 +21,7 @@ export function placeMenu(el, x, y, pad = 8) {
     el.style.left = left + 'px';
     el.style.top = top + 'px';
     el.style.visibility = 'visible';
+    el.focus({ preventScroll: true }); // keydowns land in the menu → Escape closes, Tab reaches items
 }
 
 let mermaidPromise;

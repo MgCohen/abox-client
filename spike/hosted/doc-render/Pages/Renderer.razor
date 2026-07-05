@@ -157,22 +157,28 @@
         await Load(file);
     }
 
+    private int _loadSeq; // discards a slow earlier fetch landing after a quick doc switch
+
     private async Task Load(string file)
     {
+        var seq = ++_loadSeq;
         _comments = CommentStore.For(file);
+        _comments.ResetUi(); // overlays are page-transient; don't reopen state left from a previous visit
         _doc = null;
         _raw = null;
         _standardHtml = "";
         _error = null;
         try
         {
-            _raw = await Http.GetStringAsync($"_content/doc-render/sample-docs/{file}");
-            _doc = DocParser.Parse(_raw);
-            _standardHtml = Markdig.Markdown.ToHtml(_raw, StandardPipeline);
+            var raw = await Http.GetStringAsync($"_content/doc-render/sample-docs/{file}");
+            if (seq != _loadSeq) return; // a newer Load superseded this one mid-fetch
+            _raw = raw;
+            _doc = DocParser.Parse(raw);
+            _standardHtml = Markdig.Markdown.ToHtml(raw, StandardPipeline);
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            if (seq == _loadSeq) _error = ex.Message;
         }
     }
 }

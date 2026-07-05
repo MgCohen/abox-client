@@ -13,10 +13,10 @@
    only then becomes visible — so it never cuts off at a viewport edge. *@
 @if (Session.Menu is { } m)
 {
-    <div class="menu-overlay" @onclick="Session.CloseMenu"
+    <div class="menu-overlay" @onclick="Session.CloseMenu" @onkeydown="OnKey"
          @oncontextmenu="Session.CloseMenu" @oncontextmenu:preventDefault>
         <div class="block-menu" data-type="@m.Block.Type" role="menu" style="@StyleFor(m)"
-             @ref="_menu" @onclick:stopPropagation>
+             tabindex="-1" @ref="_menu" @onclick:stopPropagation>
             <div class="block-menu-head">
                 <span class="block-menu-title">@(m.Block.Title ?? "block")</span>
                 <span class="block-menu-anchor">@m.Block.Anchor</span>
@@ -50,6 +50,11 @@
     }
 
     private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") Session.CloseMenu();
+    }
 
     // The pre-flip starting point; the menu is invisible until placeMenu refines and reveals it.
     private static string StyleFor(MenuState m) =>

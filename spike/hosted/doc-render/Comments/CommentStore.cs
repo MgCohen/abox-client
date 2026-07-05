@@ -7,9 +7,11 @@ namespace DocRender.Comments;
 /// placeholder until the client has identity. The record shape is what would go over the wire.</summary>
 public sealed record BlockComment(string Author, string Text, DateTimeOffset At, string Kind = "comment");
 
-/// <summary>Which flavor of the thread dialog is open — same thread, different framing
-/// (title chip, composer placeholder, how the entry is tagged).</summary>
-public enum ThreadMode { Comments, Feedback }
+/// <summary>A flavor of the thread dialog — same per-block thread, different framing. Declared as
+/// data (not an enum + scattered ternaries) so a new flavor is one line next to the menu action
+/// that opens it (see <c>BlockActions</c>): <see cref="Kind"/> tags the entries it produces, the
+/// rest is dialog chrome (head chip, composer placeholder, submit button).</summary>
+public sealed record ThreadKind(string Kind, string Label, string Placeholder, string Submit);
 
 /// <summary>Everything the interaction layer needs to address a block from page level: its
 /// anchor plus the title/type for chrome (dialog head, per-type accent).</summary>
@@ -41,7 +43,7 @@ public sealed class DocCommentSession
 
     public MenuState? Menu { get; private set; }
     public BlockRef? OpenBlock { get; private set; }
-    public ThreadMode OpenMode { get; private set; }
+    public ThreadKind? OpenKind { get; private set; }
 
     public IReadOnlyList<BlockComment> For(string anchor) =>
         _byAnchor.TryGetValue(anchor, out var list) ? list : [];
@@ -69,16 +71,26 @@ public sealed class DocCommentSession
         Changed?.Invoke();
     }
 
-    public void OpenThread(BlockRef block, ThreadMode mode)
+    public void OpenThread(BlockRef block, ThreadKind kind)
     {
         Menu = null; // an action was picked — the menu hands over to the dialog
-        (OpenBlock, OpenMode) = (block, mode);
+        (OpenBlock, OpenKind) = (block, kind);
         Changed?.Invoke();
     }
 
     public void CloseThread()
     {
-        OpenBlock = null;
+        (OpenBlock, OpenKind) = (null, null);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Drop all overlay state (menu + dialog). The page calls this when it (re)attaches a
+    /// session: the overlays are page-transient UI, but the session outlives the page — without
+    /// this, a dialog left open when navigating away would reopen on return (the menu at stale
+    /// viewport coords, even).</summary>
+    public void ResetUi()
+    {
+        (Menu, OpenBlock, OpenKind) = (null, null, null);
         Changed?.Invoke();
     }
 

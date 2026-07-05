@@ -93,7 +93,7 @@
     private RenderFragment? CommentButton => !CanComment ? null : __builder =>
     {
         <button type="button" class="comment-btn @(Count > 0 ? "has-comments" : "")"
-                title="Block actions" aria-label="Block actions"
+                title="Block actions" aria-label="Block actions" aria-haspopup="menu"
                 @onclick="OpenMenu"
                 @onclick:stopPropagation @onclick:preventDefault>
             <span aria-hidden="true">💬</span>

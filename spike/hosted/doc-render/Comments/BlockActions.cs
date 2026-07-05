@@ -7,14 +7,21 @@ public sealed record BlockAction(string Icon, string Label, Action<DocCommentSes
 
 /// <summary>
 /// The block context menu, data-driven: BlockMenu renders whatever is listed here, so growing the
-/// menu is one line — no component changes. Two actions for now; both land in the same per-block
-/// thread (CommentDialog), just framed differently and tagging their entries by kind.
+/// menu never touches a component. A new thread-flavored option is two lines in THIS file — its
+/// <see cref="ThreadKind"/> (what the dialog says) and its <see cref="BlockAction"/> (the menu
+/// row); an action is also free to do something else entirely with the session/block it receives.
+/// All flavors land in the same per-block thread, tagging their entries by kind.
 /// </summary>
 public static class BlockActions
 {
+    private static readonly ThreadKind Comment = new("comment", "comments", "Leave a comment on this block…", "Comment");
+    private static readonly ThreadKind Feedback = new("feedback", "feedback", "What should change about this block?", "Send feedback");
+    private static readonly ThreadKind Question = new("question", "questions", "Ask a question about this block…", "Ask");
+
     public static readonly IReadOnlyList<BlockAction> All =
     [
-        new("💬", "Comments", (s, b) => s.OpenThread(b, ThreadMode.Comments)),
-        new("📣", "Give feedback", (s, b) => s.OpenThread(b, ThreadMode.Feedback)),
+        new("💬", "Comments", (s, b) => s.OpenThread(b, Comment)),
+        new("📣", "Give feedback", (s, b) => s.OpenThread(b, Feedback)),
+        new("❓", "Ask a question", (s, b) => s.OpenThread(b, Question)),
     ];
 }

@@ -178,6 +178,9 @@ body {
     box-shadow: 0 14px 40px rgba(18, 8, 38, .55), inset 0 1px 0 rgba(255, 255, 255, .35);
     color: #fff; font-size: .88rem;
 }
+/* The panes take programmatic focus (so Escape/Tab land inside them) — no ring on the pane
+   itself; the buttons within keep their own focus styles. */
+.block-menu:focus, .comment-modal:focus { outline: none; }
 .block-menu-head {
     display: flex; align-items: baseline; gap: .45rem;
     padding: .3rem .55rem .35rem; border-bottom: 1px solid rgba(255, 255, 255, .16);

@@ -87,11 +87,13 @@ block → a 💬 appears in its head, staying visible (count-badged) once the bl
 
 The nudge (or a **right-click** anywhere on the block) opens the block **context menu** at the
 cursor — a page-level glass panel whose rows come from `BlockActions`, so growing the menu is
-one line, no component changes. Placement is the standard **flip-then-clamp** (`placeMenu` in
-`doc-render.js`): the menu mounts hidden, is measured, flips to the other side of the cursor at
-a right/bottom viewport edge, and only then shows — it never cuts off. Two actions today, both
-landing in the block's thread: **Comments** and **Give feedback** (same thread, different
-framing; feedback entries are kind-tagged). Picking one opens the **thread modal** in the
+a two-line diff in that one file (a `ThreadKind` declaring the dialog's framing + the
+`BlockAction` menu row), no component changes. Placement is the standard **flip-then-clamp**
+(`placeMenu` in `doc-render.js`): the menu mounts hidden, is measured, flips to the other side
+of the cursor at a right/bottom viewport edge, and only then shows — it never cuts off. Three
+actions today, all landing in the block's thread: **Comments**, **Give feedback**, and **Ask a
+question** (same thread, different framing; non-comment entries are kind-tagged). Picking one
+opens the **thread modal** in the
 spike's dedicated **overlay glass** — the same deep-violet frosted material as the menu, scaled
 to a floating pane over the dimmed doc (a doc surface like the cut-out floor would read wrong
 here: a punched-hole material with no well around it). The pane carries the block's `data-type`,
