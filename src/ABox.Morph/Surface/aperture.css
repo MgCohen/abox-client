@@ -43,6 +43,12 @@
 .aperture-floor {
     position: relative;
     box-sizing: border-box;
+    /* The floor fills the frame in BOTH axes. Height matters when the frame is stretched past
+       its content by the slot (a grid's equal-height row, a stretched flex item): the ring
+       bevels the full frame, so a content-height floor would leave a bare strip between floor
+       and ring. 100% resolves against a stretched (definite) frame and degrades to content
+       height under a normal auto-height frame — no circularity. */
+    height: 100%;
     border-radius: 22px;
     overflow: hidden;
 }
