@@ -3,9 +3,9 @@
    is still in the document tree, so the :root theme tokens reach it — the surface is a raised
    Morph card by construction, and dark mode is the usual token swap. */
 .morph-menu {
-    padding: var(--morph-space-xs);
+    padding: var(--morph-menu-pad, var(--morph-space-xs));
     border: none;
-    border-radius: var(--morph-radius-md);
+    border-radius: var(--morph-menu-radius, var(--morph-radius-md));
     background: var(--surface);
     color: var(--text);
     box-shadow: var(--neu-shadow-raised);
@@ -15,7 +15,7 @@
 .morph-menu:popover-open {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--morph-space-2xs);
 }
 
 /* Anchored placement — below the trigger, trailing edges aligned, flipping when cramped.
@@ -32,15 +32,21 @@
 }
 
 /* An item is a flat, full-width command — the raised look belongs to the menu surface, not each
-   row. Focus / disabled / tap floor come from `.morph-control` (Theme/controls.css); the flex
-   centering keeps the label centred when the coarse-pointer floor stretches the row. */
+   row. Targeted resets, NOT `all: unset`: the element also wears `.morph-control`, and a
+   reset-everything would make this rule collide with every property of the shared control
+   vocabulary (breaking the bundle's disjoint-selector invariant, ABox.Morph.csproj). Focus /
+   disabled / tap floor come from `.morph-control` (Theme/controls.css); the flex centering keeps
+   the label centred when the coarse-pointer floor stretches the row. */
 .morph-menu-item {
-    all: unset;
+    margin: 0;
+    border: none;
+    background: none;
+    text-align: left;
     box-sizing: border-box;
     display: flex;
     align-items: center;
     cursor: pointer;
-    padding: 10px 14px;
+    padding: var(--morph-space-xs) var(--morph-space-sm);
     border-radius: var(--morph-radius-sm);
     font: inherit;
     font-size: 13px;

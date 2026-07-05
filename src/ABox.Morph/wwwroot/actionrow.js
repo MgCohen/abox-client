@@ -9,10 +9,11 @@
 // so the visible-set decision is a pure function of the row's width — hiding items can't feed
 // back into it (the row is width-locked to its slot, not content-sized; actionrow.css).
 //
-// Edge discipline (same as ABox.Client.Ui's viewport.js): visibility flips land synchronously in
-// JS as data-overflow-hidden attributes (CSS does display:none) — no .NET round-trip on the hot
-// path, no flicker; .NET is invoked ONLY when the overflowed set actually changes, so Blazor
-// re-renders just the menu contents.
+// Edge discipline (the same edge-only shape as the app tier's viewport watcher): visibility flips
+// land synchronously in JS as data-overflow-hidden attributes (CSS does display:none) — no .NET
+// round-trip on the hot path, no flicker; .NET is invoked ONLY when the overflowed set actually
+// changes, so Blazor re-renders just the menu contents. The trigger carries no hand-set
+// aria-expanded either: the UA maps a popovertarget invoker's expanded state itself.
 
 export function attach(row, dotnet) {
   const state = {
@@ -24,11 +25,6 @@ export function attach(row, dotnet) {
 
   const more = row.querySelector('[data-overflow-more]');
   const menu = row.querySelector('[data-overflow-menu]');
-
-  // Keep the trigger's aria-expanded true to the native popover's actual state (light dismiss and
-  // Escape close it without Blazor knowing).
-  const onToggle = (e) => more.setAttribute('aria-expanded', e.newState === 'open');
-  menu.addEventListener('toggle', onToggle);
 
   const items = () =>
     [...row.querySelectorAll('[data-overflow-item]')].map((el) => ({
@@ -49,9 +45,15 @@ export function attach(row, dotnet) {
   }
 
   function layout() {
+    const avail = row.getBoundingClientRect().width;
+
+    // Attached while the row was display:none (collapsed panel, inactive tab): the cache is all
+    // zeros — even the ever-present ⋯ trigger measured 0 — and a zero cache declares everything
+    // fitting, painting the real surplus clipped forever. First tick with a real box: re-measure.
+    if (avail > 0 && state.moreWidth === 0) measure();
+
     const all = items();
     const gap = state.gap;
-    const avail = row.getBoundingClientRect().width;
     const width = (id) => state.widths.get(id) ?? 0;
 
     const total = all.reduce((s, i, n) => s + width(i.id) + (n ? gap : 0), 0);
@@ -83,11 +85,23 @@ export function attach(row, dotnet) {
     }
 
     const overflowed = all.filter((i) => !visible.has(i.id));
+
+    // Growing out of overflow while the menu is open would strand a top-layer popover: its
+    // anchor (the trigger) goes display:none and the panel detaches, then empties. Close it
+    // BEFORE the flips (the hide steps restore focus to the still-visible trigger), then note
+    // whether focus is parked on the vanishing trigger — handed off after the flips, once the
+    // target item is actually displayable.
+    if (overflowed.length === 0 && menu.matches(':popover-open')) menu.hidePopover();
+    const parkedOnMore = overflowed.length === 0 && document.activeElement === more;
+
     for (const i of all) i.el.toggleAttribute('data-overflow-hidden', !visible.has(i.id));
     more.toggleAttribute('data-overflow-hidden', overflowed.length === 0);
 
-    // A collapsed-away focused control must hand focus to the trigger, not evaporate (APG).
-    if (document.activeElement && overflowed.some((i) => i.el === document.activeElement)) {
+    // Focus never evaporates to <body> (APG): a collapsed-away focused control hands focus to
+    // the trigger; a hiding trigger hands it back to the last action (the mirror case).
+    if (parkedOnMore && all.length > 0) {
+      all[all.length - 1].el.focus();
+    } else if (document.activeElement && overflowed.some((i) => i.el === document.activeElement)) {
       more.focus();
     }
 
@@ -118,7 +132,6 @@ export function attach(row, dotnet) {
     },
     dispose() {
       ro.disconnect();
-      menu.removeEventListener('toggle', onToggle);
     },
   };
 }

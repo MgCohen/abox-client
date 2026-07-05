@@ -9,7 +9,7 @@
 .morph-action-row {
     display: flex;
     align-items: center;
-    gap: var(--morph-space-xs);
+    gap: var(--morph-action-row-gap, var(--morph-space-xs));
     width: 100%;
     min-width: 0;
     flex-wrap: nowrap;

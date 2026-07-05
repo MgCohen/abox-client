@@ -120,6 +120,15 @@ both renderings honest. Where reality overrode the brief:
   refuses to shrink below its buttons, the engine measures that un-shrunk width, decides
   everything fits, and the surplus paints clipped instead of collapsing. Squeeze cascade:
   actions collapse → text ellipsizes → never wrap/stack/clip.
+- **The platform gives the menu-button pattern's *surface*, not its *keyboard*.** Popover
+  delivers top-layer, light dismiss, Escape-with-focus-return, and even the trigger's expanded
+  state (the UA maps `popovertarget` invokers itself — so the trigger sets **no** hand-authored
+  `aria-expanded`; an authored attribute would *override* the UA mapping and go stale exactly
+  when the JS isn't there to sync it). What popover deliberately omits is the `role="menu"`
+  contract screen readers announce: focus-into-menu on open and arrow-key navigation. `menu.js`
+  supplies that half (focus first item on open, ArrowUp/Down/Home/End, Tab closes) — shipping
+  the role without it would have made the widget read as broken to exactly the users the role
+  addresses.
 - **ResizeObserver work is synchronous, not debounced.** Fluent debounces; we tried rAF-coalescing
   first and it flickered — one stale frame per drag step. RO callbacks run in the frame's
   rendering steps *before paint*, so laying out synchronously in the callback paints atomically

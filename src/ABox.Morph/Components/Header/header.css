@@ -64,13 +64,18 @@
 
 .morph-header:has(.morph-action-row) .morph-header-actions {
     flex: 1 0 0;
-    min-width: calc(var(--tap-min) + var(--morph-space-xs)); /* room for the ⋯ trigger alone */
+    /* Room for the ⋯ trigger alone — reads the row's own gap token so the floor can't drift
+       from actionrow.css (or from a consumer's per-instance override). */
+    min-width: calc(var(--tap-min) + var(--morph-action-row-gap, var(--morph-space-xs)));
     --morph-action-row-justify: flex-end;
 }
 
 /* Narrow slot — a header with PLAIN actions stacks: text block on top, actions wrap below it
    (asked of the nearest container, not the viewport, so a header inside a tight pane stacks
-   too). A header hosting a MorphActionRow opts out — the ⋯ overflow above IS its narrow form. */
+   too). A header hosting a MorphActionRow opts out — the ⋯ overflow above IS its narrow form.
+   (:has() is ungated on purpose — universal well below the Chromium-133 floor, unlike the
+   @supports-guarded anchor/scroll-state features; note the :not(:has(…)) means a hypothetical
+   :has-less engine would lose the plain header's stack rule too.) */
 @container (max-width: 480px) {
     .morph-header:not(:has(.morph-action-row)) {
         flex-direction: column;
