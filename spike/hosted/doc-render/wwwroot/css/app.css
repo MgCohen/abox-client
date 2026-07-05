@@ -136,6 +136,92 @@ body {
 .block-fold[open] > summary .fold-caret { transform: rotate(45deg); }
 
 /* ============================================================================================
+   BLOCK COMMENTS — the per-block interaction layer. A hover-revealed 💬 in each block head
+   (always visible once the block has comments, count-badged) opens an inline thread at the foot
+   of the card: existing comments + a composer. In-flow on purpose — no clipping under the
+   block's overflow:hidden, no anchoring math, and it reads like a GitHub review comment row.
+   ============================================================================================ */
+.comment-btn {
+    margin-left: auto; flex: none;
+    display: inline-flex; align-items: center; gap: .3rem;
+    border: 0; background: transparent; color: inherit; cursor: pointer;
+    padding: .15rem .5rem; border-radius: 999px; font-size: .85rem; line-height: 1.2;
+    opacity: 0; transition: opacity .12s, background .12s;
+}
+/* In a foldable head the caret already holds the auto margin; the button rides just right of it. */
+.block-fold > summary .comment-btn { margin-left: .4rem; }
+.block:hover .comment-btn, .comment-btn:focus-visible, .comment-btn.has-comments { opacity: .8; }
+.comment-btn:hover { opacity: 1; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+@media (hover: none) { .comment-btn { opacity: .55; } } /* no hover on touch — keep it findable */
+.comment-count {
+    min-width: 1.15rem; padding: .02rem .32rem; border-radius: 999px; text-align: center;
+    font-size: .68rem; font-weight: 700; color: #fff; background: var(--accent);
+}
+
+.comment-thread {
+    margin-top: .8rem; padding: .65rem .75rem .7rem;
+    display: flex; flex-direction: column; gap: .55rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--accent) 4%, var(--card));
+    font-size: .88rem;
+}
+.comment-thread-head { display: flex; align-items: baseline; gap: .5rem; }
+.comment-thread-title {
+    font-weight: 700; font-size: .74rem; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--accent);
+}
+.comment-thread-anchor {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .72rem; opacity: .5;
+}
+.comment-close {
+    margin-left: auto; border: 0; background: transparent; color: inherit; cursor: pointer;
+    font-size: .8rem; opacity: .45; padding: .1rem .3rem; border-radius: 6px;
+}
+.comment-close:hover { opacity: .9; }
+
+.comment-item {
+    padding: .45rem .6rem; border-radius: 9px;
+    background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.comment-meta { display: flex; align-items: baseline; gap: .5rem; margin-bottom: .15rem; }
+.comment-author { font-weight: 700; font-size: .78rem; }
+.comment-when { font-size: .72rem; opacity: .55; }
+.comment-text { margin: 0; white-space: pre-wrap; line-height: 1.45; }
+
+.comment-composer textarea {
+    width: 100%; box-sizing: border-box; resize: vertical; min-height: 2.6rem;
+    font: inherit; font-size: .88rem; line-height: 1.4; color: inherit;
+    background: var(--card); border: 1px solid var(--line); border-radius: 9px;
+    padding: .5rem .6rem;
+}
+.comment-composer textarea:focus {
+    outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 0;
+}
+.comment-actions { display: flex; align-items: center; gap: .6rem; margin-top: .4rem; }
+.comment-hint { flex: 1; font-size: .72rem; opacity: .5; }
+.comment-submit {
+    border: 0; cursor: pointer; border-radius: 999px; padding: .35rem .95rem;
+    font-weight: 700; font-size: .8rem; color: #fff; background: var(--accent);
+}
+.comment-submit:hover { filter: brightness(1.08); }
+.comment-submit:disabled { opacity: .4; cursor: default; filter: none; }
+
+/* On the dark cut-out floor the accent-on-card mix goes muddy — restate the thread in the
+   glass vocabulary (light-on-dark, white hairlines), like every other surface there. */
+.renderer-paper[class*="theme-cut-"] .comment-thread {
+    background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22);
+}
+.renderer-paper[class*="theme-cut-"] .comment-thread-title { color: #fff; }
+.renderer-paper[class*="theme-cut-"] .comment-item { background: rgba(255, 255, 255, .08); }
+.renderer-paper[class*="theme-cut-"] .comment-composer textarea {
+    background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .25); color: #fff;
+}
+.renderer-paper[class*="theme-cut-"] .comment-composer textarea::placeholder {
+    color: rgba(255, 255, 255, .55);
+}
+
+/* ============================================================================================
    COLLECTION — bounded group of item cards.
    ============================================================================================ */
 .block.collection { }

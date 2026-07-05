@@ -1,10 +1,18 @@
 @namespace DocRender.Blocks
+@using DocRender.Comments
+@using DocRender.Parsing
 
 @* Shared chrome for every block render: a small type label (shows which render fired — useful
    for the spike) and the block's human title, then the render's content. The `Type` is emitted
    as a `data-type` hook so the stylesheet can give each block family its own visual identity
    (accent + icon) without any per-component CSS. When `Foldable`, the head doubles as a toggle
-   (native <details>) so the body can collapse — zero-JS, accessible, keyboard-friendly. *@
+   (native <details>) so the body can collapse — zero-JS, accessible, keyboard-friendly.
+
+   Because every block render passes through this one shell, it is also the seam for per-block
+   INTERACTION: when a comment session (from the page) and the current block (from BlockView) are
+   both cascading in, the head grows a hover-revealed 💬 button — count-badged once the block has
+   comments — that opens the block's inline CommentThread. Standalone renders (gallery) get
+   neither cascade, so the affordance simply isn't there. *@
 <section class="block @ExtraClass" data-type="@Type">
     @if (Foldable)
     {
@@ -16,6 +24,7 @@
                     <span class="block-label">@Label</span>
                 }
                 <span class="fold-caret" aria-hidden="true"></span>
+                @CommentButton
             </summary>
             @ChildContent
         </details>
@@ -28,8 +37,15 @@
             {
                 <span class="block-label">@Label</span>
             }
+            @CommentButton
         </div>
         @ChildContent
+    }
+
+    @* The thread sits after the fold, so an open discussion stays visible on a collapsed block. *@
+    @if (_discussing && CanComment)
+    {
+        <CommentThread Session="Comments!" Anchor="@Anchor" OnClose="() => _discussing = false" OnChanged="() => { }" />
     }
 </section>
 
@@ -41,4 +57,29 @@
     [Parameter] public bool Foldable { get; set; }
     [Parameter] public bool Collapsed { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [CascadingParameter] private DocCommentSession? Comments { get; set; }
+    [CascadingParameter] private DocBlock? Block { get; set; }
+
+    private bool _discussing;
+
+    private bool CanComment => Comments is not null && Block is not null;
+    private string Anchor => DocCommentSession.AnchorFor(Block!);
+    private int Count => Comments!.Count(Anchor);
+
+    // stopPropagation/preventDefault: inside a foldable head the button lives in the <summary>,
+    // and the click must comment, not toggle the fold.
+    private RenderFragment? CommentButton => !CanComment ? null : __builder =>
+    {
+        <button type="button" class="comment-btn @(Count > 0 || _discussing ? "has-comments" : "")"
+                title="Comment on this block" aria-label="Comment on this block"
+                @onclick="() => _discussing = !_discussing"
+                @onclick:stopPropagation @onclick:preventDefault>
+            <span aria-hidden="true">💬</span>
+            @if (Count > 0)
+            {
+                <span class="comment-count">@Count</span>
+            }
+        </button>
+    };
 }

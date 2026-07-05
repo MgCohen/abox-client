@@ -2,6 +2,7 @@
 @page "/spikes/doc-render/renderer"
 @layout DocRender.Layout.MainLayout
 @namespace DocRender.Pages
+@using DocRender.Comments
 @using DocRender.Parsing
 @using DocRender.Rendering
 @using Markdig
@@ -79,7 +80,12 @@
             }
             else if (_doc is not null)
             {
-                <DocView Doc="_doc" />
+                @* The doc's comment session cascades over the composed render, arming every
+                   block's comment affordance (BlockShell picks it up). Review-style feedback:
+                   click a block's 💬, leave a note — kept per doc for the app session. *@
+                <CascadingValue Value="_comments">
+                    <DocView Doc="_doc" />
+                </CascadingValue>
             }
         </div>
     </MorphSurface>
@@ -125,6 +131,7 @@
         new Markdig.MarkdownPipelineBuilder().UseAdvancedExtensions().UseYamlFrontMatter().Build();
 
     private string _selected = Samples[0].File;
+    private DocCommentSession _comments = CommentStore.For(Samples[0].File);
     private DocInstance? _doc;
     private string? _raw;            // the markdown source — drives the Raw/Standard views and the loading gate
     private string _standardHtml = "";  // _raw rendered by the stock pipeline (Standard view)
@@ -145,6 +152,7 @@
 
     private async Task Load(string file)
     {
+        _comments = CommentStore.For(file);
         _doc = null;
         _raw = null;
         _standardHtml = "";
