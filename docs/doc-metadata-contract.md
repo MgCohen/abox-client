@@ -51,6 +51,13 @@ extra round-trips for data that is always wanted with the doc.
    composition still finishes — doc *and* annotations — before it ships.) Hard rule kept:
    annotations attach to a generation and never mutate the doc; a regeneration starts a fresh
    set.
+   **"Frozen" means per-generation, not forever** — the git model. A generation (doc +
+   annotations, one pair) is immutable like a commit; acting on feedback produces the *next*
+   generation, which may change both, shipped together. The only mutable thing is the pointer
+   ("current generation of this doc"), like a branch head. So the client caches snapshots by
+   `(doc id, generation)` — immutable, never stale — and cheaply revalidates only the pointer
+   (e.g. ETag on the envelope: "still gen 5?" → 304, else the new pair). No real-time push
+   needed; freshness is checked when the client asks.
 3. **Eager presence, lazy bodies — as a size optimization only.** Per-block summaries/counts
    ride with the doc; big payloads (reasoning transcripts, thread contents) can be separate
    on-demand fetches. Since lane A is frozen at delivery, this is purely about payload size —
