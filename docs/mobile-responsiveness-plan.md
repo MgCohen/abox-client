@@ -65,8 +65,14 @@ silently re-invent and visibly disagree"):
 | `src/ABox.Morph/Surface/aperture.css` | `.aperture-floor` joins as a container — it already rescopes context; it gains queryability and the spacing contract. |
 | `src/ABox.Morph/Engine/engine.css` | The stage declares `container-name: stage` — the page-level container, and the thing `MorphGrid` queries for its column collapse. |
 
-**The one real risk in this plan:** `container-type: inline-size` applies size containment — the
-element's inline size can no longer be derived from its contents. That is safe for boxes whose
+**The one real risk in this plan:** `container-type: inline-size` applies size containment on the
+**inline axis only** — the element's *width* can no longer be derived from its contents (the
+spec's anti-circularity rule: children query the container's width, so the width must not depend
+on the children). Containers stay elastic everywhere else: **height remains fully
+content-driven**, and parent-driven width (flex-grow, `1fr` tracks, %, min/max) works as normal —
+only shrink-to-fit width (`max-content`, inline-block auto-sizing) is lost. Morph's container
+tier never used shrink-to-fit width anyway (`MorphGrid` tracks are `minmax(0, 1fr)` precisely so
+content can't drive track width), so in practice this costs nothing here. That is safe for boxes whose
 width comes from their parent (grid cells, stretched panels, the stage) and **wrong for
 shrink-to-fit boxes**. Rule: only width-constrained boxes become containers; never `Chip`,
 `Button`, or anything `inline-block`. Second-order risk: containment interacting with the FLIP
