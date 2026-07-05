@@ -135,6 +135,7 @@ body {
 
 .btn-row {
     display: flex;
+    flex-wrap: wrap;      /* action rows fold in tight slots instead of overflowing */
     gap: 10px;
     margin-top: 4px;
 }
@@ -150,9 +151,12 @@ body {
     color: var(--accent);
 }
 
-/* Small layout utilities shared by feature widgets (a labelled row, a wrapping pill row). */
+/* Small layout utilities shared by feature widgets (a labelled row, a wrapping pill row).
+   flex-wrap is inert until the slot is actually too tight, so it's unconditional — the same
+   row folds in a narrow pane on a wide screen, no viewport gate (matches the demo shell). */
 .row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
@@ -186,13 +190,42 @@ body {
     opacity: 0.6;
 }
 
+/* The composer stacks when ITS slot is tight — the input keeps full width, the button drops
+   below. A @container rule (the card's panel is a query container), not viewport @media: the
+   composer also stacks inside a narrow pane on a wide screen. 430px ≈ where input + Add stop
+   sharing a line comfortably. */
+@container (max-width: 430px) {
+    .row:has(.inbox-input) {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
 #blazor-error-ui {
     display: none;
 }
 
+/* Touch floor for the shell's own interactive elements — they are not .morph-control, so the
+   floor in Morph's controls.css doesn't reach them. Same rule, same rationale: input-based
+   (pointer), never viewport-based. */
+@media (pointer: coarse) {
+    .nav a,
+    .back-link {
+        min-height: var(--tap-min, 44px);
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .inbox-input {
+        box-sizing: border-box;
+        min-height: var(--tap-min, 44px);
+    }
+}
+
 /* The one legal viewport @media in the client (strategy §Layer 2): the shell is the only place
-   where "the viewport" genuinely is the container. Components never do this — they adapt to
-   the slot they land in (@container rules in their own CSS, as those land). */
+   where "the viewport" genuinely is the container. FENCED to the shell frame (topbar/nav) —
+   feature widgets and shared utility rows never adapt here; their narrow forms are @container
+   rules against their own slot (see the composer rule above). */
 @media (max-width: 600px) {
     .topbar {
         margin-bottom: var(--space-4, 16px);
@@ -207,18 +240,6 @@ body {
     }
 
     .nav a {
-        padding: 6px var(--space-2, 8px);
-    }
-
-    /* Action rows wrap instead of squeezing or overflowing. */
-    .btn-row,
-    .row {
-        flex-wrap: wrap;
-    }
-
-    /* The inbox composer stacks: the input keeps full width, the button drops below. */
-    .row:has(.inbox-input) {
-        flex-direction: column;
-        align-items: stretch;
+        padding-inline: var(--space-2, 8px);
     }
 }

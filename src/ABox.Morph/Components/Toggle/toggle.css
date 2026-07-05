@@ -9,10 +9,12 @@
     flex: 0 0 auto;
     /* Effective size (--_tw/--_th) indirects the public tokens so the touch floor below can
        *floor* them with max() instead of clobbering a consumer's override. The knob derives from
-       the effective height (3px inset each side), so any resize keeps the geometry consistent. */
+       the effective height (3px inset each side), so any resize keeps the geometry consistent —
+       it's a derived private var (underscore), not a public token; consumers size via the
+       width/height tokens and the knob follows. */
     --_tw: var(--morph-toggle-width, 48px);
     --_th: var(--morph-toggle-height, 26px);
-    --morph-toggle-knob: calc(var(--_th) - 6px);
+    --_knob: calc(var(--_th) - 6px);
     width: var(--_tw);
     height: var(--_th);
     margin: 0;
@@ -29,8 +31,8 @@
     position: absolute;
     top: 3px;
     left: 3px;
-    width: var(--morph-toggle-knob);
-    height: var(--morph-toggle-knob);
+    width: var(--_knob);
+    height: var(--_knob);
     border-radius: 50%;
     background: var(--surface);
     box-shadow: var(--neu-shadow-raised-sm);
@@ -43,7 +45,7 @@
 
 /* Slide the knob to the far end: track width − knob − (3px inset each side). */
 .morph-toggle:checked::before {
-    transform: translateX(calc(var(--_tw) - var(--morph-toggle-knob) - 6px));
+    transform: translateX(calc(var(--_tw) - var(--_knob) - 6px));
 }
 
 /* Touch floor — the toggle's visual geometry IS the element, so the shared min-height stretch in

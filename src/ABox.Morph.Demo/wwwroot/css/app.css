@@ -69,6 +69,23 @@ body {
     box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
 }
 
+/* Touch floor for the shell's own controls — the nav links and the demo's hand-rolled buttons
+   (.btn, .swap, …) are not .morph-control, so Morph's controls.css floor doesn't reach them.
+   One blanket rule instead of a class roster: any raw button in the demo gets the floor.
+   Input-based (pointer), never viewport-based. */
+@media (pointer: coarse) {
+    .nav a {
+        min-height: var(--tap-min, 44px);
+        display: inline-flex;
+        align-items: center;
+    }
+
+    button:not(.morph-control) {
+        min-height: var(--tap-min, 44px);
+        min-width: var(--tap-min, 44px);
+    }
+}
+
 .page-head {
     border-radius: 20px;
     padding: 18px 24px;

@@ -55,10 +55,13 @@
 
             Apply(handle.Band);
         }
-        catch (Exception ex) when (_disposed && ex is JSException or JSDisconnectedException or ObjectDisposedException)
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or ObjectDisposedException)
         {
-            // Torn down while wiring up — the in-flight interop call rejected against the
-            // already-disposed module/ref. Nothing left to watch; swallow.
+            // Two benign shapes land here. Torn down while wiring up: the in-flight interop call
+            // rejected against the already-disposed module/ref — nothing left to watch. Or the
+            // module itself failed to load/register (blocked fetch, stale asset): a viewport
+            // watcher must degrade, not take the shell down — the band stays Wide, the
+            // desktop-shaped default, and the CSS layers keep carrying the responsive load.
         }
     }
 

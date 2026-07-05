@@ -16,6 +16,12 @@ import { test, expect } from '@playwright/test';
 
 const TAP_MIN = 44;
 
+// Everything a finger can hit — the strategy's pillar is "every visible interactive element",
+// not just Morph controls: shell nav links, back-links and raw inputs are held to the same
+// floor (their coarse-pointer rules live in the shells' app.css). Dense controls opt out.
+const TAP_TARGETS =
+  ':is(a, button, input, select, textarea, [role="button"], .morph-control):not(.morph-control-dense)';
+
 // The demo routes. Spikes are out of scope (throwaway); the client screens are the gated stage below.
 const DEMO_PAGES = ['/', '/morph', '/styles', '/components', '/dashboard', '/layout', '/sequence', '/glass', '/profile'];
 
@@ -55,9 +61,9 @@ async function assertNoHorizontalOverflow(page) {
 }
 
 async function assertTapFloor(page) {
-  const undersized = await page.evaluate((min) => {
+  const undersized = await page.evaluate(({ min, sel }) => {
     const out = [];
-    for (const el of document.querySelectorAll('.morph-control:not(.morph-control-dense)')) {
+    for (const el of document.querySelectorAll(sel)) {
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
       if (r.width === 0 || r.height === 0 || s.visibility === 'hidden') continue; // not rendered
@@ -66,8 +72,8 @@ async function assertTapFloor(page) {
       }
     }
     return out;
-  }, TAP_MIN);
-  expect(undersized, `every visible control ≥ ${TAP_MIN}px in both dimensions`).toEqual([]);
+  }, { min: TAP_MIN, sel: TAP_TARGETS });
+  expect(undersized, `every visible interactive element ≥ ${TAP_MIN}px in both dimensions`).toEqual([]);
 }
 
 test.describe('phone viewport — Morph demo', () => {
@@ -84,7 +90,11 @@ test.describe('phone viewport — Morph demo', () => {
       await assertTapFloor(page);
       expect(consoleErrors).toEqual([]);
 
-      // Narrow baseline — animations disabled so idle pulses can't flake the diff.
+      // Narrow baseline — animations disabled so idle pulses can't flake the diff. Quirk to
+      // know: toHaveScreenshot's full-page capture path suspends the touch emulation, so the
+      // image shows the FINE-pointer layout (no --tap-min floors). The floors are still
+      // guarded — by assertTapFloor on the live page above — and the baseline stays stable
+      // either way; just don't expect to SEE the floors in these pngs.
       const name = `mobile-${path === '/' ? 'explore' : path.slice(1)}.png`;
       await expect(page).toHaveScreenshot(name, { fullPage: true, animations: 'disabled' });
     });

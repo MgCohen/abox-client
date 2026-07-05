@@ -2,8 +2,13 @@
    stay their natural size (flex: 0 0 auto) and snap to the leading edge. Vertical padding leaves
    room for the children's neu bevels, which overflow-x: auto would otherwise clip. */
 .morph-segmented-row {
+    /* Private geometry: the fades' swallow calc (below) must mirror the gap and fade width
+       exactly, so both are defined once here and only consumed via these vars. Retune the gap
+       by setting --space-2 in scope (never a direct `gap:` override — it would bypass --_gap). */
+    --_gap: var(--space-2, 8px);
+    --_fade: 28px;
     display: flex;
-    gap: var(--space-2, 8px);
+    gap: var(--_gap);
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scroll-padding-inline: var(--space-4, 16px);
@@ -26,10 +31,9 @@
    the probes' settle()). The fades are zero-width sticky flex items pinned to the strip's edges;
    they fade to --morph-segmented-fade (default: the surface the strip usually sits on — override
    it on unusual floors). Chromium 133+; other engines just get a plain scrolling row.
-   Two constraints: the swallow calc below assumes the strip's gap is only ever retuned via
-   --space-2 (a direct `gap:` override shifts content by the delta when fades are active); and
-   don't also mark the row `.morph-container` — the two single-capability `container-type`
-   declarations would cascade-fight (combine as `inline-size scroll-state` here if ever needed). */
+   One constraint: don't also mark the row `.morph-container` — the two single-capability
+   `container-type` declarations would cascade-fight (combine as `inline-size scroll-state`
+   here if ever needed). */
 @supports (container-type: scroll-state) {
     .morph-segmented-row {
         container-type: scroll-state;
@@ -40,7 +44,7 @@
         content: "";
         position: sticky;
         z-index: 1;
-        flex: 0 0 28px;
+        flex: 0 0 var(--_fade);
         align-self: stretch;
         pointer-events: none;
         opacity: 0;
@@ -50,13 +54,13 @@
     .morph-segmented-row::before {
         left: 0;
         /* swallow own width + the flex gap, so the strip lays out as if the fade weren't there */
-        margin-inline-end: calc(-28px - var(--space-2, 8px));
+        margin-inline-end: calc(-1 * (var(--_fade) + var(--_gap)));
         background: linear-gradient(to right, var(--morph-segmented-fade, var(--surface)), transparent);
     }
 
     .morph-segmented-row::after {
         right: 0;
-        margin-inline-start: calc(-28px - var(--space-2, 8px));
+        margin-inline-start: calc(-1 * (var(--_fade) + var(--_gap)));
         background: linear-gradient(to left, var(--morph-segmented-fade, var(--surface)), transparent);
     }
 
