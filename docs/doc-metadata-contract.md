@@ -87,6 +87,13 @@ same way. Today the client anchors on the doc engine's `<!-- id: N -->` (with a 
 - Orphan semantics fall out of the storage split for free: when a revision drops a block, its
   lane-A annotations vanish with the old generation (correct — they were generation-scoped),
   while its lane-B threads survive and render as detached ("block removed in revision N").
+- **The client is indifferent to how stability is achieved.** The renderer is a pure mapper:
+  block arrives → id + type → render; attached data joins by id; an id present in the current
+  doc renders attached, one absent renders detached. All mechanical lookups — no client code
+  depends on ids being stable across generations. Stability decides only how *often* threads
+  survive a revision (an outcome quality entirely in server hands), never whether the client
+  works. So everything about *maintaining* identity — regeneration, split/merge, id reuse —
+  is server-internal, not part of this contract.
 
 ## Shape sketches (illustrative, not wire-final)
 
@@ -117,12 +124,12 @@ render. Lane A arrives as a second read-only cascade surfacing in the same per-b
 
 ## Open questions for the server team
 
-1. **Id minting rule** — *largely answered*: DocEngine already stamps stable per-block ids that
-   survive edits and moves (emission may be temporarily disabled — re-enable it, the renderer
-   now consumes them). Remaining edges to confirm: does the guarantee hold when the composer
-   regenerates a doc wholesale rather than editing it? And the structural cases — a block split
-   in two (which child keeps the id?), two blocks merged, delete-then-similar-block-later
-   (should mint a new id, leaving old threads detached).
+1. **Id emission** — *answered in principle*: DocEngine already stamps stable per-block ids
+   that survive edits and moves; emission may be temporarily disabled because nothing consumed
+   it. The only ask: **re-enable it** — the renderer now consumes ids. How identity is
+   *maintained* across revisions (regeneration, split/merge, id reuse) is server-internal and
+   deliberately **not** a contract question: the client is a pure id-mapper and behaves
+   identically either way (see join-key section).
 2. **Annotation taxonomy** — which kinds exist (reasoning / open-question / confidence / …),
    and is the set catalog-governed like block types, so the client can 1:1-render each kind and
    degrade unknowns?
