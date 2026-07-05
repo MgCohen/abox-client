@@ -1,21 +1,52 @@
-/* MorphGrid — N equal columns; minmax(0,1fr) so wide children can't blow the tracks out. */
-.morph-grid {
-    display: grid;
-    grid-template-columns: repeat(var(--morph-grid-cols, 2), minmax(0, 1fr));
-    gap: var(--morph-grid-gap, 18px);
+/* MorphGrid — ONE grid engine, one custom-property vocabulary, two collapse modes. Every content
+   grid in the app expresses columns / gap / cell-floor through the same tokens
+   (--morph-grid-cols, --morph-grid-min, --morph-grid-gap); a consumer picks a mode and tunes the
+   seams. The MorphGrid component is the common consumer, but the contract is just CSS — any element
+   (a MorphLayout track, a bespoke stage) can wear `.morph-grid` and drive it with the same tokens.
+
+   The host is a size-query container so CAPPED mode can step columns by the grid's OWN inline size
+   (not the viewport). It is inert in FILL mode — a full-width block, no query consulted — so wearing
+   the host is harmless either way. */
+.morph-grid-host {
+    container-type: inline-size;
 }
 
-/* Responsive: the authored column count is a desktop intent — on narrow viewports those tracks get
-   too tight to hold their content, so step down (tablet caps at 2, phone collapses to 1). Overrides
-   grid-template-columns directly, so it wins over the inline --morph-grid-cols regardless of N. */
-@media (max-width: 960px) {
-    .morph-grid {
+.morph-grid {
+    display: grid;
+    gap: var(--morph-grid-gap, var(--morph-space-lg));
+}
+
+/* FILL mode (opt-in, [data-fill]) — as many cells of at least --morph-grid-min as fit, then reflow.
+   Pure intrinsic sizing: it collapses continuously by the track's OWN width with no @container and
+   no wrapper, so it is safe on ANY element, including a FLIP track (a MorphLayout's own grid). Use
+   it when the column count is a function of how many cells fit, not a fixed intent. `min(…, 100%)`
+   so a single cell never overflows a container narrower than the floor. */
+.morph-grid[data-fill] {
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--morph-grid-min, 220px), 100%), 1fr));
+}
+
+/* CAPPED mode (default) — EXACTLY up to --morph-grid-cols equal tracks, stepped down by the host's
+   inline size. For layouts where N is semantic: a 2-pane compare must be 2, never "as many as fit".
+   Content-driven breakpoints — the width below which N tracks stop holding a ~200px cell: ≤900 caps
+   at 3, ≤640 caps at 2, ≤420 collapses to 1. `min(N, cap)` so a grid never GAINS columns. */
+.morph-grid:not([data-fill]) {
+    grid-template-columns: repeat(var(--morph-grid-cols, 2), minmax(0, 1fr));
+}
+
+@container (max-width: 900px) {
+    .morph-grid:not([data-fill]) {
+        grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 3), minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 640px) {
+    .morph-grid:not([data-fill]) {
         grid-template-columns: repeat(min(var(--morph-grid-cols, 2), 2), minmax(0, 1fr));
     }
 }
 
-@media (max-width: 600px) {
-    .morph-grid {
+@container (max-width: 420px) {
+    .morph-grid:not([data-fill]) {
         grid-template-columns: minmax(0, 1fr);
     }
 }

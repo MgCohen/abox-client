@@ -3,8 +3,8 @@
 
 @* The app's minimal global shell. Since the app inverted to a gallery of explorations, there's no
    global chrome — each exploration (Morph, a spike) brings its own inner nav via its own layout.
-   Body rides a MorphRouteStage so the root gallery gets the same vertical rhythm (.morph-stage flow
-   gap) and page transitions as the rest of the app. Used by the gallery + any page without a layout. *@
+   Body rides a MorphRouteStage so the root gallery gets the same vertical rhythm (the app-owned .page
+   flow) and page transitions as the rest of the app. Used by the gallery + any page without a layout. *@
 <div class="shell">
-    <MorphRouteStage Body="@Body" />
+    <MorphRouteStage Body="@Body" Class="page" />
 </div>

@@ -14,20 +14,20 @@
     cursor: pointer;
     /* Transparent at rest (no visual change), but rounds the :focus-visible ring into a pill that
        tracks the groove rather than a loose rectangle around the host box. */
-    border-radius: 999px;
+    border-radius: var(--morph-radius-pill);
 }
 
 /* Track — inset groove. */
 .morph-slider::-webkit-slider-runnable-track {
     height: 8px;
-    border-radius: 999px;
+    border-radius: var(--morph-radius-pill);
     background: var(--surface);
     box-shadow: var(--neu-shadow-inset);
 }
 
 .morph-slider::-moz-range-track {
     height: 8px;
-    border-radius: 999px;
+    border-radius: var(--morph-radius-pill);
     background: var(--surface);
     box-shadow: var(--neu-shadow-inset);
 }
@@ -39,7 +39,7 @@
     width: 20px;
     height: 20px;
     margin-top: -6px;
-    border-radius: 50%;
+    border-radius: var(--morph-radius-round);
     background: var(--surface);
     box-shadow: var(--neu-shadow-raised-sm);
 }
@@ -48,7 +48,7 @@
     width: 20px;
     height: 20px;
     border: none;
-    border-radius: 50%;
+    border-radius: var(--morph-radius-round);
     background: var(--surface);
     box-shadow: var(--neu-shadow-raised-sm);
 }

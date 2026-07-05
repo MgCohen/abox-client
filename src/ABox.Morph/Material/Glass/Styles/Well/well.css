@@ -10,8 +10,8 @@
     background:
         linear-gradient(150deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02)),
         var(--surface-fill);
-    -webkit-backdrop-filter: blur(var(--surface-blur));
-    backdrop-filter: blur(var(--surface-blur));
+    -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(var(--surface-saturate));
+    backdrop-filter: blur(var(--surface-blur)) saturate(var(--surface-saturate));
 }
 
 .glass-well .aperture-ring {

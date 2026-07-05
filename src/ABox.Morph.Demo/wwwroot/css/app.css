@@ -16,47 +16,72 @@ body {
 
 .shell {
     max-width: 1080px;
-    margin: 32px auto;
-    padding: 24px;
+    margin: var(--morph-space-2xl) auto;
+    padding: var(--morph-space-xl);
 }
 
-/* Page vertical rhythm lives HERE, at the layout level — the stage owns the spacing between
-   top-level blocks, so no base component or grid carries an external margin (those leak and
-   fight composition). Just two gaps, so the rhythm stays regular everywhere: one between
-   blocks, a tighter one when a section-head's content hugs it. Both are tokens, so a page
-   (or a single block) can override the rhythm by resetting a variable rather than fighting a
-   hard-coded margin — e.g. `style="--flow-gap: 8px"` on the stage, or margin-top on one block. */
-.morph-stage {
-    --flow-gap: 28px;        /* between sibling blocks / groups */
-    --flow-label-gap: 14px;  /* a section-head's own content hugs it */
+/* Page vertical rhythm — the app's own concern, so it lives on an app-owned `.page` class (stamped on
+   the route stage via MorphRouteStage's Class), NOT the library's `.morph-stage`. `.page` owns the
+   spacing between top-level blocks, so no base component or grid carries an external margin (those leak
+   and fight composition). Just two gaps, both drawn from the Tier-1 spacing scale so page rhythm and
+   component spacing tune from the same ladder: one between blocks (2xl), a tighter one when a
+   section-head's content hugs it (sm). A page (or a single block) can still override by resetting the
+   variable — e.g. `style="--flow-gap: var(--morph-space-md)"` — rather than fighting a hard margin. */
+.page {
+    --flow-gap: var(--morph-space-2xl);        /* between sibling blocks / groups */
+    --flow-label-gap: var(--morph-space-sm);   /* a section-head's own content hugs it */
 }
 
-.morph-stage > * + * {
+.page > * + * {
     margin-top: var(--flow-gap);
 }
 
-.morph-stage > .section-head + * {
+.page > .section-head + * {
     margin-top: var(--flow-label-gap);
+}
+
+/* Mobile: shed the desktop chrome padding and retune the rhythm in ONE place (the flow tokens) —
+   no per-block media queries. The shell frame shrinks, the page-head tightens, and every block gap
+   steps down together because they all read --flow-gap. */
+@media (max-width: 600px) {
+    .shell {
+        margin: 12px auto;
+        padding: 14px;
+    }
+
+    .page {
+        --flow-gap: var(--morph-space-lg);
+        --flow-label-gap: var(--morph-space-xs);
+    }
+
+    .page-head {
+        padding: 15px 18px;
+    }
+
+    .page-title {
+        font-size: 22px;
+    }
 }
 
 .topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 24px;
+    margin-bottom: var(--morph-space-xl);
 }
 
 .nav {
     font-size: 14px;
     display: flex;
-    gap: 6px;
+    flex-wrap: wrap;   /* 8 tabs must wrap on narrow viewports, not run off the right edge */
+    gap: var(--morph-space-xs);
 }
 
 .nav a {
     color: var(--text-muted);
     text-decoration: none;
     font-weight: 600;
-    padding: 6px 12px;
+    padding: var(--morph-space-xs) var(--morph-space-sm);
     border-radius: 10px;
 }
 
@@ -68,12 +93,12 @@ body {
 
 .page-head {
     border-radius: 20px;
-    padding: 18px 24px;
+    padding: var(--morph-space-md) var(--morph-space-xl);
 }
 
 .page-title {
     font-size: 26px;
-    margin: 0 0 4px;
+    margin: 0 0 var(--morph-space-2xs);
 }
 
 .page-sub {
@@ -90,11 +115,11 @@ body {
 
 .section-head {
     border-radius: 16px;
-    padding: 12px 18px;
+    padding: var(--morph-space-sm) var(--morph-space-lg);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: var(--morph-space-sm);
 }
 
 .section-head .section {
@@ -109,50 +134,56 @@ body {
     margin: 0;
 }
 
-/* layout helpers */
-.grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 18px;
+/* Layout helpers. Every gap reads a spacing-scale step (theme.css) — compose a screen by picking
+   a helper + gap step, never a hand-tuned literal. `.stack` is the vertical-rhythm primitive (the
+   `.page` flow rhythm, but opt-in on any wrapper); set its step with `style="--stack-gap: …"`
+   or the `.stack-sm` / `.stack-lg` modifiers. */
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stack-gap, var(--morph-space-md));
 }
 
-.grid-3 {
-    grid-template-columns: repeat(3, 1fr);
-}
+.stack-sm { --stack-gap: var(--morph-space-sm); }
+.stack-lg { --stack-gap: var(--morph-space-lg); }
+.stack-xl { --stack-gap: var(--morph-space-xl); }
+
+/* .grid / .grid-3 retired — every grid on the demo is now a <MorphGrid> (container-responsive). */
 
 .row {
     display: flex;
-    gap: 14px;
+    flex-wrap: wrap;   /* button / chip / avatar groups wrap on narrow viewports */
+    gap: var(--morph-space-md);
     align-items: center;
 }
 
 .row.dial-row {
     flex-wrap: wrap;
-    row-gap: 18px;
+    row-gap: var(--morph-space-lg);
 }
 
 .col {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--morph-space-xs);
 }
 
 .spread {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
+    gap: var(--morph-space-md);
 }
 
 .wide {
     grid-column: 1 / -1;
 }
 
-/* MorphLayout demo — the caller owns the track; MorphLayout wraps each item in a host. */
+/* MorphLayout demo tracks — the grid itself is the engine (.morph-grid, capped mode) wrapped in a
+   .morph-grid-host; a FLIP track wearing the host is proven safe (leavers still pin to the relative
+   .morph-layout, the container above it only scopes the size query). These residual classes carry
+   only the demo's item tweaks, not the grid definition. */
 .layout-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
     align-items: start;
 }
 
@@ -170,9 +201,6 @@ body {
 /* Shared-element hero — the promoted tile sorts to the front and grows; one element makes a
    large move + resize while the others slide one slot over. */
 .hero-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
     align-items: start;
 }
 
@@ -185,43 +213,44 @@ body {
     justify-content: center;
 }
 
-/* shape variants — size + silhouette */
+/* shape variants — size + silhouette. Padding steps down card → inner → leaf on the scale
+   (xl → lg → md) so nesting reads as a depth gradient. */
 .card {
     border-radius: 24px;
-    padding: 24px;
+    padding: var(--morph-space-xl);
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--morph-space-md);
 }
 
 .inner {
     border-radius: 18px;
-    padding: 18px;
+    padding: var(--morph-space-lg);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--morph-space-sm);
 }
 
 .leaf {
     border-radius: 14px;
-    padding: 14px;
+    padding: var(--morph-space-md);
     font-size: 13px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--morph-space-sm);
 }
 
 .tile {
     border-radius: 18px;
-    padding: 20px;
+    padding: var(--morph-space-lg);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--morph-space-xs);
 }
 
 .pill {
     border-radius: 999px;
-    padding: 12px 22px;
+    padding: var(--morph-space-sm) var(--morph-space-xl);
 }
 
 .circle {
@@ -242,7 +271,7 @@ body {
 }
 
 .leaf.small {
-    padding: 10px;
+    padding: var(--morph-space-sm);
     font-size: 12px;
 }
 
@@ -299,11 +328,12 @@ h2 {
 /* buttons — content inside panels, plus the test triggers */
 .btn-row {
     display: flex;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: var(--morph-space-sm);
 }
 
 .btn {
-    padding: 9px 16px;
+    padding: var(--morph-space-xs) var(--morph-space-md);
     border: none;
     border-radius: 12px;
     font-weight: 600;
@@ -326,9 +356,9 @@ h2 {
 }
 
 .swap {
-    margin-bottom: 18px;
-    margin-right: 8px;
-    padding: 10px 18px;
+    margin-bottom: var(--morph-space-md);
+    margin-right: var(--morph-space-xs);
+    padding: var(--morph-space-sm) var(--morph-space-md);
     border: none;
     border-radius: 12px;
     background: var(--accent);
@@ -339,7 +369,7 @@ h2 {
 }
 
 .status {
-    padding: 12px 0;
+    padding: var(--morph-space-sm) 0;
     font-size: 14px;
     color: var(--text-muted);
 }
@@ -355,11 +385,11 @@ h2 {
 }
 
 .cutout-body {
-    padding: 20px;
+    padding: var(--morph-space-lg);
 }
 
 .cutout-head {
-    margin-bottom: 14px;
+    margin-bottom: var(--morph-space-md);
 }
 
 .cutout-head strong {
@@ -374,17 +404,17 @@ h2 {
 
 .cutout-grid {
     display: flex;
-    gap: 12px;
+    gap: var(--morph-space-sm);
 }
 
 .cutout-tile {
     flex: 1;
     background: rgba(255, 255, 255, 0.16);
     border-radius: 14px;
-    padding: 14px;
+    padding: var(--morph-space-md);
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--morph-space-2xs);
 }
 
 .cutout-tile b {
@@ -404,7 +434,7 @@ h2 {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 30px 18px;
+    padding: var(--morph-space-2xl) var(--morph-space-md);
 }
 
 .cutout-wide {
@@ -412,7 +442,7 @@ h2 {
 }
 
 .cutout-wide .cutout-bar {
-    padding: 6px 18px;
+    padding: var(--morph-space-xs) var(--morph-space-md);
 }
 
 .cutout-bar strong {
@@ -469,18 +499,13 @@ h2 {
 .seq-stage .morph-screen {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--morph-space-lg);
 }
 
 .seq-bg {
     min-height: 80px;
 }
 
-.seq-cards {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-}
 
 .swap.on {
     outline: 3px solid var(--orange);
@@ -495,11 +520,7 @@ h2 {
 }
 
 .glass-floor-body {
-    padding: 22px;
-}
-
-.glass-floor-body .grid {
-    gap: 16px;
+    padding: var(--morph-space-lg);
 }
 
 .glass-floor-body .card {
@@ -510,7 +531,7 @@ h2 {
    own to blur — without texture the frost would be a flat tint. */
 .glass-backdrop {
     border-radius: 28px;
-    padding: 26px;
+    padding: var(--morph-space-xl);
     background:
         radial-gradient(70% 120% at 18% 8%, #7b6cff 0%, transparent 55%),
         linear-gradient(135deg, #d39a2c 0%, #4a9e57 100%);
@@ -526,14 +547,14 @@ h2 {
 .style-materials {
     display: flex;
     flex-direction: column;
-    gap: 30px;
-    margin-top: 22px;
+    gap: var(--morph-space-2xl);
+    margin-top: var(--morph-space-lg);
 }
 
 .sm-group {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--morph-space-md);
 }
 
 .sm-grouphead {
@@ -546,12 +567,6 @@ h2 {
     font-size: 17px;
 }
 
-.sm-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 16px;
-}
-
 .sm-offers {
     font-size: 12px;
     color: var(--text-muted);
@@ -559,7 +574,7 @@ h2 {
 
 .sm-foot,
 .glass-foot {
-    margin-top: 22px;
+    margin-top: var(--morph-space-lg);
     max-width: 62ch;
     font-size: 13px;
     line-height: 1.55;
@@ -582,7 +597,7 @@ h2 {
 }
 
 .sm-cell.tex {
-    padding: 16px;
+    padding: var(--morph-space-md);
     background:
         radial-gradient(80% 120% at 20% 10%, #7b6cff 0%, transparent 55%),
         linear-gradient(135deg, #d39a2c 0%, #4a9e57 100%);
@@ -596,10 +611,124 @@ h2 {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 18px;
+    padding: var(--morph-space-md);
 }
 
 .sm-label {
     font-weight: 600;
     font-size: 16px;
+}
+
+/* ── Component gallery · live style selector ─────────────────────────────────
+   The Components page wraps its catalog in a <MorphStyleScope> so a selector re-skins every
+   generic surface at once. MorphStyleScope renders no DOM element, so the surfaces are children
+   of .gallery (not the stage) — restate the stage's vertical rhythm here so the spacing is
+   unchanged. */
+.gallery > * + * {
+    margin-top: var(--flow-gap);
+}
+
+.gallery > .section-head + * {
+    margin-top: var(--flow-label-gap);
+}
+
+/* The control panel sits above the catalog (a direct child of the stage, so it keeps stage rhythm).
+   Three stacked rows: Material → Style (driven by the material) → theme tuning. */
+.gallery-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--morph-space-md);
+}
+
+.ctrl-row {
+    display: flex;
+    align-items: center;
+    gap: var(--morph-space-sm);
+    flex-wrap: wrap;
+}
+
+/* The tuning row (theme · accent · saturate) is a distinct group — give it a hairline separator and
+   a little more air above so the three rows don't read as one clump. */
+.ctrl-row--tune {
+    margin-top: var(--morph-space-2xs);
+    padding-top: var(--morph-space-md);
+    border-top: 1px solid color-mix(in srgb, var(--text-muted) 22%, transparent);
+}
+
+.seg {
+    display: flex;
+    align-items: center;
+    gap: var(--morph-space-xs);
+}
+
+.seg-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-right: var(--morph-space-2xs);
+}
+
+/* Neu control chips — reuse the honest-neu control tokens (theme.css), like .nav does. */
+.seg-btn {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: none;
+    border-radius: 10px;
+    padding: var(--morph-space-xs) var(--morph-space-md);
+    cursor: pointer;
+    box-shadow: var(--neu-shadow-raised-sm);
+}
+
+.seg-btn.on {
+    color: var(--accent);
+    box-shadow: var(--neu-shadow-inset);
+}
+
+/* Live glass-saturation control (rendered only when a glass style is selected). */
+.glass-sat .morph-slider {
+    width: 128px;
+}
+
+.seg-val {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    min-width: 34px;
+}
+
+/* Native colour picker, dressed to match the neu control chips. Overrides --accent on the catalog
+   wrapper live (custom properties resolve lazily, so glass tints + neu accents re-colour on input). */
+.color-picker {
+    width: 36px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    cursor: pointer;
+    box-shadow: var(--neu-shadow-raised-sm);
+}
+
+.color-picker::-webkit-color-swatch-wrapper {
+    padding: 3px;
+}
+
+.color-picker::-webkit-color-swatch {
+    border: none;
+    border-radius: 5px;
+}
+
+/* Glass wants texture behind it (proposal §10 — over a flat fill the backdrop blur has nothing to
+   bite on). When a glass style is selected, back the catalog with a rich floor so the frost reads.
+   Derived from --accent (which the colour picker overrides on this wrapper) so the whole glass scene
+   re-tints with the picker — the panes transmit the floor's colour through the blur. */
+.gallery--glass {
+    border-radius: 20px;
+    padding: var(--morph-space-lg);
+    background: linear-gradient(150deg,
+        color-mix(in srgb, var(--accent) 78%, #171233) 0%,
+        color-mix(in srgb, var(--accent) 34%, #171233) 100%);
 }

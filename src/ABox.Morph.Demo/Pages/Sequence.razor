@@ -36,7 +36,9 @@
                 <p class="muted">Step "header" · after bg</p>
             </MorphSurface>
 
-            <div class="seq-cards">
+            @* Fill mode: 3 cells hold in the 640px storyboard stage and collapse to 1 on a phone —
+               the "card group" reads as a clean row, no fixed-N cap rupturing it. *@
+            <MorphGrid Fill Min="170">
                 @foreach (var c in Cards)
                 {
                     <MorphSurface Step="cards" Style="Neu.Raised" Class="card">
@@ -44,7 +46,7 @@
                         <p class="muted">Step "cards" · after the beat</p>
                     </MorphSurface>
                 }
-            </div>
+            </MorphGrid>
 
             <MorphSurface Style="Neu.Cutout" Class="card">
                 <h2>Footer</h2>

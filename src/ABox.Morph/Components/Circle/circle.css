@@ -3,7 +3,7 @@
 .morph-circle {
     width: var(--morph-circle-size, 72px);
     height: var(--morph-circle-size, 72px);
-    border-radius: 50%;
+    border-radius: var(--morph-radius-round);
     flex: 0 0 auto;
     padding: 0;
     display: grid;

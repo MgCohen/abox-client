@@ -1,7 +1,7 @@
 @namespace ABox.Morph
 @inherits MorphStageBase
 
-<div class="morph-stage" data-phase="@DataPhase" style="--max-depth:@MaxDepth" @ref="StageElement">
+<div class="morph-stage @Class" data-phase="@DataPhase" style="--max-depth:@MaxDepth" @ref="StageElement">
     <CascadingValue Value="RootContext" IsFixed="true">
         @Body
     </CascadingValue>
@@ -11,6 +11,10 @@
     [Inject] private NavigationManager Nav { get; set; } = default!;
 
     [Parameter, EditorRequired] public RenderFragment? Body { get; set; }
+
+    /// <summary>An app-owned class stamped alongside <c>morph-stage</c> — lets the host attach its own
+    /// page-level spacing/rhythm (e.g. a <c>.page</c> flow) without keying app CSS to the library class.</summary>
+    [Parameter] public string? Class { get; set; }
 
     private IDisposable? _registration;
     private bool _awaitingEnter;
