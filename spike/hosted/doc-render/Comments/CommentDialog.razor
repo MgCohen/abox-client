@@ -33,6 +33,46 @@
                         @onclick="Session.CloseThread">✕</button>
             </div>
 
+            @* LANE A — the composer's notes, frozen with this generation. Read-only by nature
+               (write-once at authoring), so no reply affordance: this is the composer speaking
+               about the block, above the living thread. A collection's panel also carries its
+               members' notes, labeled per item (the ids mostly live on the ### items, which have
+               no panel of their own). *@
+            @{
+                var own = Session.AnnotationsFor(anchor);
+                var memberNotes = (block.Members ?? [])
+                    .Select(m => (Member: m, Notes: Session.AnnotationsFor(m.Anchor)))
+                    .Where(t => t.Notes.Count > 0)
+                    .ToList();
+            }
+            @if (own.Count > 0 || memberNotes.Count > 0)
+            {
+                <section class="ann-strip" aria-label="Composer notes">
+                    <div class="ann-strip-head">
+                        <span class="ann-ic" aria-hidden="true">✦</span>
+                        <span class="ann-strip-title">Composer notes</span>
+                        @if (Session.Annotations is { } set)
+                        {
+                            <span class="ann-gen">gen @set.Generation · travels with this revision</span>
+                        }
+                    </div>
+                    @foreach (var a in own)
+                    {
+                        <p class="ann-body">@a.Body</p>
+                    }
+                    @foreach (var (member, notes) in memberNotes)
+                    {
+                        <div class="ann-member">
+                            <span class="ann-member-title">@(member.Title ?? member.Anchor)</span>
+                            @foreach (var a in notes)
+                            {
+                                <p class="ann-body">@a.Body</p>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+
             @if (Session.Count(anchor) == 0)
             {
                 <p class="comment-empty">Nothing on this block yet.</p>
@@ -56,7 +96,7 @@
                 <textarea @ref="_input" rows="3" placeholder="@kind.Placeholder"
                           @bind="_draft" @bind:event="oninput" @onkeydown="OnComposerKey"></textarea>
                 <div class="comment-actions">
-                    <span class="comment-hint">Session-only for now — later this posts back to the server as a prompt.</span>
+                    <span class="comment-hint">Session-only for now — later this submits to the composer as part of the review bundle.</span>
                     <button type="button" class="comment-submit" disabled="@Empty" @onclick="Submit">
                         @kind.Submit
                     </button>

@@ -135,6 +135,15 @@ The client is already shaped to receive this: the render layer talks only to a s
 (`DocCommentSession`), so swapping its in-memory backing for these endpoints touches no block
 render. Lane A arrives as a second read-only cascade surfacing in the same per-block panel.
 
+**Lane A is now prototyped in the spike** against a fabricated sidecar shaped exactly like the
+records above (`spike/hosted/doc-render/Comments/Annotations.cs`): annotated blocks carry an
+always-visible ✦ chip; the notes render read-only above the block's thread, tagged with their
+generation. One friction the prototype surfaced, for the envelope discussion: in real docs most
+block ids sit on collection *members* (the `###` items), which have no panel of their own — the
+client rolls member-addressed annotations up into the collection's panel, labeled per item.
+Fine as a client presentation choice, but it means the envelope's "per-block counts" will often
+address blocks the client aggregates rather than renders 1:1.
+
 ## Open questions for the server team
 
 1. **Id emission** — *answered in principle*: DocEngine already stamps stable per-block ids

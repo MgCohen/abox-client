@@ -14,8 +14,12 @@ public sealed record BlockComment(string Author, string Text, DateTimeOffset At,
 public sealed record ThreadKind(string Kind, string Label, string Placeholder, string Submit);
 
 /// <summary>Everything the interaction layer needs to address a block from page level: its
-/// anchor plus the title/type for chrome (dialog head, per-type accent).</summary>
-public sealed record BlockRef(string Anchor, string? Title, string? Type);
+/// anchor plus the title/type for chrome (dialog head, per-type accent). A collection block also
+/// carries refs to its members — the ids mostly live on the <c>###</c> items, but only top-level
+/// blocks get a shell/panel, so member-addressed data (lane-A notes) rolls up into the group's
+/// panel, labeled per item.</summary>
+public sealed record BlockRef(string Anchor, string? Title, string? Type,
+    IReadOnlyList<BlockRef>? Members = null);
 
 /// <summary>The block context menu's state: which block it's for and where (viewport coords).</summary>
 public sealed record MenuState(BlockRef Block, double X, double Y);
@@ -36,6 +40,7 @@ public sealed record MenuState(BlockRef Block, double X, double Y);
 public sealed class DocCommentSession
 {
     private readonly Dictionary<string, List<BlockComment>> _byAnchor = [];
+    private Dictionary<string, List<BlockAnnotation>> _annByAnchor = [];
 
     /// <summary>Raised on any change — a comment added, the menu/dialog opened or closed.
     /// Subscribers (the overlays, each block's badge) just re-render; state lives here.</summary>
@@ -44,6 +49,28 @@ public sealed class DocCommentSession
     public MenuState? Menu { get; private set; }
     public BlockRef? OpenBlock { get; private set; }
     public ThreadKind? OpenKind { get; private set; }
+
+    /// <summary>The doc's lane-A sidecar (composer annotations), if this generation has one.</summary>
+    public DocAnnotations? Annotations { get; private set; }
+
+    /// <summary>Attach the generation's lane-A sidecar — the page calls this when the doc
+    /// (envelope stand-in) loads. Lane A is frozen per generation, so this is the lane's ONLY
+    /// write: the render layer just reads. The join is the mechanical id → anchor map the client
+    /// promised the server it would be (<c>"#" + BlockId</c>).</summary>
+    public void AttachAnnotations(DocAnnotations? set)
+    {
+        Annotations = set;
+        _annByAnchor = (set?.Annotations ?? [])
+            .GroupBy(a => $"#{a.BlockId}")
+            .ToDictionary(g => g.Key, g => g.ToList());
+        Changed?.Invoke();
+    }
+
+    public IReadOnlyList<BlockAnnotation> AnnotationsFor(string anchor) =>
+        _annByAnchor.TryGetValue(anchor, out var list) ? list : [];
+
+    public int AnnotationCount(string anchor) =>
+        _annByAnchor.TryGetValue(anchor, out var list) ? list.Count : 0;
 
     public IReadOnlyList<BlockComment> For(string anchor) =>
         _byAnchor.TryGetValue(anchor, out var list) ? list : [];

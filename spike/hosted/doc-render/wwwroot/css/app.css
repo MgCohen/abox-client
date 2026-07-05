@@ -136,11 +136,12 @@ body {
 .block-fold[open] > summary .fold-caret { transform: rotate(45deg); }
 
 /* ============================================================================================
-   BLOCK INTERACTION — the per-block layer. Its only footprint inside the document is the nudge:
-   a hover-revealed 💬 in each block head, always visible (count-badged) once the block has
-   comments — the doc renders identically with or without the feature. The nudge (or a
-   right-click on the block) opens the CONTEXT MENU (.block-menu) at the cursor; its actions
-   land in the thread modal (.comment-overlay/.comment-modal). Both are page-level overlays
+   BLOCK INTERACTION — the per-block layer. Its only footprint inside the document is the head
+   chips: a hover-revealed 💬 in each block head, always visible (count-badged) once the block
+   has comments, plus an always-visible ✦ when the composer annotated the block (lane A) — the
+   doc renders identically with or without the feature. A click on either chip opens the block's
+   thread modal (.comment-overlay/.comment-modal) directly; a right-click on the block opens the
+   CONTEXT MENU (.block-menu) at the cursor for the other flavors. Both are page-level overlays
    mounted once by the Renderer, styled in the spike's glass vocabulary.
    ============================================================================================ */
 .comment-btn {
@@ -221,12 +222,14 @@ body {
     width: min(620px, 100%); max-height: min(80vh, 700px); overflow: auto;
     display: flex; flex-direction: column; gap: .55rem;
     padding: 1rem 1.1rem 1.1rem;
-    background: linear-gradient(165deg, rgba(64, 42, 118, .82), rgba(26, 14, 52, .90));
-    backdrop-filter: blur(20px) saturate(1.35);
-    -webkit-backdrop-filter: blur(20px) saturate(1.35);
+    /* Denser than the menu glass: the pane holds paragraphs, so legibility beats translucency —
+       the doc behind should read as a glow, not as competing text. */
+    background: linear-gradient(165deg, rgba(58, 38, 108, .90), rgba(24, 13, 48, .95));
+    backdrop-filter: blur(22px) saturate(1.35);
+    -webkit-backdrop-filter: blur(22px) saturate(1.35);
     border: 1px solid rgba(255, 255, 255, .30); border-radius: 18px;
     box-shadow: 0 28px 70px rgba(18, 8, 38, .60), inset 0 1px 0 rgba(255, 255, 255, .40);
-    color: #fff; font-size: .88rem;
+    color: #fff; font-size: .9rem;
 }
 .comment-modal .block-head { margin-bottom: 0; }
 .comment-modal .block-title { color: #fff; }
@@ -283,6 +286,48 @@ body {
     background: rgba(255, 255, 255, .10); border-color: rgba(255, 255, 255, .25); color: #fff;
 }
 .comment-modal .comment-composer textarea::placeholder { color: rgba(255, 255, 255, .55); }
+
+/* LANE A — composer notes. The composer's own voice, so it gets its own color (warm gold ✦ —
+   never the per-type accent or the comment styling: frozen authored context, not conversation).
+   The ✦ chip in a block head is ALWAYS visible when notes exist — they're content, not an
+   affordance, so presence isn't hover-gated like the 💬 nudge. In the thread modal the notes
+   sit in a read-only strip above the living thread: no reply UI, lane A is write-once. */
+.ann-btn {
+    margin-left: auto; flex: none;
+    display: inline-flex; align-items: center; gap: .28rem;
+    border: 0; cursor: pointer;
+    padding: .12rem .5rem; border-radius: 999px; font-size: .78rem; line-height: 1.3;
+    color: #7d5c14; background: color-mix(in srgb, #e8b64c 22%, transparent);
+    transition: background .12s;
+}
+.ann-btn:hover { background: color-mix(in srgb, #e8b64c 38%, transparent); }
+/* When the ✦ chip is present it holds the head's auto margin; the 💬 rides just right of it.
+   In a foldable head the caret already holds it — both chips just flow. */
+.ann-btn ~ .comment-btn { margin-left: .1rem; }
+.block-fold > summary .ann-btn { margin-left: .4rem; }
+.ann-count { font-size: .7rem; font-weight: 700; }
+
+.ann-strip {
+    display: flex; flex-direction: column; gap: .45rem;
+    padding: .55rem .65rem; border-radius: 11px;
+    background: linear-gradient(150deg, rgba(232, 182, 76, .17), rgba(232, 182, 76, .06));
+    border: 1px solid rgba(232, 182, 76, .38);
+}
+.ann-strip-head { display: flex; align-items: baseline; gap: .45rem; }
+.ann-ic { color: #f3d489; flex: none; }
+.ann-strip-title {
+    font-weight: 700; font-size: .78rem; letter-spacing: .02em; color: #f3d489;
+}
+.ann-gen {
+    margin-left: auto; font-size: .68rem; opacity: .6;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.ann-body { margin: 0; line-height: 1.5; white-space: pre-wrap; }
+.ann-member {
+    display: flex; flex-direction: column; gap: .3rem;
+    padding-top: .4rem; border-top: 1px dashed rgba(232, 182, 76, .3);
+}
+.ann-member-title { font-size: .72rem; font-weight: 700; color: #f3d489; }
 
 /* ============================================================================================
    COLLECTION — bounded group of item cards.

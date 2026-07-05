@@ -14,7 +14,9 @@ public sealed record BlockAction(string Icon, string Label, Action<DocCommentSes
 /// </summary>
 public static class BlockActions
 {
-    private static readonly ThreadKind Comment = new("comment", "comments", "Leave a comment on this block…", "Comment");
+    /// <summary>Public: the 💬 nudge (BlockShell) opens this thread directly — the menu is the
+    /// right-click's job; a click on the nudge shouldn't detour through it.</summary>
+    public static readonly ThreadKind Comment = new("comment", "comments", "Leave a comment on this block…", "Comment");
     private static readonly ThreadKind Feedback = new("feedback", "feedback", "What should change about this block?", "Send feedback");
     private static readonly ThreadKind Question = new("question", "questions", "Ask a question about this block…", "Ask");
 
