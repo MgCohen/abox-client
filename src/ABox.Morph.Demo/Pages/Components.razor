@@ -1,6 +1,7 @@
 @page "/components"
 @layout ShowcaseLayout
 @namespace ABox.Morph.Demo.Pages
+@using System.Globalization
 @using Microsoft.JSInterop
 @implements IDisposable
 @inject IJSRuntime JS
@@ -23,12 +24,22 @@
                     @onclick="() => _style = opt.Style">@opt.Label</button>
         }
     </div>
+    @if (IsGlass)
+    {
+        <div class="seg glass-sat">
+            <span class="seg-label">Saturate</span>
+            <MorphSlider @bind-Value="_saturate" Min="1" Max="2.4" Step="0.05"
+                         aria-label="Glass backdrop saturation" />
+            <span class="seg-val">@_saturate.ToString("0.00", CultureInfo.InvariantCulture)</span>
+        </div>
+    }
     <button class="seg-btn theme-btn" @onclick="ToggleDark">
         @(_dark ? "☾ Dark" : "☀ Light")
     </button>
 </div>
 
-<div class="gallery @(IsGlass ? "gallery--glass" : "")">
+<div class="gallery @(IsGlass ? "gallery--glass" : "")"
+     style="--glass-saturate: @_saturate.ToString("0.00", CultureInfo.InvariantCulture)">
 <MorphStyleScope Default="_style">
 
 <MorphSurface Class="section-head">
@@ -218,6 +229,7 @@
 
     private MorphStyle _style = Neu.Raised;
     private bool _dark;
+    private double _saturate = 1.4;   // the glass --glass-saturate default (theme.css); tunable live
 
     private bool IsGlass => _style.Material == MorphMaterial.Glass;
 

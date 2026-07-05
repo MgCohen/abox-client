@@ -661,6 +661,18 @@ h2 {
     margin-left: auto;
 }
 
+/* Live glass-saturation control (rendered only when a glass style is selected). */
+.glass-sat .morph-slider {
+    width: 128px;
+}
+
+.seg-val {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    min-width: 34px;
+}
+
 /* Glass wants texture behind it (proposal §10 — over a flat fill the backdrop blur has nothing to
    bite on). When a glass style is selected, back the catalog with the themeable cut-out floor so the
    frost reads, mirroring the Glass page's "glass on a cut-out floor". */

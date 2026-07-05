@@ -51,6 +51,16 @@
     --glass-edge:  rgba(255, 255, 255, 0.22);            /* hairline border */
     --glass-depth: 0 12px 32px rgba(30, 20, 60, 0.28);   /* floating drop shadow */
     --glass-text:  #f3f1ff;                              /* content colour on the frosted pane */
+    /* Saturate the backdrop as it blurs — a plain blur greys out what shows through; saturate pulls
+       the backdrop's colour forward. The single biggest lever on "reads as glass". Mode-agnostic;
+       reaches every glass cell via the --surface-saturate seam, and a control can override it live. */
+    --glass-saturate: 1.4;
+    /* The pane fill is a gradient, not a flat wash: a top-left frost highlight fading to a faintly
+       accent-tinted base, so glass has depth and a hint of hue even over a plain surface. Built from
+       --glass-fill + --accent, so it re-tints per theme (dark overrides both) for free. */
+    --glass-bg: linear-gradient(150deg,
+        color-mix(in srgb, #fff 14%, var(--glass-fill)) 0%,
+        color-mix(in srgb, var(--accent) 12%, var(--glass-fill)) 100%);
 
     /* Neumorphic control-atom bevels — the neu bevel skin the interactive controls
        (button · chip · toggle · slider) wear over the material-neutral `.morph-control` base. Named
