@@ -77,6 +77,13 @@ same way. Today the client anchors on the doc engine's `<!-- id: N -->` (with a 
   its id; a genuinely new block gets a new one. The composer is exactly the actor most likely
   to renumber ordinals when regenerating, so this must be an explicit doc-engine guarantee, not
   an accident of authoring.
+- **Status: the doc engine already has this.** DocEngine has the machinery to stamp a stable id
+  onto every block — stable across edits *and* moves — though emission may currently be turned
+  off because nothing consumed it. So the ask is to **re-enable emission** (the renderer is now
+  a consumer), not to build the capability. Identity is engine-owned infrastructure, not
+  composer discipline — strictly stronger than any convention asking the composer to be careful.
+  Once ids are guaranteed present, the client deletes its `type·title` fallback rather than
+  hardening it.
 - Orphan semantics fall out of the storage split for free: when a revision drops a block, its
   lane-A annotations vanish with the old generation (correct — they were generation-scoped),
   while its lane-B threads survive and render as detached ("block removed in revision N").
@@ -110,8 +117,12 @@ render. Lane A arrives as a second read-only cascade surfacing in the same per-b
 
 ## Open questions for the server team
 
-1. **Id minting rule** — what exactly counts as "the same block" across a revision (the
-   identity-preserving-edit rule)? This single rule decides whether threads survive revisions.
+1. **Id minting rule** — *largely answered*: DocEngine already stamps stable per-block ids that
+   survive edits and moves (emission may be temporarily disabled — re-enable it, the renderer
+   now consumes them). Remaining edges to confirm: does the guarantee hold when the composer
+   regenerates a doc wholesale rather than editing it? And the structural cases — a block split
+   in two (which child keeps the id?), two blocks merged, delete-then-similar-block-later
+   (should mint a new id, leaving old threads detached).
 2. **Annotation taxonomy** — which kinds exist (reasoning / open-question / confidence / …),
    and is the set catalog-governed like block types, so the client can 1:1-render each kind and
    degrade unknowns?
