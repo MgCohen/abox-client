@@ -2,8 +2,9 @@
 
 **Status: proposed.** Supersedes the deferred brief in
 [`doc-render-responsiveness.md`](doc-render-responsiveness.md), which spotted the gap while spiking
-doc-render block styles. This is the plan of record for how the client and Morph get responsive —
-scope each phase into its own PR before building.
+doc-render block styles. This is the plan of record for how the client and Morph get responsive.
+The file-by-file execution plan (what to create/tweak/change, PR slicing) is
+[`mobile-responsiveness-plan.md`](mobile-responsiveness-plan.md).
 
 ## Where we are
 

@@ -1,0 +1,171 @@
+# Mobile responsiveness — execution plan
+
+**Status: proposed.** The concrete work inventory for
+[`mobile-responsiveness-strategy.md`](mobile-responsiveness-strategy.md) — what to create, tweak,
+and change, file by file. Read the strategy first; this doc assumes its decisions (no component
+forks, CSS-first, container queries as the Morph convention).
+
+**The premise this plan is built on:** the app is component/system-driven — a page is a
+composition of Morph components and surfaces, and carries almost no layout of its own. So the
+work concentrates in the system: **make the theme's values fluid, make the containers queryable,
+give each component its narrow form — and every page that composes them becomes responsive
+automatically.** Pages only need attention where they hand-roll layout outside the system (and
+each of those is a candidate to promote *into* the system, same as `MorphGrid` was).
+
+---
+
+## Work packages
+
+### WP-1 · Theme — the fluid value layer
+
+*Everything here is a tweak to existing files. No component changes yet, but most surfaces get
+meaningfully better immediately because their tokenized geometry starts scaling.*
+
+| File | Change |
+| --- | --- |
+| `src/ABox.Morph/Theme/theme.css` | **Add** the layout token block: spacing scale (`--space-1…6`: 4/8/12/16/24/32px), page frame (`--page-pad: clamp(12px, 3vw, 24px)`, `--page-max: 1080px`, `--page-gutter-y: clamp(16px, 4vw, 32px)`), touch floor (`--tap-min: 44px`), and fluid type for the two sizes that visibly break on phones (`--morph-header-size: clamp(19px, 2.5vw, 22px)` default, `--morph-stat-size: clamp(26px, 4vw, 32px)` default). |
+| `src/ABox.Morph/Theme/theme.dark.css` | No change (layout tokens are mode-agnostic — verify nothing needs a dark override). |
+| `src/ABox.Morph/Theme/controls.css` | **Add** the touch floor to the shared control vocabulary: under `@media (pointer: coarse)`, `.morph-control { min-height: var(--tap-min); }` — input-based, not viewport-based, so a touch laptop gets it and a narrow desktop window doesn't. Add a documented opt-out class (`.morph-control-dense`) for genuinely dense desktop contexts. |
+
+Component defaults that currently hard-code the values these tokens replace get switched to
+consume them (`--morph-panel-pad: 24px` → `var(--space-5)`, header pad, stat pad, card gaps).
+Mechanical, low-risk, one commit.
+
+### WP-2 · Containers — make slots queryable
+
+*The enabling step for every `@container` rule. Small diff, needs care.*
+
+Container queries query an **ancestor** container, never the element itself — so the boxes that
+*hold* components declare themselves containers, and components query the slot they landed in.
+
+| File | Change |
+| --- | --- |
+| `src/ABox.Morph/Layout/layout.css` | `.morph-item-host { container-type: inline-size; }` — every item the rearrange engine wraps becomes a queryable slot. |
+| `src/ABox.Morph/Components/Panel/panel.css` | `.morph-panel { container-type: inline-size; }` — content inside a panel adapts to the panel. |
+| `src/ABox.Morph/Engine/engine.css` | The stage (`.morph-stage`) declares `container-type: inline-size; container-name: stage` — the page-level container, and the thing `MorphGrid` queries for its column collapse. |
+
+**The one real risk in this plan:** `container-type: inline-size` applies size containment — the
+element's inline size can no longer be derived from its contents. That is safe for boxes whose
+width comes from their parent (grid cells, stretched panels, the stage) and **wrong for
+shrink-to-fit boxes**. Rule: only width-constrained boxes become containers; never `Chip`,
+`Button`, or anything `inline-block`. Second-order risk: containment interacting with the FLIP
+engine's rect measurement. Both are exactly what the existing Playwright suite
+(`tests/ABox.Morph.Browser/`) asserts — run it green before and after this package, and land
+WP-2 as its own PR so a revert is one click.
+
+### WP-3 · Components — narrow forms
+
+*Per-component tweaks, all in each component's own CSS, all `@container` rules. Independent of
+each other — can land as one PR or trickle in.*
+
+| Component | File | Narrow form |
+| --- | --- | --- |
+| **Grid** | `Components/Grid/grid.css` | Migrate the two viewport breakpoints (960/600px) to `@container stage (…)` equivalents — same collapse, but a grid inside a split pane now also collapses correctly. Keep the `@media` rules for one release as fallback, then delete. |
+| **Header** | `Components/Header/header.css` | `@container (max-width: 480px)`: flex-direction column, align-items stretch; `.morph-header-actions` wraps below the text block, `flex-wrap: wrap`. (The "overflow beyond N actions into a ⋯ menu" upgrade is deferred — Morph has no menu/popover primitive yet; see Deferred.) |
+| **Stat** | `Components/Stat/stat.css` | Mostly free via WP-1's fluid `--morph-stat-size`; add a `@container (max-width: 220px)` nudge (tighter padding via `--space-3`). |
+| **Dial** | `Components/Dial/dial.css` | `--morph-dial-size` gets a container-aware default (`min(var(--morph-dial-size, 128px), 80cqw)`) so a dial never overflows a tight cell. |
+| **Card** | `Components/Card/card.css` | Already narrow-safe (`min-width: 0`, `overflow-wrap: anywhere`) — no change; **document it as the reference pattern**. `.morph-card-foot` gets `flex-wrap: wrap` so action rows never overflow. |
+| **Button / Chip / Toggle / Slider** | — | Covered by WP-1's `controls.css` touch floor; no per-component work. |
+| **Avatar / Circle / Image** | — | Fixed-intrinsic-size atoms; no narrow form needed. |
+
+### WP-4 · New system pieces
+
+*The only genuinely new components in the plan.*
+
+1. **`MorphSegmentedRow`** — `src/ABox.Morph/Components/SegmentedRow/` (razor + css). The
+   canonical pick-one-of-many: a single-row, horizontally scrolling strip of chips/segments with
+   `scroll-snap-type: x proximity`, edge fade masks (`mask-image` gradient), and
+   `overflow-x: auto` with hidden scrollbar. On wide containers it looks like today's chip row;
+   on narrow ones it scrolls instead of wrapping into soup. Retires the wrapping-pill anti-pattern
+   flagged in the doc-render brief.
+2. **`ViewportInfo`** — `src/ABox.Client.Ui/Core/Viewport/` (client-level, not Morph — Morph
+   components stay CSS-adaptive; only feature-level *structural* swaps need C#):
+   - `ViewportBand.cs` — `enum ViewportBand { Compact, Medium, Wide }`.
+   - `viewport.js` (collocated JS) — three `matchMedia` listeners at the named band edges
+     (600/960px, deliberately the same numbers as the CSS convention), invoking .NET only when
+     the band changes.
+   - `ViewportProvider.razor` — wraps the layout body, exposes `CascadingValue<ViewportBand>`.
+   - Registered in `MainLayout.razor`; consumed with `[CascadingParameter] ViewportBand Band`.
+   - **House rule (enforced in review):** used only for structural swaps (table ⇄ card list,
+     control substitution). Toggling spacing/visibility with it is a smell — that's WP-1/WP-3's job.
+
+### WP-5 · Client shell + heads
+
+*The one place viewport `@media` is legal.*
+
+| File | Change |
+| --- | --- |
+| `src/ABox.Client.Ui/wwwroot/css/app.css` | `.shell` consumes the frame tokens (`padding: var(--page-pad)`, `margin: var(--page-gutter-y) auto`, `max-width: var(--page-max)`). One shell `@media (max-width: 600px)`: topbar tightens (nav font/padding down, `.topbar-end` gap down); `.btn-row`/`.row` get `flex-wrap: wrap`; `.chip-row` stays (or migrates to `MorphSegmentedRow` per screen). `.inbox-input` row stacks. |
+| `src/ABox.Client.Ui/Core/Layout/MainLayout.razor` | Wrap body in `ViewportProvider` (WP-4). Topbar markup unchanged for now — with two nav items it survives 390px with the CSS tweaks alone; a drawer/bottom-nav is deferred until the nav grows. |
+| `src/ABox.Client.Web/wwwroot/index.html` + `Maui` + `Welcome` heads | Verify `<meta name="viewport" content="width=device-width, initial-scale=1">` is present and consistent in all three (audit says they exist — confirm `viewport-fit=cover` for MAUI/Android notch safety). |
+| `src/ABox.Client.Welcome/wwwroot/css/welcome.css` | Audit against the same tokens (it's a separate head with its own CSS — the sign-in front door is the *most* likely page to be opened on a phone). |
+
+### WP-6 · Guardrail — the phone probe
+
+*New spec in the existing harness; this is what makes the system stay responsive.*
+
+| File | Change |
+| --- | --- |
+| `tests/ABox.Morph.Browser/specs/mobile-viewport.spec.mjs` | **New.** Viewport `390×844`, touch enabled. Walks the Morph demo pages first (component-level coverage — the system is what we're guarding), asserting per page: (1) no horizontal overflow (`documentElement.scrollWidth <= clientWidth`), (2) every visible `.morph-control` ≥ 44px in both dimensions, (3) a `toHaveScreenshot` narrow baseline. |
+| `tests/ABox.Morph.Browser/playwright.config.mjs` | Add the narrow project/profile so the spec runs alongside the existing suite. |
+| Client screens (projects / inbox / command center) | Second stage of the same spec, gated on the server (`:5179`) being up — same pattern the existing probes use. |
+
+Land this **early (right after WP-1)** and deliberately let it fail on known-broken screens —
+the failure list *is* the WP-7 checklist.
+
+### WP-7 · Page sweep — composition-level fixes
+
+*Should be small if the premise holds. Anything that isn't small is a system gap, not a page bug.*
+
+Walk each real screen at 390px against the WP-6 probe:
+
+- `Features/Projects/ProjectsListPage.razor` + `ProjectCard` — expect free via Grid/Card.
+- `Features/Inbox/InboxPage.razor` + `InboxItemCard` — composer row stacks (WP-5).
+- `Features/Kpis/KpiStripWidget.razor` — expect free via Grid/Stat.
+- `Screens/ProjectCommandCenter.razor` — the densest composition; the real test of the premise.
+- `Screens/Spikes/*` — **explicitly out of scope** (spikes are throwaway; fixing them buys nothing).
+
+Rule of engagement for this package: fix pages **only** with tokens and composition (swap a
+hand-rolled row for `MorphGrid`/`MorphSegmentedRow`, use `--space-*`). If a page needs its own
+`@media` or a new one-off pattern, stop — promote the pattern into Morph instead, then compose it.
+
+### WP-8 · Documentation
+
+- Morph README + `docs/morph-systems-overview.md`: the responsive convention (tokens →
+  `@container` → never viewport `@media` in components), which boxes are containers, the
+  reference patterns (Card's overflow hygiene, SegmentedRow).
+- `CLAUDE.md`: one line pointing at the convention so future agents stop adding ad-hoc `@media`.
+
+---
+
+## Sequencing (PR-sized)
+
+| # | PR | Packages | Depends on |
+| --- | --- | --- | --- |
+| 1 | Layout tokens + shell frame | WP-1, WP-5 (css part) | — |
+| 2 | Phone-viewport probe (expected red on some screens → becomes the checklist) | WP-6 | 1 |
+| 3 | Containers (isolated on purpose — the risky one) | WP-2 | 1 |
+| 4 | Component narrow forms | WP-3 | 3 |
+| 5 | SegmentedRow + ViewportInfo | WP-4 | 1 |
+| 6 | Page sweep + docs | WP-7, WP-8 | 2–5 |
+
+Each PR is independently revertable; nothing blocks feature work; every PR after #2 lands against
+the probe.
+
+## Deferred (declared now so they aren't re-litigated)
+
+- **Header action-overflow ⋯ menu** — needs a Morph menu/popover primitive first; wrapping
+  actions is acceptable until then.
+- **Nav drawer / bottom nav** — not until the nav outgrows two items; a native-mobile-UX pass
+  over the MAUI Android head (gestures, safe-area beyond the meta tag) is its own future effort.
+- **Fluid type beyond header/stat** — expand only if the probe shows body-type problems.
+
+## Definition of done
+
+1. WP-6 probe green across demo + client screens at 390×844 — no horizontal overflow anywhere,
+   all controls at the tap floor, narrow baselines committed.
+2. Zero viewport `@media` rules inside `src/ABox.Morph/Components/*` (grep-checkable; the
+   convention made mechanical).
+3. The existing animation/FLIP suite still green (containers didn't break the engine).
+4. A new page composed purely of Morph components needs **zero** responsive CSS of its own —
+   the premise, verified by the sweep.
