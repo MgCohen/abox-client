@@ -30,5 +30,6 @@
 @media (pointer: coarse) {
     .morph-control:not(.morph-control-dense) {
         min-height: var(--tap-min);
+        min-width: var(--tap-min);      /* both dimensions — a narrow icon button is as missable as a short one */
     }
 }

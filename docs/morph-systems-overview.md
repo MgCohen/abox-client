@@ -88,6 +88,20 @@ and `.glass-floaty` are disjoint classes, no compound overrides. The one shared 
 material-neutral **Aperture** structure primitive (`Surface/aperture.css`) — its iris motion lives on
 a neutral `.morph-aperture` class, opted into by `Neu.Cutout` and `Glass.Well`, each re-skinning only the floor/ring.
 
+**4. Responsive system** — *(System)* — `Theme/theme.css` (layout tokens) + `Theme/controls.css`
+(touch floor) + `Theme/containers.css` (container vocabulary) + per-component `@container` rules.
+Three layers, cheapest first (`docs/mobile-responsiveness-strategy.md`): a **layout token scale**
+(`--space-1…6`, the fluid `--page-*` frame, `--tap-min`, fluid header/stat type); the **two-tier
+container model** — containers (Panel, Card, item hosts, Aperture floor, the named `stage`;
+opt-in `.morph-container`) are `inline-size` query containers owning spacing / context /
+queryability for their children, atoms never are; and **narrow forms as `@container` rules in
+each component's own CSS** (Grid step-down + `morph-grid-fixed` opt-out, Header stack ≤480,
+Stat tighten ≤220, Dial `80cqw` cap, SegmentedRow's scroll-state edge fades) — never viewport
+`@media`, which stays legal only in the app shells. The consuming client adds one structural
+escape hatch (`ABox.Client.Ui/Core/Viewport/ViewportProvider` cascading `ViewportBand` at the
+same 600/960 edges) for markup swaps CSS can't express. *Guardrail:* the phone-viewport probe
+(`tests/ABox.Morph.Browser/specs/mobile-viewport.spec.mjs`).
+
 ## 3. Surface & component layer
 
 **4. Surface-style system** — *(System)* — `Surface/MorphStyle.cs` + `Surface/MorphSurface.razor` + per-material cells (`Material/Neu/*`, `Material/Glass/*`, `Surface/aperture.css`).

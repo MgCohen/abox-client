@@ -15,7 +15,9 @@
     }
     else
     {
-        <MorphGrid Columns="3">
+        @* morph-grid-fixed: three small stat tiles beat stacking in ANY slot — this card's slot
+           is ~460px at desktop, which would otherwise trip the grid's narrow step-down. *@
+        <MorphGrid Columns="3" Class="morph-grid-fixed">
             @foreach (var kpi in _kpis)
             {
                 <MorphStat Value="@kpi.Value" Label="@kpi.Label" />

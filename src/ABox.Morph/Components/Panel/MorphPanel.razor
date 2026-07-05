@@ -2,7 +2,12 @@
 
 @* The generic surface container: any Morph style (raised / inset / cut-out) with standard
    padding, radius, and column layout. The base for Card and friends; project-neutral, no logic.
-   `Class` is a passthrough for size/role modifiers the caller owns. *@
+   `Class` is a passthrough for size/role modifiers the caller owns.
+
+   Panels are QUERY CONTAINERS (Theme/containers.css): children can adapt to the panel's width
+   with @container rules. The trade: inline-size containment means a panel's own width can never
+   come from its content — give it a width-constrained slot (a grid track, a stretched flex item,
+   the stage), never a shrink-to-fit context (bare inline-block, float, auto-sized track). *@
 <MorphSurface Style="Style" Class="@($"morph-panel {Class}")">@ChildContent</MorphSurface>
 
 @code {

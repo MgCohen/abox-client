@@ -1,9 +1,13 @@
 # Mobile responsiveness — execution plan
 
-**Status: proposed.** The concrete work inventory for
+**Status: implemented.** The concrete work inventory for
 [`mobile-responsiveness-strategy.md`](mobile-responsiveness-strategy.md) — what to create, tweak,
 and change, file by file. Read the strategy first; this doc assumes its decisions (no component
 forks, CSS-first, container queries as the Morph convention).
+
+All eight work packages landed as commits on one branch (PR #62) rather than the six PRs
+sketched below — same content, same sequencing, same acceptance gates. Deviations from the
+letter of the plan are recorded in [Implementation notes](#implementation-notes) at the end.
 
 **The premise this plan is built on:** the app is component/system-driven — a page is a
 composition of Morph components and surfaces, and carries almost no layout of its own. So the
@@ -277,7 +281,40 @@ the criteria that gate the merge.
 1. WP-6 probe green across demo + client screens at 390×844 — no horizontal overflow anywhere,
    all controls at the tap floor, narrow baselines committed.
 2. Zero viewport `@media` rules inside `src/ABox.Morph/Components/*` (grep-checkable; the
-   convention made mechanical).
+   convention made mechanical). *One sanctioned exception during the soak period:* `grid.css`
+   keeps its old viewport rules as the container-query fallback, TODO'd for removal.
 3. The existing animation/FLIP suite still green (containers didn't break the engine).
 4. A new page composed purely of Morph components needs **zero** responsive CSS of its own —
    the premise, verified by the sweep.
+
+## Implementation notes
+
+Where the shipped implementation deviates from the letter of this plan, and why:
+
+- **Grid queries its *nearest* container, not `@container stage`.** WP-3's table said `stage`;
+  the nearest container is what makes the acceptance criterion itself ("a grid inside a narrow
+  *pane* on a wide viewport collapses") possible. `container-name: stage` exists but has no
+  consumer yet. The `@media` fallback is kept *after* the container rules in the cascade, so
+  wherever the fallback matches (viewport ≤960px) behaviour is byte-for-byte pre-change.
+- **`.morph-grid-fixed` was added** (not in the plan): once panels became containers, a grid
+  nested in a card collapsed at *desktop* width (the KPI strip in the command center — three
+  small stat tiles in a ~460px slot). Rows of small atoms opt out of the step-down; the consumer
+  owns the narrow case. Applied to `KpiStripWidget`.
+- **Header/stat pads were not moved onto `--space-*`** — their values (18px, 20px, `16px 22px`)
+  are off the 4/8/12/16/24/32 scale, and WP-1's gate was desktop pixel-identity. Only exact-value
+  swaps were made.
+- **The touch floor also sets `min-width`** — the sweep found the theme toggle at 37px wide.
+  The toggle (whose *visual* is the element) floors its own size tokens with `max()` instead of
+  stretching, so consumer overrides still win when larger.
+- **SegmentedRow's edge fades use `scroll-state()` container queries, not a scroll-driven
+  animation** — a scroll-linked Animation never reports finished, which would wedge the engine's
+  `waitForAnimations` *and* the probes' `settle()`. Chromium 133+, `@supports`-guarded.
+- **The probe's client stage** takes `ABOX_CLIENT_BASE` (the web head shares :5210 with the demo)
+  and pins the API base via the head's documented `aboxApiBase` localStorage override, so any
+  `GET /projects`/`GET /inbox` server — including a stub — on :5179 unlocks it.
+- **The FLIP suite gained a mid-flight leaver-pin assertion** (the review found the cited gate
+  didn't actually watch leaver geometry): during L0→L1 the pinned leaver's layout box must sit
+  on its FIRST rect within 1px.
+- **The `/` gallery fix came for free** — wrapping demo `.row`s shrank the cards' min-content
+  enough for the hand-rolled `repeat(2, 1fr)` grid to fit 390px; composing it with `MorphGrid`
+  remains the nicer end state but was not needed.

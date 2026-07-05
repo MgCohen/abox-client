@@ -1,9 +1,10 @@
 # Mobile responsiveness — strategy
 
-**Status: proposed.** Supersedes the deferred brief in
+**Status: implemented** (system + guardrail + first sweep; see the execution plan's
+implementation notes for what shipped and where it deviated). Supersedes the deferred brief in
 [`doc-render-responsiveness.md`](doc-render-responsiveness.md), which spotted the gap while spiking
-doc-render block styles. This is the plan of record for how the client and Morph get responsive.
-The file-by-file execution plan (what to create/tweak/change, PR slicing) is
+doc-render block styles. This is the plan of record for how the client and Morph stay responsive.
+The file-by-file execution plan is
 [`mobile-responsiveness-plan.md`](mobile-responsiveness-plan.md).
 
 ## Where we are

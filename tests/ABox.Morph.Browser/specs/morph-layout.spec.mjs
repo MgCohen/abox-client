@@ -80,11 +80,50 @@ test.describe('Morph /layout engine', () => {
     });
 
     await test.step('single transition L0→L1: concurrent move/enter/leave + survivor FLIP scale', async () => {
+      // FIRST rect of the leaver (D leaves L0→L1) as layout-box offsets — transform-independent,
+      // relative to .morph-layout (the offsetParent, and the origin measureRects reports from).
+      const leaverFirst = await page.evaluate(() => {
+        const h = document.querySelector('.layout-grid [data-morph-key="D"]');
+        return { left: h.offsetLeft, top: h.offsetTop, width: h.offsetWidth, height: h.offsetHeight };
+      });
+
       const transition = click('Next layout');
-      const { peakAnims, peakScale } = await sampleTransition(550);
+      // Sample concurrency/scale AND the leaver's pin: while D is absolutely positioned
+      // mid-flight, its layout box must sit exactly on its FIRST rect — a containing-block or
+      // measurement-origin regression (e.g. from CSS containment changes) shows up here as a jump.
+      let peakAnims = 0, peakScale = 0, leaverSeen = false, leaverDrift = 0;
+      const end = Date.now() + 550;
+      while (Date.now() < end) {
+        const m = await page.evaluate(() => {
+          const anims = document.getAnimations().filter((a) => a.playState === 'running').length;
+          let scale = 0;
+          for (const h of document.querySelectorAll('.layout-grid [data-morph-key]')) {
+            const t = getComputedStyle(h).transform;
+            if (t && t.startsWith('matrix')) {
+              const n = t.slice(t.indexOf('(') + 1, t.indexOf(')')).split(',').map(Number);
+              scale = Math.max(scale, Math.abs(n[0] - 1), Math.abs(n[3] - 1));
+            }
+          }
+          const d = document.querySelector('.layout-grid [data-morph-key="D"]');
+          const leaver = d && getComputedStyle(d).position === 'absolute'
+            ? { left: d.offsetLeft, top: d.offsetTop }
+            : null;
+          return { anims, scale, leaver };
+        });
+        peakAnims = Math.max(peakAnims, m.anims);
+        peakScale = Math.max(peakScale, m.scale);
+        if (m.leaver) {
+          leaverSeen = true;
+          leaverDrift = Math.max(leaverDrift,
+            Math.abs(m.leaver.left - leaverFirst.left), Math.abs(m.leaver.top - leaverFirst.top));
+        }
+        await sleep(16);
+      }
       await transition;
       expect(peakAnims, 'animations run concurrently (move+enter+leave)').toBeGreaterThanOrEqual(3);
       expect(peakScale, 'survivor resize runs the FLIP scale path').toBeGreaterThan(0.02);
+      expect(leaverSeen, 'the leaver was observed pinned (position: absolute) mid-flight').toBe(true);
+      expect(leaverDrift, 'the pinned leaver sits on its FIRST rect (no containing-block drift)').toBeLessThanOrEqual(1);
 
       await settle(page);
       const s = await settledState();

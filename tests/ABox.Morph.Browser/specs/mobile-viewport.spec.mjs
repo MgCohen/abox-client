@@ -92,11 +92,14 @@ test.describe('phone viewport — Morph demo', () => {
 });
 
 // Client screens — the same three assertions against the real app (projects, inbox, command
-// center). Gated like the manual probes: the web head shares :5210 with the demo and needs the
-// ABox.Server on :5179 for data, so this stage runs only when both are actually up — i.e. you
-// started `dotnet run --project src/ABox.Client.Web` (plus the server) instead of the demo.
+// center). Gated like the manual probes: this stage needs the ABox.Server (or a stub) on :5179
+// for data, and the web head itself — by default on :5210 in place of the demo (`dotnet run
+// --project src/ABox.Client.Web`), or wherever ABOX_CLIENT_BASE points if the demo is occupying
+// :5210 (e.g. ABOX_CLIENT_BASE=http://localhost:5211). The API base is pinned per-page via the
+// head's documented localStorage override so the stage works without the same-origin /api proxy.
 // No baselines here yet: screens are being reshaped by the sweep; assertions are the net.
-const CLIENT_PAGES = ['/', '/inbox'];
+const CLIENT_BASE = process.env.ABOX_CLIENT_BASE ?? '';
+const CLIENT_PAGES = ['/', '/inbox', '/projects/11111111-1111-1111-1111-111111111111'];
 
 test.describe('phone viewport — client screens (gated on live server)', () => {
   test.beforeAll(async () => {
@@ -110,11 +113,12 @@ test.describe('phone viewport — client screens (gated on live server)', () => 
       page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
       page.on('pageerror', (e) => consoleErrors.push(String(e)));
 
-      await page.goto(path, { waitUntil: 'networkidle' });
+      await page.addInitScript(() => localStorage.setItem('aboxApiBase', 'http://localhost:5179/'));
+      await page.goto(`${CLIENT_BASE}${path}`, { waitUntil: 'networkidle' });
       const isClient = await page
         .waitForFunction(() => document.querySelector('.brand')?.textContent?.includes('A.Box'), null, { timeout: 15000 })
         .then(() => true, () => false);
-      test.skip(!isClient, ':5210 is serving the demo, not the client web head');
+      test.skip(!isClient, 'the client web head is not what is serving here (demo on :5210?)');
 
       await settle(page);
       await assertNoHorizontalOverflow(page);
