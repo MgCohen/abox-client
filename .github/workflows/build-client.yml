@@ -31,7 +31,7 @@ jobs:
       contents: read
       packages: read
     env:
-      # nuget.config reads %GH_TOKEN% for the github-abox feed (the ABox.Api package).
+      # the credential step below registers GH_TOKEN for the github-abox feed (the ABox.Api package).
       # GH_PACKAGES_TOKEN lives in BOTH the Actions and Dependabot secret stores, so this
       # check authenticates on Dependabot-authored PRs too (they use the Dependabot store).
       GH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
@@ -41,6 +41,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      # The github-abox feed (ABox.Api) needs a read:packages token. nuget.config holds no
+      # credential, so the runner registers one in its user-level NuGet config (outside the repo).
+      - name: Register the github-abox NuGet credential
+        if: env.GH_TOKEN != ''
+        working-directory: ${{ runner.temp }}
+        run: dotnet nuget add source https://nuget.pkg.github.com/MgCohen/index.json --name github-abox --username ABox-Agent --password "$GH_TOKEN" --store-password-in-clear-text
 
       - name: Cache NuGet packages
         uses: actions/cache@v4

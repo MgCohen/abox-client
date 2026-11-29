@@ -73,7 +73,7 @@ can't be restored with the proxy-sentinel `GH_TOKEN`, so a fresh cloud build fai
 bash scripts/cloud-restore.sh                      # cloud only ($CLAUDE_CODE_REMOTE=true)
 ```
 
-It maps the `GH_PACKAGES_TOKEN` env var → `GH_TOKEN` for the restore (and skips the MAUI head).
+It registers the `GH_PACKAGES_TOKEN` env var as the user-level NuGet credential (and skips the MAUI head).
 Then build/test specific projects, e.g. `dotnet build src/ABox.Client.Web`. This is in-session by
 necessity — the dashboard setup script has neither the repo nor the token. Full rationale and the
 optional `SessionStart` hook: `docs/cloud-environment-setup.md`.
@@ -92,9 +92,10 @@ binds the server namespaces directly (e.g. `ABox.Features.Projects.Api`,
 so only the shared UI (RCL) imports them.
 
 - **Restore needs auth.** GitHub Packages requires a token even for public packages. The feed
-  (`github-abox`) is declared in [`nuget.config`](nuget.config) with credentials read from the
-  `GH_TOKEN` env var (a token with `read:packages`) — never committed. Locally `GH_TOKEN` is the
-  `gh` login (`ABox-Agent`); CI/Dependabot use the `GH_PACKAGES_TOKEN` secret.
+  (`github-abox`) is declared in [`nuget.config`](nuget.config) with no credential. Each machine
+  registers its own token (`read:packages`) in its user-level NuGet config: locally one time
+  (see `docs/shared-contracts.md`), in CI and cloud sessions from the `GH_PACKAGES_TOKEN` secret.
+  Dependabot uses the same secret through `.github/dependabot.yml`.
 - **Source-mapped:** `ABox.*` resolves only from `github-abox`, everything else from nuget.org
   (dependency-confusion guard). Lockfile (`packages.lock.json`) pins the resolved version.
 - **Updates are automated:** the server tags a release → publishes a new `ABox.Api` version →

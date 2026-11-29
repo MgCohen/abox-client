@@ -6,11 +6,12 @@ so cloud agents aren't blocked on a manual NuGet restore.
 ## The problem
 
 Cloud sessions start from a fresh clone with the .NET SDK available, but they **can't restore the
-private `ABox.Api` package** from GitHub Packages. `nuget.config` authenticates the `github-abox`
-feed with `%GH_TOKEN%`, and in a cloud session `GH_TOKEN` is a *proxy sentinel* (the egress proxy
+private `ABox.Api` package** from GitHub Packages until a credential is registered. `nuget.config`
+holds no credential for the `github-abox` feed: each machine registers one in its user-level NuGet
+config. A fresh cloud session has none, and its `GH_TOKEN` is a *proxy sentinel* (the egress proxy
 swaps it for the real token on git / GitHub-MCP flows, but **not** on NuGet's Basic-auth to the
-registry). So restore returns `401` and no client build/test is possible. Local machines and CI are
-unaffected — they have a real token. See [shared-contracts.md](shared-contracts.md).
+registry). So restore returns `401` and no client build/test is possible. Local machines and CI
+register a real token. See [shared-contracts.md](shared-contracts.md).
 
 ## Why the restore can't live in the dashboard *setup script*
 
@@ -75,8 +76,8 @@ The SDK install is cached via the environment snapshot, so it's paid once. **Do 
 The restore has to happen after the session starts. [`scripts/cloud-restore.sh`](../scripts/cloud-restore.sh)
 does the work: it enumerates the solution's projects (`dotnet sln ABox.Client.slnx list`), skips the
 **MAUI native head** (needs workloads absent in cloud — detected by `<UseMaui>`, not a path), and
-feeds the real token to `dotnet` via `GH_TOKEN`, exported only inside its own process so the
-session's `GH_TOKEN` sentinel is never disturbed. Because the project list comes from the solution,
+registers the real token (`GH_PACKAGES_TOKEN`) as the user-level NuGet credential for `github-abox`.
+It never reads or changes the session's `GH_TOKEN` sentinel. Because the project list comes from the solution,
 new or renamed projects are picked up automatically.
 
 Two triggers are wired, and they reinforce each other:

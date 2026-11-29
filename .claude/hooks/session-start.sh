@@ -2,7 +2,7 @@
 # SessionStart hook (cloud only): restore NuGet so cloud agents can build the client without a
 # manual step. Runs IN-SESSION — the only place the repo checkout AND the GH_PACKAGES_TOKEN env
 # var both exist (the dashboard setup script has neither; see docs/cloud-environment-setup.md).
-# Local sessions already have a real token via gh, so we no-op there.
+# Local sessions use their own user-level NuGet credential, so we no-op there.
 set -uo pipefail
 
 [ "${CLAUDE_CODE_REMOTE:-}" = "true" ] || exit 0

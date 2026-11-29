@@ -10,11 +10,9 @@
 # cloud. It's detected by <UseMaui> (a capability), never by a path, so it survives renames too.
 #
 # Auth: the shared UI binds the server's wire DTOs via the private ABox.Api package on GitHub
-# Packages. nuget.config authenticates that feed with %GH_TOKEN%, but in a cloud session GH_TOKEN
-# is a proxy sentinel NuGet can't use. We feed dotnet the real read:packages secret
-# (GH_PACKAGES_TOKEN) via GH_TOKEN, exported only inside this script's process — the session's own
-# GH_TOKEN (used for git / the GitHub MCP) is a separate process and is never touched. The cloud
-# setup script runs before the session, so this export never reaches the session env either. See
+# Packages. nuget.config holds no credential for that feed: each machine registers its own in its
+# user-level NuGet config. Here that is the read:packages secret GH_PACKAGES_TOKEN. The session's
+# GH_TOKEN is a proxy sentinel NuGet can't use, and this script never reads or changes it. See
 # docs/shared-contracts.md and docs/cloud-environment-setup.md.
 set -uo pipefail
 
@@ -22,7 +20,13 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
 if [ -n "${GH_PACKAGES_TOKEN:-}" ]; then
-  export GH_TOKEN="$GH_PACKAGES_TOKEN"
+  # Run outside the repo, so the command writes the user-level config and not nuget.config.
+  # "update" covers a second run in the same machine, where the source is already registered.
+  feed=https://nuget.pkg.github.com/MgCohen/index.json
+  (cd "${TMPDIR:-/tmp}" &&
+    { dotnet nuget add source "$feed" --name github-abox --username ABox-Agent         --password "$GH_PACKAGES_TOKEN" --store-password-in-clear-text >/dev/null 2>&1 ||
+      dotnet nuget update source github-abox --source "$feed" --username ABox-Agent         --password "$GH_PACKAGES_TOKEN" --store-password-in-clear-text >/dev/null; }) ||
+    echo "cloud-restore: could not register the github-abox NuGet credential." >&2
 else
   echo "cloud-restore: GH_PACKAGES_TOKEN is not set — the ABox.Api-dependent projects will fail to" >&2
   echo "  restore. Add a fine-grained read:packages token as the GH_PACKAGES_TOKEN environment" >&2
