@@ -1,0 +1,177 @@
+@namespace DocRender.Comments
+@implements IDisposable
+
+@* The block-thread modal — rendered ONCE at page level (Renderer mounts it beside the doc),
+   never inside a block, so the document renders identically with or without the feature. Opened
+   by a context-menu action (Session.OpenThread with a ThreadKind — same thread, different
+   framing, all declared in BlockActions); backdrop click, ✕, or Escape closes it.
+
+   It keeps the LIBRARY'S look rather than a generic white card, via its own dedicated overlay
+   material — MODAL GLASS: a floating frosted pane over the dimmed page (see app.css). A doc
+   surface like the cut-out floor would be wrong here: that material reads as a hole punched
+   into the well, which makes no sense detached from one. The pane still carries the block's
+   data-type, so the per-type accent and title icon apply exactly as they do in the document.
+   Page-level also dodges the block card's overflow clipping and the glass themes' filter
+   containing-blocks. *@
+@if (Session is { OpenBlock: { } block, OpenKind: { } kind })
+{
+    var anchor = block.Anchor;
+
+    @* Backdrop closes on MOUSEDOWN, not click: a text-selection drag that ends over the backdrop
+       fires a click there and would silently discard the draft. tabindex=-1 on the pane keeps
+       focus inside the dialog subtree when a non-focusable part is clicked, so Escape keeps
+       working (the keydown must bubble from within). *@
+    <div class="comment-overlay" @onmousedown="Session.CloseThread" @onkeydown="OnKey">
+        <section class="comment-modal" data-type="@block.Type" role="dialog" aria-modal="true"
+                 aria-label="@kind.Label on @(block.Title ?? anchor)" tabindex="-1"
+                 @onmousedown:stopPropagation @onclick:stopPropagation>
+            <div class="attr-row block-head">
+                <h2 class="block-title">@(block.Title ?? "block")</h2>
+                <span class="block-label">@kind.Label</span>
+                <span class="comment-modal-anchor">@anchor</span>
+                <button type="button" class="comment-close" aria-label="Close"
+                        @onclick="Session.CloseThread">✕</button>
+            </div>
+
+            @* LANE A — the composer's notes, frozen with this generation. Read-only by nature
+               (write-once at authoring), so no reply affordance: this is the composer speaking
+               about the block, above the living thread. A collection's panel also carries its
+               members' notes, labeled per item (the ids mostly live on the ### items, which have
+               no panel of their own). *@
+            @{
+                var own = Session.AnnotationsFor(anchor);
+                var memberNotes = (block.Members ?? [])
+                    .Select(m => (Member: m, Notes: Session.AnnotationsFor(m.Anchor)))
+                    .Where(t => t.Notes.Count > 0)
+                    .ToList();
+            }
+            @if (own.Count > 0 || memberNotes.Count > 0)
+            {
+                <section class="ann-strip" aria-label="Composer notes">
+                    <div class="ann-strip-head">
+                        <span class="ann-ic" aria-hidden="true">✦</span>
+                        <span class="ann-strip-title">Composer notes</span>
+                        @if (Session.Annotations is { } set)
+                        {
+                            <span class="ann-gen">gen @set.Generation · travels with this revision</span>
+                        }
+                    </div>
+                    @foreach (var a in own)
+                    {
+                        <p class="ann-body">@a.Body</p>
+                    }
+                    @foreach (var (member, notes) in memberNotes)
+                    {
+                        <div class="ann-member">
+                            <span class="ann-member-title">@(member.Title ?? member.Anchor)</span>
+                            @foreach (var a in notes)
+                            {
+                                <p class="ann-body">@a.Body</p>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+
+            @if (Session.Count(anchor) == 0)
+            {
+                <p class="comment-empty">Nothing on this block yet.</p>
+            }
+            @foreach (var c in Session.For(anchor))
+            {
+                <div class="comment-item">
+                    <div class="comment-meta">
+                        <span class="comment-author">@c.Author</span>
+                        @if (c.Kind != "comment")
+                        {
+                            <span class="comment-kind">@c.Kind</span>
+                        }
+                        <span class="comment-when">@Ago(c.At)</span>
+                    </div>
+                    <p class="comment-text">@c.Text</p>
+                </div>
+            }
+
+            <div class="comment-composer">
+                <textarea @ref="_input" rows="3" placeholder="@kind.Placeholder"
+                          @bind="_draft" @bind:event="oninput" @onkeydown="OnComposerKey"></textarea>
+                <div class="comment-actions">
+                    <span class="comment-hint">Session-only for now — later this submits to the composer as part of the review bundle.</span>
+                    <button type="button" class="comment-submit" disabled="@Empty" @onclick="Submit">
+                        @kind.Submit
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public DocCommentSession Session { get; set; } = default!;
+
+    private DocCommentSession? _subscribed;
+    private ElementReference _input;
+    private string _draft = "";
+    private (string Anchor, ThreadKind Kind)? _focused; // refocus/reset when a different thread opens
+
+    private bool Empty => string.IsNullOrWhiteSpace(_draft);
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_subscribed, Session)) return;
+        if (_subscribed is not null) _subscribed.Changed -= OnSessionChanged;
+        _subscribed = Session;
+        Session.Changed += OnSessionChanged;
+    }
+
+    private void OnSessionChanged() => _ = InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Session is { OpenBlock: { } block, OpenKind: { } kind })
+        {
+            var key = (block.Anchor, kind);
+            if (key != _focused)
+            {
+                _focused = key;
+                _draft = "";
+                await _input.FocusAsync();
+            }
+        }
+        else
+        {
+            _focused = null;
+        }
+    }
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") Session.CloseThread();
+    }
+
+    private Task OnComposerKey(KeyboardEventArgs e) =>
+        e is { CtrlKey: true, Key: "Enter" } && !Empty ? Submit() : Task.CompletedTask;
+
+    private async Task Submit()
+    {
+        Session.Add(Session.OpenBlock!.Anchor, _draft, Session.OpenKind!.Kind); // raises Changed → dialog + badge re-render
+        _draft = "";
+        // Refocus the composer: posting disables the submit button, which would otherwise dump
+        // focus on <body> — breaking both Escape-to-close and typing the next comment.
+        await _input.FocusAsync();
+    }
+
+    private static string Ago(DateTimeOffset at)
+    {
+        var d = DateTimeOffset.Now - at;
+        return d.TotalMinutes < 1 ? "just now"
+             : d.TotalHours < 1 ? $"{(int)d.TotalMinutes}m ago"
+             : d.TotalDays < 1 ? $"{(int)d.TotalHours}h ago"
+             : at.ToString("yyyy-MM-dd");
+    }
+
+    public void Dispose()
+    {
+        if (_subscribed is not null) _subscribed.Changed -= OnSessionChanged;
+    }
+}

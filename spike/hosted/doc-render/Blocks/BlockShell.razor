@@ -1,11 +1,28 @@
 @namespace DocRender.Blocks
+@using DocRender.Comments
+@using DocRender.Parsing
+@implements IDisposable
 
 @* Shared chrome for every block render: a small type label (shows which render fired — useful
    for the spike) and the block's human title, then the render's content. The `Type` is emitted
    as a `data-type` hook so the stylesheet can give each block family its own visual identity
    (accent + icon) without any per-component CSS. When `Foldable`, the head doubles as a toggle
-   (native <details>) so the body can collapse — zero-JS, accessible, keyboard-friendly. *@
-<section class="block @ExtraClass" data-type="@Type">
+   (native <details>) so the body can collapse — zero-JS, accessible, keyboard-friendly.
+
+   Because every block render passes through this one shell, it is also the seam for per-block
+   INTERACTION: when a comment session (from the page) and the current block (from BlockView) are
+   both cascading in, the block becomes interactable — a click on the hover-revealed 💬 nudge in
+   its head (count-badged once the block has comments) opens the block's thread panel directly;
+   a right-click anywhere on the block opens the CONTEXT MENU at the cursor (page-level
+   BlockMenu, actions from BlockActions) for the other flavors. Blocks the composer annotated
+   (lane A) additionally show an always-visible ✦ chip — composer notes are content, so their
+   presence isn't hover-gated — which opens the same panel; for a collection the chip rolls up
+   its members' notes (the ids mostly live on the ### items, which have no shell of their own).
+   These chips are the feature's ONLY footprint in the doc: menu and dialog are overlays, so the
+   document renders identically with or without the feature. Standalone renders (gallery) get
+   neither cascade, so the affordances simply aren't there. *@
+<section class="block @ExtraClass" data-type="@Type"
+         @oncontextmenu="OpenMenu" @oncontextmenu:preventDefault="CanComment">
     @if (Foldable)
     {
         <details class="block-fold" open="@(!Collapsed)">
@@ -16,6 +33,7 @@
                     <span class="block-label">@Label</span>
                 }
                 <span class="fold-caret" aria-hidden="true"></span>
+                @HeadChips
             </summary>
             @ChildContent
         </details>
@@ -28,6 +46,7 @@
             {
                 <span class="block-label">@Label</span>
             }
+            @HeadChips
         </div>
         @ChildContent
     }
@@ -41,4 +60,81 @@
     [Parameter] public bool Foldable { get; set; }
     [Parameter] public bool Collapsed { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [CascadingParameter] private DocCommentSession? Comments { get; set; }
+    [CascadingParameter] private DocBlock? Block { get; set; }
+
+    private DocCommentSession? _subscribed;
+
+    private bool CanComment => Comments is not null && Block is not null;
+    private string Anchor => DocCommentSession.AnchorFor(Block!);
+    private int Count => Comments!.Count(Anchor);
+
+    // Lane A (composer notes): a collection rolls up its members' notes — the ids mostly live on
+    // the ### items, which render inside this one shell and have no panel of their own.
+    private int AnnCount => Comments!.AnnotationCount(Anchor)
+        + Block!.Members.Sum(m => Comments!.AnnotationCount(DocCommentSession.AnchorFor(m)));
+
+    // The page-level overlays only get this ref, never the DocBlock — member refs ride along so
+    // the dialog can label rolled-up member notes without knowing the doc's structure.
+    private BlockRef Ref => new(Anchor, Title, Block!.Type,
+        Block!.IsCollection
+            ? Block!.Members.Select(m => new BlockRef(DocCommentSession.AnchorFor(m), m.Title, m.Type)).ToArray()
+            : null);
+
+    // The badge must tick when a comment is posted in the dialog (a different component), so the
+    // shell listens to the session — the same Changed the dialog itself re-renders on.
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_subscribed, Comments)) return;
+        if (_subscribed is not null) _subscribed.Changed -= OnCommentsChanged;
+        _subscribed = Comments;
+        if (_subscribed is not null) _subscribed.Changed += OnCommentsChanged;
+    }
+
+    private void OnCommentsChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (_subscribed is not null) _subscribed.Changed -= OnCommentsChanged;
+    }
+
+    private void OpenMenu(MouseEventArgs e)
+    {
+        if (CanComment) Comments!.OpenMenu(Ref, e.ClientX, e.ClientY);
+    }
+
+    // A click on either chip goes straight to the block's panel (comments framing — the composer
+    // notes strip rides at its top); the context menu with the other flavors stays on right-click.
+    private void OpenPanel()
+    {
+        if (CanComment) Comments!.OpenThread(Ref, BlockActions.Comment);
+    }
+
+    // stopPropagation/preventDefault: inside a foldable head the chips live in the <summary>,
+    // and the click must open the panel, not toggle the fold.
+    private RenderFragment? HeadChips => !CanComment ? null : __builder =>
+    {
+        @if (AnnCount > 0)
+        {
+            <button type="button" class="ann-btn" title="Composer notes"
+                    aria-label="Composer notes" aria-haspopup="dialog"
+                    @onclick="OpenPanel"
+                    @onclick:stopPropagation @onclick:preventDefault>
+                <span aria-hidden="true">✦</span>
+                <span class="ann-count">@AnnCount</span>
+            </button>
+        }
+        <button type="button" class="comment-btn @(Count > 0 ? "has-comments" : "")"
+                title="Comments (right-click the block for more)" aria-label="Comments"
+                aria-haspopup="dialog"
+                @onclick="OpenPanel"
+                @onclick:stopPropagation @onclick:preventDefault>
+            <span aria-hidden="true">💬</span>
+            @if (Count > 0)
+            {
+                <span class="comment-count">@Count</span>
+            }
+        </button>
+    };
 }

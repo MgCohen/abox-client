@@ -1,8 +1,28 @@
-// ESM module for renders that need a JS library — hosted inside the demo, the spike no longer owns
-// index.html, so it can't drop a <script> tag. Instead MermaidView imports this module on demand
-// (JS `import('./_content/doc-render/js/doc-render.js')`), which in turn imports mermaid straight
-// from the CDN. Net effect: mermaid loads only when a diagram actually renders, and the demo's base
-// bundle stays free of it. Offline (CDN unreachable) → a visible error box, never a throw.
+// ESM module for the spike's JS needs — hosted inside the demo, the spike no longer owns
+// index.html, so it can't drop a <script> tag. Components import this module on demand
+// (JS `import('./_content/doc-render/js/doc-render.js')`): BlockMenu for viewport-aware menu
+// placement, MermaidView for diagrams (which in turn imports mermaid straight from the CDN, so
+// mermaid loads only when a diagram actually renders and the demo's base bundle stays free of
+// it; offline CDN → a visible error box, never a throw).
+
+// Position a context menu at a click point so it never cuts off at a viewport edge — the standard
+// flip-then-clamp (what floating-ui/Popper and native OS menus do): measure the menu's real size
+// after render, open it to the LEFT of the cursor if it would overflow the right edge, ABOVE if it
+// would overflow the bottom, then clamp whatever remains into the padded viewport. The menu mounts
+// hidden (CSS) so there's no flash at the unflipped spot; this reveals it once placed.
+export function placeMenu(el, x, y, pad = 8) {
+    if (!el) return;
+    const { width: w, height: h } = el.getBoundingClientRect();
+    const vw = window.innerWidth, vh = window.innerHeight;
+    let left = x + w + pad > vw ? x - w : x;   // would cut out right → flip to the left
+    let top = y + h + pad > vh ? y - h : y;    // would cut out bottom → flip up
+    left = Math.max(pad, Math.min(left, vw - w - pad));
+    top = Math.max(pad, Math.min(top, vh - h - pad));
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+    el.style.visibility = 'visible';
+    el.focus({ preventScroll: true }); // keydowns land in the menu → Escape closes, Tab reaches items
+}
 
 let mermaidPromise;
 

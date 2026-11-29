@@ -2,6 +2,7 @@
 @page "/spikes/doc-render/renderer"
 @layout DocRender.Layout.MainLayout
 @namespace DocRender.Pages
+@using DocRender.Comments
 @using DocRender.Parsing
 @using DocRender.Rendering
 @using Markdig
@@ -79,10 +80,22 @@
             }
             else if (_doc is not null)
             {
-                <DocView Doc="_doc" />
+                @* The doc's comment session cascades over the composed render, arming every
+                   block's 💬 nudge (BlockShell picks it up). Review-style feedback: click a
+                   block's 💬 and its thread opens in the page-level dialog below — the doc
+                   itself renders unchanged. Kept per doc for the app session. *@
+                <CascadingValue Value="_comments">
+                    <DocView Doc="_doc" />
+                </CascadingValue>
             }
         </div>
     </MorphSurface>
+
+    @* The interaction overlays, mounted once at page level: the block context menu (opened by a
+       block's 💬 nudge or right-click) and the thread dialog its actions land in — both in the
+       spike's dedicated overlay glass, so they read as part of the library, not foreign popups. *@
+    <BlockMenu Session="_comments" />
+    <CommentDialog Session="_comments" />
 </div>
 
 @code {
@@ -125,6 +138,7 @@
         new Markdig.MarkdownPipelineBuilder().UseAdvancedExtensions().UseYamlFrontMatter().Build();
 
     private string _selected = Samples[0].File;
+    private DocCommentSession _comments = CommentStore.For(Samples[0].File);
     private DocInstance? _doc;
     private string? _raw;            // the markdown source — drives the Raw/Standard views and the loading gate
     private string _standardHtml = "";  // _raw rendered by the stock pipeline (Standard view)
@@ -143,21 +157,31 @@
         await Load(file);
     }
 
+    private int _loadSeq; // discards a slow earlier fetch landing after a quick doc switch
+
     private async Task Load(string file)
     {
+        var seq = ++_loadSeq;
+        _comments = CommentStore.For(file);
+        _comments.ResetUi(); // overlays are page-transient; don't reopen state left from a previous visit
         _doc = null;
         _raw = null;
         _standardHtml = "";
         _error = null;
         try
         {
-            _raw = await Http.GetStringAsync($"_content/doc-render/sample-docs/{file}");
-            _doc = DocParser.Parse(_raw);
-            _standardHtml = Markdig.Markdown.ToHtml(_raw, StandardPipeline);
+            var raw = await Http.GetStringAsync($"_content/doc-render/sample-docs/{file}");
+            if (seq != _loadSeq) return; // a newer Load superseded this one mid-fetch
+            _raw = raw;
+            _doc = DocParser.Parse(raw);
+            // The envelope stand-in: lane-A composer annotations arrive WITH the doc, frozen for
+            // this generation (fabricated here — the server's annotation field isn't built yet).
+            _comments.AttachAnnotations(AnnotationFixtures.For(file));
+            _standardHtml = Markdig.Markdown.ToHtml(raw, StandardPipeline);
         }
         catch (Exception ex)
         {
-            _error = ex.Message;
+            if (seq == _loadSeq) _error = ex.Message;
         }
     }
 }
