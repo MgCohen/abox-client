@@ -11,7 +11,7 @@
 
 Keep these separate in your head: **Part 1 is the interface, Part 2 is the plumbing.**
 
-**Audience:** whoever owns the **ABox.Server** repo (`C:\Unity\A.Box-server`).
+**Audience:** whoever owns the **ABox.Server** repo (`C:\Dev\A.Box-server`).
 **Written:** 2026-06-25, from the client side.
 **Companion docs** (all in the *client* repo — optional further reading, **not prerequisites** for
 this handoff): `sharing-and-deploy.md`, `auth-access-plan.md`, `shared-contracts.md`.
