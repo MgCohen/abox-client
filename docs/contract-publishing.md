@@ -8,7 +8,7 @@ by automation instead of by hand.
 vendored-DLL sync (`tools/sync-contracts.ps1`) plus hand-mirrored Inbox stubs. This doc is the
 target state and the build plan to get there.
 
-**Audience:** whoever owns **ABox.Server** (`C:\Unity\A.Box-server`) and the client repo —
+**Audience:** whoever owns **ABox.Server** (`C:\Dev\A.Box-server`) and the client repo —
 because the work is split across both.
 
 Companion: `server-handoff.md` (§3.3–3.4 reference this doc), `shared-contracts.md` (today's

@@ -4,7 +4,7 @@ Guidance for working in this repo. See `README.md` for the project overview and
 `Directory.Build.props` for build conventions (net10.0, nullable, warnings-as-errors,
 single `/artifacts` output sink).
 
-Sibling repo: the backend lives at `C:\Unity\A.Box-server` (the **ABox.Server**) —
+Sibling repo: the backend lives at `C:\Dev\A.Box-server` (the **ABox.Server**) —
 the source of live data and the origin of some shared tooling (e.g. the
 `thermo-nuclear-code-quality-review` skill).
 
@@ -124,7 +124,7 @@ in its own CSS — never a viewport `@media` in components (legal only in app-sh
 "Responsive behaviour"; the guardrail is the 390×844 probe
 (`tests/ABox.Morph.Browser/specs/mobile-viewport.spec.mjs`).
 
-Live data comes from the sibling **ABox.Server** (`C:\Unity\A.Box-server`):
+Live data comes from the sibling **ABox.Server** (`C:\Dev\A.Box-server`):
 `dotnet run --project src/Host` serves `GET /projects` on `http://localhost:5179`
 (CORS-open, stub-backed — no `projects.json` needed). The web head reads the base
 URL from `wwwroot/appsettings.json` (`HostBaseAddress`); the MAUI head compiles it
