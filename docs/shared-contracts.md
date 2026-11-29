@@ -22,18 +22,18 @@ GitHub Packages requires a token to restore **even for public packages**. `nuget
 no credential for `github-abox`: a credential there would override the one of each machine. Each
 machine registers its own token, with `read:packages`, in its **user-level** NuGet config.
 
-Run this command one time, **outside the repo** (in the repo folder, `dotnet nuget` writes to the
-repo's `nuget.config`). On Windows, NuGet stores the password encrypted:
+Run this script one time on each dev machine:
 
 ```powershell
-cd ~
-dotnet nuget add source "https://nuget.pkg.github.com/MgCohen/index.json" `
-  --name github-abox --username <you> --password (gh auth token)
+pwsh tools/register-nuget-credential.ps1
 ```
 
-`gh auth token` gives the token of your `gh` login. `gh auth status` must list `read:packages`
-(or `write:packages`). You can also use a PAT. After a token change, run the same command with
-`update source` in place of `add source`.
+It saves the token of your `gh` login (`gh auth token`) as the `github-abox` credential, and it
+adds **no** `github-abox` source entry to the user config. Do not use `dotnet nuget add source`
+alone: it also adds that source entry, and other repos that use central package management then
+fail with `NU1507`. `gh auth status` must list `read:packages` (or `write:packages`). To use a PAT,
+pass `-Token <PAT>`. After a token change, run the script again. On Windows, NuGet stores the
+password encrypted.
 
 Then `dotnet restore` / `dotnet build` work as normal.
 
