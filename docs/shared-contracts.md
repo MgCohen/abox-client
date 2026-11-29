@@ -18,17 +18,22 @@ server namespaces directly.
 
 ## One-time auth (every dev machine)
 
-GitHub Packages requires a token to restore **even for public packages**. `nuget.config` reads
-it from the `GH_TOKEN` environment variable — nothing is committed.
+GitHub Packages requires a token to restore **even for public packages**. `nuget.config` holds
+no credential for `github-abox`: a credential there would override the one of each machine. Each
+machine registers its own token, with `read:packages`, in its **user-level** NuGet config.
 
-- If you use the `gh` CLI, you likely already have it: `gh auth status` should list
-  `read:packages`. `GH_TOKEN` from that login is enough.
-- Otherwise, set `GH_TOKEN` to a PAT with `read:packages`, or register the source explicitly:
+Run this command one time, **outside the repo** (in the repo folder, `dotnet nuget` writes to the
+repo's `nuget.config`). On Windows, NuGet stores the password encrypted:
 
-  ```powershell
-  dotnet nuget add source "https://nuget.pkg.github.com/MgCohen/index.json" `
-    --name github-abox --username <you> --password <PAT-with-read:packages> --store-password-in-clear-text
-  ```
+```powershell
+cd ~
+dotnet nuget add source "https://nuget.pkg.github.com/MgCohen/index.json" `
+  --name github-abox --username <you> --password (gh auth token)
+```
+
+`gh auth token` gives the token of your `gh` login. `gh auth status` must list `read:packages`
+(or `write:packages`). You can also use a PAT. After a token change, run the same command with
+`update source` in place of `add source`.
 
 Then `dotnet restore` / `dotnet build` work as normal.
 
